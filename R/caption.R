@@ -93,14 +93,20 @@ caption_render <- function(
   path,
   session = NULL
 ) {
+  # Trailing whitespace is invisible, but text-box trim anchors to the last
+  # line box's baseline, so a trailing blank line would push the visible text
+  # above the midline. Strip it, keeping all-whitespace text as is.
+  text <- sub("\\s+$", "", caption$text)
+  if (!nzchar(text)) {
+    text <- caption$text
+  }
   data <- js_literal(
     list(
-      text = caption$text,
+      text = text,
       side = caption$side,
       color = caption$color,
       family = caption$font_family,
       size = caption$font_size * font_scale,
-      padding = 9 * font_scale,
       offset = 24 * font_scale
     ),
     auto_unbox = TRUE
@@ -118,9 +124,21 @@ caption_render <- function(
     "width:'max-content',maxWidth:'80vw',boxSizing:'border-box',",
     "whiteSpace:'pre-wrap',",
     "overflowWrap:'anywhere',textAlign:'center',borderRadius:'12px',",
-    "padding:c.padding+'px '+(c.padding*1.5)+'px',",
+    "padding:'0.45em 0.675em',",
     "background:'rgba(0,0,0,0.72)',color:c.color,",
     "fontFamily:c.family,fontSize:c.size+'px',lineHeight:'1.35'});",
+    # Browsers center the font's em box in the line box, leaving the
+    # cap-height band above the pill's midline. text-box trims the line box
+    # to the cap band, so symmetric padding centers the glyphs optically.
+    # Vertical padding is bumped to 0.77em to keep the pill's pre-trim height
+    # approximately (exact for a typical ~0.72em cap; the trimmed height
+    # varies with the font). Padding is em-relative so it scales with font
+    # size. The guard keeps older Chrome (< 133, no text-box support) on the
+    # untrimmed rendering.
+    "if (CSS.supports('text-box','trim-both cap alphabetic')) {",
+    "el.style.textBox='trim-both cap alphabetic';",
+    "el.style.padding='0.77em 0.675em';",
+    "}",
     "document.body.appendChild(el); return el.getBoundingClientRect().height; })()"
   )
   screen_render(

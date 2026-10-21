@@ -1328,6 +1328,34 @@ test_that("a caption narrower than 80% of the output stays on one line", {
   expect_lt(height, line * 1.5)
 })
 
+test_that("caption text is optically centered in its pill", {
+  page <- local_record_page()
+  gaps <- caption_ink_gaps(page, "EXIT")
+  expect_lte(abs(gaps$top - gaps$bottom), 1)
+})
+
+test_that("a trailing blank line neither grows the pill nor shifts its text", {
+  page <- local_record_page()
+  plain <- caption_ink_gaps(page, "EXIT")
+  trailing <- caption_ink_gaps(page, "EXIT\r\n  ")
+  expect_equal(trailing$height, plain$height)
+  expect_lte(abs(trailing$top - trailing$bottom), 1)
+})
+
+test_that("a two-line caption centers the band from first cap top to last baseline", {
+  page <- local_record_page()
+  gaps <- caption_ink_gaps(page, "FIRST LINE\nSECOND LINE")
+  expect_lte(abs(gaps$top - gaps$bottom), 1)
+})
+
+test_that("caption centering holds at a non-default font size", {
+  page <- local_record_page()
+  # Padding is em-relative, so it scales with font_size; the trim and the
+  # optical centering must hold at any size, not just the 20px default.
+  gaps <- caption_ink_gaps(page, "EXIT", font_size = 40)
+  expect_lte(abs(gaps$top - gaps$bottom), 1)
+})
+
 test_that("a keycap row narrower than 80% of the output stays on one line", {
   page <- local_record_page()
   path <- withr::local_tempfile(fileext = ".png")

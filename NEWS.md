@@ -1,5 +1,11 @@
 # paparazzi 0.0.0.9000
 
+* Caption text is now optically centered in its pill on Chromium 133 and
+  newer via `text-box: trim-both cap alphabetic`; older browsers keep the
+  previous em-box-centered rendering. Caption padding is now em-relative,
+  so it scales with the caption's `font_size` instead of staying fixed;
+  the default 20px size keeps its previous pill size.
+
 * Breaking: `pz_loc()` replaces `has_text` and `predicate` with one `match`
   argument. A bare string requires exact, case-sensitive equality with the
   element's whole text; `pz_regex()` matches a pattern, or a literal
