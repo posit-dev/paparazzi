@@ -71,9 +71,13 @@ page <- pz_open(pz_example("tasks"))
 
 # Inside a scope, targets resolve among the scope's descendants
 page |>
-  pz_find(pz_loc(".task", has_text = "dentist")) |>
+  pz_find(pz_loc(".task", match = pz_regex("dentist"))) |>
   pz_act_click(".task-done")
-pz_get_attr(page, "class", target = pz_loc(".task", has_text = "dentist"))
+pz_get_attr(
+  page,
+  "class",
+  target = pz_loc(".task", match = pz_regex("dentist"))
+)
 #> [1] "task list-group-item d-flex align-items-center gap-2 done"
 
 # Assign a scoped context to start more than one chain from it
@@ -81,7 +85,7 @@ task_list <- pz_find(page, ".task-list")
 task_list
 #> ── paparazzi scope ─────────────────────────────────────────────────────────────
 #> Scope      root › `.task-list` (1)
-#> URL        http://127.0.0.1:7287/tasks.html
+#> URL        http://127.0.0.1:4577/tasks.html
 #> Device     992 × 1323 @1x · light
 #> Recording  off · cursor hidden
 pz_get_count(task_list, target = ".task.done")

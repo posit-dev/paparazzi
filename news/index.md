@@ -2,20 +2,67 @@
 
 ## paparazzi 0.0.0.9000
 
+- Caption text is now optically centered in its pill on Chromium 133 and
+  newer via `text-box: trim-both cap alphabetic`; older browsers keep
+  the previous em-box-centered rendering. Caption padding is now
+  em-relative, so it scales with the caption’s `font_size` instead of
+  staying fixed; the default 20px size keeps its previous pill size.
+
+- Breaking:
+  [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)
+  replaces `has_text` and `predicate` with one `match` argument. A bare
+  string requires exact, case-sensitive equality with the element’s
+  whole text;
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  matches a pattern, or a literal substring with `fixed = TRUE`;
+  [`pz_js()`](https://posit-dev.github.io/paparazzi/reference/pz_js.md)
+  supplies a JavaScript function that paparazzi calls with each
+  candidate element, keeping the ones where it returns `true`. paparazzi
+  filters by `match` before applying `which`, and re-checks the
+  condition on every use and auto-wait attempt. Write the function to
+  read the page, not change it: paparazzi doesn’t restrict what it can
+  do, and a source that isn’t a function, a function that throws, and a
+  return value other than `true` or `false` all raise errors.
+
+- Breaking: text, value, attribute, URL and title expectations compare
+  bare strings by exact, case-sensitive equality, and accept the same
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  values as
+  [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md).
+  The old `match`/`.match` mode arguments and R-regex matching are
+  removed. For exact checks, remove the mode argument. For substring
+  checks, wrap the expected string in `pz_regex(..., fixed = TRUE)`. For
+  regex checks, use
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  with JavaScript pattern syntax. Character vectors still compare
+  pairwise, one value per match in order.
+
+- [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  creates JavaScript regular expressions, always in Unicode-aware mode,
+  with named boolean options `ignore_case` and `fixed` instead of
+  `flags`. paparazzi collapses whitespace and trims both the text it
+  reads and a literal expected string before comparing, but never
+  changes your pattern source. There are no special cases for
+  preformatted or code elements; use a JavaScript function in
+  [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)’s
+  `match`, or `pz_get_text(raw = TRUE)`, for whitespace-sensitive
+  checks.
+
 - [`pz_act_type()`](https://posit-dev.github.io/paparazzi/reference/pz_act_type.md)
   with `target = NULL` now preserves a held selection in an
   already-focused `contenteditable` descendant of the current scope,
   provided the selection stays within one editing host and doesn’t cross
   non-editable islands. Explicit targets still click before typing.
 
-- `pz_js()` is renamed to
+- The JavaScript evaluator formerly named
+  [`pz_js()`](https://posit-dev.github.io/paparazzi/reference/pz_js.md)
+  is renamed to
   [`pz_evaluate()`](https://posit-dev.github.io/paparazzi/reference/pz_evaluate.md).
-  “Evaluate” is the established term for running JS in the page and
-  returning the result across Playwright (`page.evaluate()`), Puppeteer,
-  and the Chrome DevTools Protocol; the bare noun in `pz_js()` read like
-  the `JS()` string-marker functions in shiny and htmlwidgets rather
-  than an action. paparazzi is unreleased, so there is no deprecation
-  alias.
+  “Evaluate” describes running code in the page and returning its
+  result; the new
+  [`pz_js()`](https://posit-dev.github.io/paparazzi/reference/pz_js.md)
+  instead creates a deferred locator predicate. paparazzi is unreleased,
+  so there is no deprecation alias for the evaluator.
 
 - [`pz_stage_annotate()`](https://posit-dev.github.io/paparazzi/reference/pz_stage_annotate.md)
   gains `caption_side`, the page default for the side of new

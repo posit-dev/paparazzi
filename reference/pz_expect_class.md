@@ -60,7 +60,7 @@ pz_expect_class(ctx, class, target = NULL, ..., not = FALSE, timeout = NULL)
 ``` r
 if (FALSE) { # paparazzi:::examples_run()
 page <- pz_open(pz_example("tasks"))
-water <- pz_loc(".task", has_text = "Water")
+water <- pz_loc(".task", match = pz_regex("Water"))
 page |> pz_expect_class("done", target = water, not = TRUE)
 
 page |>

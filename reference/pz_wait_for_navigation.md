@@ -74,7 +74,13 @@ their next use instead of acting on a stale set.
 
 ``` r
 page <- pz_open(pz_example("tasks"))
-page |> pz_act_click(pz_loc(".task-done", within = pz_loc(".task", has_text = "bank")))
+page |>
+  pz_act_click(
+    pz_loc(
+      ".task-done",
+      within = pz_loc(".task", match = pz_regex("bank"))
+    )
+  )
 pz_get_count(page, target = ".task.done")
 #> [1] 2
 

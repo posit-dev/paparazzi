@@ -2,9 +2,8 @@
 
 `pz_get_text()` returns the `textContent` of every element matching
 `target`, one entry per match. By default runs of whitespace are
-collapsed to single spaces and trimmed, matching
-[`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md);
-`raw = TRUE` returns the text exactly as the browser holds it.
+collapsed to single spaces and trimmed; `raw = TRUE` returns the text
+exactly as the browser holds it.
 
 ## Usage
 

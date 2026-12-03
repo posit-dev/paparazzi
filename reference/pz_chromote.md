@@ -28,7 +28,7 @@ session <- pz_chromote(page)
 
 # Make raw Chrome DevTools Protocol calls
 session$Browser$getVersion()$product
-#> [1] "Chrome/155.0.8059.39"
+#> [1] "Chrome/158.0.8127.88"
 session$Performance$enable()
 #> named list()
 metrics <- session$Performance$getMetrics()$metrics

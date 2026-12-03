@@ -2,8 +2,16 @@
 
 `pz_expect_attr()` passes when at least one element matches and every
 matched element satisfies every named attribute/value pair in `...`.
-Missing attributes satisfy no pair. Comparisons are exact by default;
-`.match = "contains"` or `"regex"` applies to all pairs in the call.
+Missing attributes satisfy no pair. String values compare by exact
+equality after whitespace normalization.
+
+Use
+[`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+as a pair's value to check a pattern instead of the complete attribute.
+You can mix strings and regexes in one call. Whitespace and patterns
+follow the same rules as
+[`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md);
+a missing attribute never matches, not even an empty pattern.
 
 A length-1 value applies to every element. A vector requires exactly
 that many matches and compares pairwise, in order. With `.not = TRUE`,
@@ -19,14 +27,7 @@ for the retry, timeout, and bridge behavior shared by all expectations.
 ## Usage
 
 ``` r
-pz_expect_attr(
-  ctx,
-  .target = NULL,
-  ...,
-  .match = c("exact", "contains", "regex"),
-  .not = FALSE,
-  .timeout = NULL
-)
+pz_expect_attr(ctx, .target = NULL, ..., .not = FALSE, .timeout = NULL)
 ```
 
 ## Arguments
@@ -43,14 +44,10 @@ pz_expect_attr(
 
 - ...:
 
-  Named attribute/value pairs. Values are character vectors; use
-  backticks for names such as `aria-expanded`. Dynamic dots support
-  splicing a named list with `!!!`.
-
-- .match:
-
-  Comparison mode for all pairs: `"exact"` (default), `"contains"`, or
-  `"regex"`.
+  Named attribute/value pairs. Values are character vectors or single
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  values; use backticks for names such as `aria-expanded`. Dynamic dots
+  support splicing a named list with `!!!`.
 
 - .not:
 
@@ -70,12 +67,14 @@ pz_expect_attr(
 if (FALSE) { # paparazzi:::examples_run()
 page <- pz_open(pz_example("tasks"))
 page |> pz_expect_attr(
-  pz_loc(".task", has_text = "tax"), `data-priority` = "high"
+  pz_loc(".task", match = pz_regex("tax")),
+  `data-priority` = "high"
 )
 
 page |>
   pz_act_click("#toggle_help") |>
-  pz_expect_attr("#toggle_help", `aria-expanded` = "true")
+  pz_expect_attr("#toggle_help", `aria-expanded` = "true") |>
+  pz_expect_attr("#toggle_help", `aria-expanded` = pz_regex("^true$"))
 pz_close(page)
 }
 ```

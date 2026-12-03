@@ -45,8 +45,7 @@ pz_with_page(pz_example("tasks"), function(page) {
     pz_act_click("#add_task") |>
     pz_expect_text(
       "Repot the fern",
-      target = pz_loc(".task-title", which = "first"),
-      match = "exact"
+      target = pz_loc(".task-title", which = "first")
     ) |>
     pz_screenshot(image, frame = pz_frame(".task-list", pad = 16))
 }, width = 1000, height = 720, color_scheme = "light")
@@ -68,7 +67,7 @@ pz_with_page(pz_example("tasks"), function(page) {
     page |>
       pz_act_type("Repot the fern", target = "#task_title") |>
       pz_act_click("#add_task") |>
-      pz_expect_visible(pz_loc(".task", has_text = "Repot the fern")) |>
+      pz_expect_visible(pz_loc(".task", match = pz_regex("Repot the fern"))) |>
       pz_record_hold(0.5)
   }, fps = 8, scale = 0.5)
 }, width = 800, height = 600)
@@ -81,8 +80,14 @@ pz_with_page(pz_example("tasks"), function(page) {
   [`pz_get_elements()`](https://posit-dev.github.io/paparazzi/reference/pz_get_elements.md)
   and
   [`pz_inspect()`](https://posit-dev.github.io/paparazzi/reference/pz_inspect.md).
-  Target IDs, data attributes and meaningful classes; add `has_text`
-  when text identifies a row. When nothing built-in fits,
+  Target IDs, data attributes and meaningful classes; add `match` when
+  content identifies an element: a bare string for an exact whole-text
+  label,
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  for a pattern or literal substring,
+  [`pz_js()`](https://posit-dev.github.io/paparazzi/reference/pz_js.md)
+  for a trusted, read-only JavaScript relationship test. When nothing
+  built-in fits,
   [`pz_evaluate()`](https://posit-dev.github.io/paparazzi/reference/pz_evaluate.md)
   runs custom JavaScript in the page and returns the value.
 - **Keep the root page and scopes apart.** `row <- pz_find(page, spec)`
@@ -137,8 +142,8 @@ Read the reference that matches the task.
 - [Locators and
   scopes](https://posit-dev.github.io/paparazzi/articles/agents-locators-and-scopes.md):
   [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)
-  specs, text and position filters, scoped contexts and moving between
-  scopes.
+  specs, text, regex and JavaScript matchers, position filters, scoped
+  contexts and moving between scopes.
 - [Testing](https://posit-dev.github.io/paparazzi/articles/agents-testing.md):
   choosing expectations, waiting on conditions, testthat integration and
   inspecting failures.

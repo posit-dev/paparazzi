@@ -11,6 +11,12 @@ exactly `n` matches and compares pairwise, in order. With `not = TRUE`,
 the expectation passes when no match satisfies `value`, including when
 nothing matches.
 
+A string checks the complete value;
+[`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+checks a pattern. Whitespace and patterns follow the same rules as
+[`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md).
+A missing value never matches, not even an empty pattern.
+
 Outside of testthat, a failure aborts with a classed error of class
 `"paparazzi_expectation_failure"`; inside testthat, the failure is
 reported as a test failure instead. See
@@ -20,15 +26,7 @@ for the retry, timeout, and bridge behavior shared by all expectations.
 ## Usage
 
 ``` r
-pz_expect_value(
-  ctx,
-  value,
-  target = NULL,
-  ...,
-  match = c("contains", "exact", "regex"),
-  not = FALSE,
-  timeout = NULL
-)
+pz_expect_value(ctx, value, target = NULL, ..., not = FALSE, timeout = NULL)
 ```
 
 ## Arguments
@@ -40,7 +38,10 @@ pz_expect_value(
 - value:
 
   A character vector of expected values: length 1 applies to every
-  match, length `n` is compared pairwise in order.
+  match, length `n` is compared pairwise in order. Strings compare by
+  exact equality after whitespace normalization. Or a single
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  value to check the same pattern against every element.
 
 - target:
 
@@ -54,12 +55,6 @@ pz_expect_value(
 - ...:
 
   Checked empty; reserved for future use.
-
-- match:
-
-  How to compare `text`: `"contains"` (substring), `"exact"`, or
-  `"regex"` (an R regex matched with
-  [`grepl()`](https://rdrr.io/r/base/grep.html)).
 
 - not:
 
@@ -79,11 +74,13 @@ pz_expect_value(
 ``` r
 if (FALSE) { # paparazzi:::examples_run()
 page <- pz_open(pz_example("tasks"))
-page |> pz_expect_value("normal", target = "#task_priority", match = "exact")
+page |> pz_expect_value("normal", target = "#task_priority")
+page |>
+  pz_expect_value(pz_regex("^(low|normal|high)$"), target = "#task_priority")
 
 page |>
   pz_act_type("Buy milk", target = "#task_title") |>
-  pz_expect_value("milk", target = "#task_title")
+  pz_expect_value(pz_regex("milk"), target = "#task_title")
 pz_close(page)
 }
 ```

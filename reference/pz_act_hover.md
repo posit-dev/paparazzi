@@ -71,7 +71,7 @@ or
 
 ``` r
 page <- pz_open(pz_example("tasks"))
-passport <- pz_loc(".task", has_text = "passport")
+passport <- pz_loc(".task", match = pz_regex("passport"))
 
 # Tasks change colour on :hover
 pz_get_style(page, "background-color", target = passport)

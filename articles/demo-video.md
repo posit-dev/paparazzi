@@ -83,7 +83,7 @@ so the script can wait for it and mark it:
 
 ``` r
 
-release_notes <- pz_loc(".task", has_text = "Prepare release notes")
+release_notes <- pz_loc(".task", match = pz_regex("Prepare release notes"))
 
 page |>
   pz_record_start(frame = card, fps = 8, scale = 0.6) |>
@@ -167,9 +167,9 @@ down:
 
 ``` r
 
-dentist <- pz_loc(".task", has_text = "Book dentist appointment")
-plants <- pz_loc(".task", has_text = "Water the plants")
-taxes <- pz_loc(".task", has_text = "File tax return")
+dentist <- pz_loc(".task", match = pz_regex("Book dentist appointment"))
+plants <- pz_loc(".task", match = pz_regex("Water the plants"))
+taxes <- pz_loc(".task", match = pz_regex("File tax return"))
 
 page |>
   # [1] Slow down

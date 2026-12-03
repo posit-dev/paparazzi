@@ -13,14 +13,7 @@ for the retry, timeout, and bridge behavior shared by all expectations.
 ## Usage
 
 ``` r
-pz_expect_url(
-  ctx,
-  url,
-  ...,
-  match = c("contains", "exact", "regex"),
-  not = FALSE,
-  timeout = NULL
-)
+pz_expect_url(ctx, url, ..., not = FALSE, timeout = NULL)
 ```
 
 ## Arguments
@@ -31,17 +24,15 @@ pz_expect_url(
 
 - url:
 
-  The expected URL, a single string.
+  The expected complete URL as a single string, or a single
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  pattern. Strings compare exactly after whitespace normalization. Use
+  `pz_regex(..., fixed = TRUE)` for a literal substring, so punctuation
+  such as `.` matches itself.
 
 - ...:
 
   Checked empty; reserved for future use.
-
-- match:
-
-  How to compare `url`: `"contains"` (substring), `"exact"`, or
-  `"regex"` (an R regex matched with
-  [`grepl()`](https://rdrr.io/r/base/grep.html)).
 
 - not:
 
@@ -61,11 +52,11 @@ pz_expect_url(
 ``` r
 if (FALSE) { # paparazzi:::examples_run()
 page <- pz_open(pz_example("tasks"))
-page |> pz_expect_url("tasks.html")
+page |> pz_expect_url(pz_regex("tasks.html", fixed = TRUE))
 
 page |>
-  pz_act_click(pz_loc(".filters a", has_text = "Done")) |>
-  pz_expect_url("#done$", match = "regex")
+  pz_act_click(pz_loc(".filters a", match = "Done")) |>
+  pz_expect_url(pz_regex("#done$"))
 pz_close(page)
 }
 ```

@@ -162,7 +162,11 @@ Describe elements with reusable specs, and narrow a chain to part of the
 page with scopes.
 
 - [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)
-  : Locate elements by CSS, with text, position, and scope qualifiers
+  : Describe elements by CSS, matching condition, position, and scope
+- [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  : Share a regular expression across locators and expectations
+- [`pz_js()`](https://posit-dev.github.io/paparazzi/reference/pz_js.md)
+  : Describe a JavaScript function
 - [`pz_find()`](https://posit-dev.github.io/paparazzi/reference/pz_find.md)
   : Find elements and push them as the current scope
 - [`pz_find_first()`](https://posit-dev.github.io/paparazzi/reference/pz_find_first.md)

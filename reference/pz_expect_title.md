@@ -13,14 +13,7 @@ for the retry, timeout, and bridge behavior shared by all expectations.
 ## Usage
 
 ``` r
-pz_expect_title(
-  ctx,
-  title,
-  ...,
-  match = c("contains", "exact", "regex"),
-  not = FALSE,
-  timeout = NULL
-)
+pz_expect_title(ctx, title, ..., not = FALSE, timeout = NULL)
 ```
 
 ## Arguments
@@ -31,17 +24,13 @@ pz_expect_title(
 
 - title:
 
-  The expected page title, a single string.
+  The expected complete page title as a single string, or a single
+  [`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+  pattern. Strings compare exactly after whitespace normalization.
 
 - ...:
 
   Checked empty; reserved for future use.
-
-- match:
-
-  How to compare `url`: `"contains"` (substring), `"exact"`, or
-  `"regex"` (an R regex matched with
-  [`grepl()`](https://rdrr.io/r/base/grep.html)).
 
 - not:
 
@@ -61,7 +50,8 @@ pz_expect_title(
 ``` r
 if (FALSE) { # paparazzi:::examples_run()
 page <- pz_open(pz_example("tasks"))
-page |> pz_expect_title("Tasks", match = "exact")
+page |> pz_expect_title("Tasks")
+page |> pz_expect_title(pz_regex("^tasks$", ignore_case = TRUE))
 pz_close(page)
 }
 ```

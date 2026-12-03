@@ -189,7 +189,7 @@ and what it last saw:
 page |>
   pz_expect_text("Walk the dog", target = first_task_title, timeout = 1)
 #> Error in `pz_expect_text()`:
-#> ! Expected text to contain "Walk the dog"
+#> ! Expected text to be "Walk the dog"
 #> Target: `.task-title` (which: first)
 #> Last seen: "Repot the fern"
 #> Waited 1s.
@@ -206,10 +206,19 @@ in the video:
 
 ``` r
 
-fern <- pz_loc(".task", has_text = "Repot the fern")
+fern <- pz_loc(".task", match = pz_regex("Repot the fern"))
 ```
 
-`has_text` picks `.task` elements whose text includes “Repot the fern”.
+[`pz_regex()`](https://posit-dev.github.io/paparazzi/reference/pz_regex.md)
+describes a text pattern. When paparazzi uses the spec, it checks the
+pattern against each element’s text, and a task row matches when its
+text contains “Repot the fern”. A task row also contains its priority
+badge and its Edit and Done buttons, so its whole text is longer than
+the title.
+
+A bare string in `match` would require exact equality with the whole
+text; use it when the element is just the label, as with a
+`.task-title`.
 [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)
 can also pick a match by position with `which`, or look inside another
 element with `within`.
