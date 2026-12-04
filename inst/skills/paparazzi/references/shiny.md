@@ -120,6 +120,87 @@ page |>
   pz_expect_text("6 tasks", target = "#summary")
 ```
 
+## Read and expect Shiny values
+
+Some results live in the server rather than the page: a reactive
+calculation, or a count of the requests the app has handled. Shiny makes
+three kinds of test values available to tests, and
+`pz_get_shiny_value()` reads one of them from the page's session. Name
+exactly one of `input =`, `output =`, or `export =` per call.
+
+```r
+pz_get_shiny_value(page, input = "title")
+```
+
+Inputs and outputs need no setup in the app. The `input` value is what
+`input$title` holds in the server, and the `output` value is what the
+render function last sent to the browser. A render function that failed
+doesn't error the read: Shiny describes the error as the value.
+
+The `export` kind reads an **app-defined test value**, registered by the
+app with `session$exportTestValues()`. This is how a test observes server
+state the page never shows, such as how many times an app called its
+model provider:
+
+```r
+# In the app's server
+provider_calls <- shiny::reactiveVal(0L)
+# Wherever the app calls the provider:
+provider_calls(provider_calls() + 1L)
+
+# Registered once, during server setup
+session$exportTestValues(provider_calls = provider_calls())
+
+# In the test, against an app that registers it
+pz_get_shiny_value(page, export = "provider_calls")
+```
+
+An export doesn't need to appear on the page, but paparazzi can't read a
+value the app doesn't register. Shiny evaluates the exported expression
+in the live session on every read, so keep exported expressions free of
+side effects; an expectation that polls a counter re-runs it each time.
+
+Names are passed to Shiny unchanged, so a value inside a module carries
+its module prefix: `"editor-priority"` for an input or output, and
+`"editor-provider_calls"` for an export registered from the session of
+`moduleServer("editor", ...)`. Nested modules concatenate their prefixes.
+A name that isn't present is an error naming the kind and name: an input
+before the browser has sent its first value, or an export before the app
+registers it. A registered value of `NULL` is present and comes back as
+`NULL`.
+
+To wait for a value instead of reading once, expect it. The expectation
+retries until the value matches or the timeout elapses, and it retries an
+absent name too, so it can wait for an export the app registers late.
+Its failure names the value and shows the last one read.
+
+```r
+page |>
+  pz_set_shiny_input("title", "Call the bank") |>
+  pz_expect_shiny_value("Call the bank", input = "title")
+```
+
+The default comparison is `all.equal()`, which tolerates small numeric
+differences. Pass a function of the read value and the expected value as
+`compare`: `identical()` for an exact match, or `waldo::compare()` to
+have structured values' differences described in the failure message.
+`not = TRUE` still requires the name to be present and negates only the
+comparison.
+
+Reading relies on Shiny's test mode. Apps paparazzi launches run with
+`test.mode = TRUE` unless `shiny_options` sets `test.mode` itself. For an
+app you started yourself, run it with `shiny::runApp(test.mode = TRUE)`.
+Test mode exposes server state and re-evaluates exports on each read, so
+it suits test apps rather than production ones.
+
+Every read resolves the page's current session again. Navigating within
+the session keeps its values; a reload or a navigation that starts a new
+session reads that new session, where a name is absent until the app
+registers or sends it again. If you reload without waiting, call
+`pz_wait_for_shiny_idle()` before reading. Neither an idle wait nor a
+value read confirms that the app has written anything to disk or to any
+other store outside the session.
+
 ## Refind scopes around outputs
 
 Shiny replaces output elements when it re-renders them, and a scope pins the
@@ -147,7 +228,6 @@ app running. The handle owns the process and has `$stop()`, `$logs()`,
 compare_layouts <- function() {
   app <- pz_serve_shiny(
     pz_example("tasks-app"),
-    shiny_options = list(test.mode = TRUE),
     envvars = c(PAPARAZZI_DEMO = "true"),
     timeout = 20
   )
@@ -192,8 +272,8 @@ it for one step.
 
 When tests share one app handle, call `pz_local_page(app)` in each test and
 stop the handle in the suite's teardown. paparazzi tests the rendered page
-through the browser; shinytest2 suits tests built on snapshots of Shiny input
-and output values.
+through the browser and reads Shiny values directly; shinytest2 suits
+tests built on snapshots of Shiny input and output values.
 
 ## Test development package code
 
