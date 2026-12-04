@@ -10,7 +10,7 @@ source: shinychat bookmark E2E migration spike and operator design review
 # Proposal: Shiny Test Values
 
 - **Question:** Should paparazzi expose Shiny input, output, and exported test values, and if so, what explicit reading and expectation model fits its browser-testing API?
-- **Related:** [Shiny Child-Process Setup](0003-shiny-development-package-loading.md); [Composable primitives over one-off magic](../design/principles.md#composable-primitives-over-one-off-magic); [Reference-ecosystem vocabulary](../design/invariants.md#reference-ecosystem-vocabulary); [shinychat spike](https://github.com/posit-dev/shinychat/pull/477)
+- **Related:** [Shiny Child-Process Setup](0003-shiny-development-package-loading.md); [Composable primitives over one-off magic](../design/principles.md#composable-primitives-over-one-off-magic); [shinychat spike](https://github.com/posit-dev/shinychat/pull/477)
 
 ## Summary
 
@@ -26,7 +26,7 @@ Verified in the current package: `pz_set_shiny_input()` and `pz_wait_for_shiny_i
 
 ## Verified Shiny and shinytest2 behavior
 
-Shiny 0.14.2 introduced `exportTestValues()` so a test driver could query values internal to an app's server function ([Shiny NEWS, #1436](https://github.com/rstudio/shiny/blob/main/NEWS.md#shiny-0142)). That release is the minimum supported Shiny version for the proposed value API. In the verified Shiny 1.14.0 implementation, the session-scoped test-snapshot endpoint is available only in test mode. It can return selected inputs, outputs, and exported values as RDS, preserving R objects better than browser JSON serialization. Inputs and outputs use Shiny's snapshot preprocessing hooks; output errors appear as values describing the error. Exported values registered with `exportTestValues()` are stored as expressions and evaluated in the live app session every time the endpoint is read. Test mode therefore exposes server state and read-time evaluation, so it belongs in tests rather than production apps.
+Shiny 0.14.2 introduced `exportTestValues()` so a test driver could query values internal to an app's server function ([Shiny NEWS, #1436](https://github.com/rstudio/shiny/blob/main/NEWS.md#shiny-0142)). Shiny 1.0.4 added the snapshot preprocessing hooks. The proposal adopts Shiny 1.0.4 as a pragmatic minimum supported version rather than claiming a complete audit of historical releases. In the verified Shiny 1.14.0 implementation, the session-scoped test-snapshot endpoint is available only in test mode. It can return selected inputs, outputs, and exported values as RDS, preserving R objects better than browser JSON serialization. Inputs and outputs use Shiny's snapshot preprocessing hooks; output errors appear as values describing the error. Exported values registered with `exportTestValues()` are stored as expressions and evaluated in the live app session every time the endpoint is read. Test mode therefore exposes server state and read-time evaluation, so it belongs in tests rather than production apps.
 
 Shinytest2 0.5.1 uses that RDS endpoint for programmatic reads. Its single-value getter returns `NULL` when a name is absent, conflating absence with an actual `NULL`; its waiting helper also ignores `NULL` and the empty string. It captures the session-specific endpoint once during initialization and has no reload support. Paparazzi should not copy those limitations: absence and `NULL` can be distinguished from the returned named lists, and the endpoint can be resolved against the current page session on every read.
 
@@ -89,12 +89,12 @@ Acceptance selects the Shiny value API, implementation, tests, and documentation
 
 ### Canon
 
-None. Existing canon already covers composable primitives, consistent API families, reference-ecosystem vocabulary, bounded polling, informative failures, and dual chaining.
+None. Existing canon already covers composable primitives, consistent API families, bounded polling, informative failures, and dual chaining. The `input =`, `output =`, and `export =` selector names are this proposal's own decision, informed by shinytest2 rather than required by the existing Reference-ecosystem vocabulary invariant.
 
 ### Work selected
 
 - Add `pz_get_shiny_value(ctx, input = NULL, output = NULL, export = NULL, ...)` and `pz_expect_shiny_value(ctx, value, input = NULL, output = NULL, export = NULL, ..., compare = all.equal, not = FALSE, timeout = NULL)`. Exactly one selector must contain a single name. Preserve the functional/R6 dual interface and the terminal-getter versus chainable-expectation contracts.
-- Support Shiny 0.14.2 and later for the value API, with an actionable version failure for older Shiny installations. Read one value from Shiny's session-scoped test endpoint using its RDS representation. Return inputs, outputs, and app-defined test values with Shiny's snapshot preprocessing. Output errors remain the descriptive values Shiny returns rather than becoming R errors. Unsupported serialization fails clearly.
+- Support Shiny 1.0.4 and later for the value API, with an actionable version failure from these functions for older Shiny installations. Keep the existing unversioned Shiny dependency for other features rather than imposing a new package-wide floor. Read one value from Shiny's session-scoped test endpoint using its RDS representation. Return inputs, outputs, and app-defined test values with Shiny's snapshot preprocessing. Output errors remain the descriptive values Shiny returns rather than becoming R errors. Unsupported serialization fails clearly.
 - Require explicit test mode. For paparazzi-owned apps, users opt in with `shiny_options = list(test.mode = TRUE)`; paparazzi does not enable it globally or for every app. Already-running servers are supported when their current session exposes an accessible test endpoint. Non-Shiny pages and sessions without test mode fail with actionable guidance.
 - Resolve the current page's Shiny session and endpoint on every read. Same-session navigation retains values; reloads or navigations that create a new session read the new session. Do not cache values or reuse a previous document's session endpoint.
 - Distinguish absence from `NULL`. The getter fails immediately with the missing kind and name. The expectation retries while the name is absent or the comparison fails, then reports the last observation or absence at a bounded timeout. A present `NULL` can match an expected `NULL`; absence cannot. `not = TRUE` also requires the name to exist and negates only the comparison.
