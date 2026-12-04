@@ -77,6 +77,94 @@ pz_get_shiny_value <- function(
   res$value
 }
 
+#' Expect a Shiny input, output, or app-defined test value
+#'
+#' @description
+#' [pz_expect_shiny_value()] passes when one Shiny value, read from the
+#' page's session the way [pz_get_shiny_value()] reads it, matches
+#' `value`. Name exactly one of `input`, `output`, or `export`. It works
+#' from any context, scoped or root: the session belongs to the page.
+#'
+#' Expectations retry until they pass or `timeout` elapses, then return
+#' `ctx` invisibly. Every attempt resolves the current document's session
+#' and reads the value afresh, so an expectation can wait for a value to
+#' change, or for a new session after a reload. Outside of testthat, a
+#' failure aborts with a classed error of class
+#' `"paparazzi_expectation_failure"`; inside testthat, the failure is
+#' reported as a test failure instead. See [pz_expect_exists()] for the
+#' retry, timeout, and bridge behavior shared by all expectations.
+#'
+#' A name that isn't present never matches, and an attempt that finds it
+#' absent is retried. That includes `not = TRUE`: it requires the name to
+#' be present and negates only the comparison. A present value of `NULL`
+#' is not absent, so `value = NULL` matches a registered `NULL` export. At
+#' the timeout, the failure names the kind and name and shows either the
+#' last value read with the comparator's description of the difference, or
+#' that the name never appeared.
+#'
+#' Problems that retrying can't fix fail at once instead of waiting out the
+#' timeout: a page that isn't a Shiny app, an app without test mode, a
+#' session that has disconnected, and a bad `compare`. See
+#' [pz_get_shiny_value()] for how names, kinds, and test mode work.
+#'
+#' @inheritParams pz_get_shiny_value
+#' @param value The expected value, as R holds it in the app: `NULL`, a
+#'   vector, a list, a data frame, anything `compare` accepts.
+#' @param compare A function called as `compare(actual, expected)`, where
+#'   `actual` is the value read and `expected` is `value`. It returns
+#'   `TRUE` or `FALSE`, or a character vector of differences where an
+#'   empty vector means equal. That covers [all.equal()], the default,
+#'   which tolerates numeric differences below `1.5e-8`, [identical()],
+#'   and `waldo::compare()`. Any other return value, or an error from
+#'   `compare`, fails immediately rather than retrying. The differences
+#'   appear in the failure message.
+#' @param not Invert the comparison. The name still has to be present.
+#' @param timeout Seconds to wait for the expectation to pass; `NULL`
+#'   (default) uses the session default, `0` checks once.
+#'
+#' @return `ctx`, invisibly.
+#'
+#' @examplesIf paparazzi:::examples_run("shiny")
+#' page <- pz_open(pz_example("tasks-app"))
+#' page |> pz_expect_shiny_value("", input = "title")
+#'
+#' page |>
+#'   pz_set_shiny_input("title", "Buy milk") |>
+#'   pz_expect_shiny_value("Buy milk", input = "title")
+#'
+#' # Compare with identical() for an exact match
+#' page |>
+#'   pz_expect_shiny_value("Buy milk", input = "title", compare = identical)
+#' pz_close(page)
+#'
+#' @export
+pz_expect_shiny_value <- function(
+  ctx,
+  value,
+  input = NULL,
+  output = NULL,
+  export = NULL,
+  ...,
+  compare = all.equal,
+  not = FALSE,
+  timeout = NULL
+) {
+  check_dots_empty()
+  force(value)
+  check_context(ctx)
+  selector <- check_shiny_value_selector(input, output, export)
+  check_shiny_value_comparator(compare)
+  expect_shiny_value_impl(
+    ctx = ctx,
+    expected = value,
+    kind = selector$kind,
+    name = selector$name,
+    compare = compare,
+    not = not,
+    timeout = timeout
+  )
+}
+
 shiny_value_min_version <- function() "1.0.4"
 
 # Read one value from the current document's Shiny session. Returns
@@ -244,5 +332,147 @@ shiny_value_fetch_js <- function(kind, name) {
   });
   return {state: 'ok', data: data.slice(data.indexOf(',') + 1)};
 })()"
+  )
+}
+
+check_shiny_value_comparator <- function(
+  compare,
+  arg = caller_arg(compare),
+  call = caller_env()
+) {
+  if (!is.function(compare)) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a function, not {.obj_type_friendly {compare}}.",
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  invisible(compare)
+}
+
+expect_shiny_value_impl <- function(
+  ctx,
+  expected,
+  kind,
+  name,
+  compare,
+  not,
+  timeout,
+  call = caller_env()
+) {
+  check_bool(not, call = call)
+  timeout <- resolve_timeout(timeout, ctx$page, call = call)
+  ever_present <- FALSE
+
+  start <- Sys.time()
+  result <- expect_retry(
+    fn = function() {
+      res <- shiny_read_value(ctx, kind, name, call = call)
+      if (!res$present) {
+        return(list(
+          pass = FALSE,
+          observed = if (ever_present) {
+            "not present at the last check"
+          } else {
+            "never appeared in the page's session"
+          }
+        ))
+      }
+      ever_present <<- TRUE
+      cmp <- shiny_compare(compare, res$value, expected, call = call)
+      list(
+        pass = if (not) !cmp$equal else cmp$equal,
+        observed = shiny_value_observed(res$value, cmp, not)
+      )
+    },
+    timeout = timeout,
+    loop = ctx$page$child_loop
+  )
+  waited <- round(as.numeric(difftime(Sys.time(), start, units = "secs")), 1)
+  expect_report(
+    ctx,
+    result,
+    description = expect_headline_shiny_value(kind, name, expected, not),
+    target = "the page's Shiny session",
+    waited = waited,
+    call = call
+  )
+}
+
+# Run the comparator on one read. Anything it can't be trusted to have
+# decided fails the expectation outright: retrying a broken comparator
+# would only wait out the timeout to say the same thing.
+shiny_compare <- function(compare, actual, expected, call = caller_env()) {
+  res <- tryCatch(
+    compare(actual, expected),
+    error = function(cnd) {
+      cli::cli_abort(
+        c(
+          "The {.arg compare} function failed.",
+          i = "It is called as {.code compare(actual, expected)}."
+        ),
+        class = "paparazzi_error_input",
+        parent = cnd,
+        call = call
+      )
+    }
+  )
+  if (isTRUE(res)) {
+    return(list(equal = TRUE, differences = character()))
+  }
+  if (isFALSE(res)) {
+    return(list(equal = FALSE, differences = character()))
+  }
+  if (is.character(res)) {
+    return(list(equal = length(res) == 0L, differences = as.vector(res)))
+  }
+  cli::cli_abort(
+    c(
+      "The {.arg compare} function must return {.code TRUE}, {.code FALSE}, or a character vector of differences.",
+      x = "It returned {.obj_type_friendly {res}}.",
+      i = "An empty character vector means equal, as for {.fn all.equal} and {.fn waldo::compare}."
+    ),
+    class = "paparazzi_error_input",
+    call = call
+  )
+}
+
+shiny_value_summary <- function(x, width = 100) {
+  text <- tryCatch(
+    paste(deparse(x, width.cutoff = 500L), collapse = " "),
+    error = function(cnd) paste0("<", class(x)[[1]], ">")
+  )
+  expect_truncate(text, width = width)
+}
+
+shiny_value_observed <- function(actual, cmp, not) {
+  seen <- shiny_value_summary(actual)
+  if (not) {
+    return(paste0(seen, " (matches the expected value)"))
+  }
+  if (length(cmp$differences) == 0L) {
+    return(paste0(seen, " (compare() returned FALSE)"))
+  }
+  shown <- utils::head(cmp$differences, 5L)
+  more <- length(cmp$differences) - length(shown)
+  paste0(
+    seen,
+    " (differences: ",
+    paste(shown, collapse = "; "),
+    if (more > 0L) paste0("; and ", more, " more"),
+    ")"
+  )
+}
+
+expect_headline_shiny_value <- function(kind, name, expected, not) {
+  paste0(
+    "Expected Shiny ",
+    kind,
+    ' "',
+    name,
+    '"',
+    if (not) " not",
+    " to match ",
+    shiny_value_summary(expected, width = 60)
   )
 }
