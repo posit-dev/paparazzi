@@ -21,6 +21,27 @@ test_that("pz_serve_shiny starts an app from an app file", {
   expect_false(any(grepl("Listening on", app$logs(), fixed = TRUE)))
 })
 
+test_that("pz_serve_shiny runs apps in test mode unless shiny_options says otherwise", {
+  test_mode_logged <- function(shiny_options) {
+    app <- local_shiny_app(
+      test_path("fixtures", "shiny-value"),
+      shiny_options = shiny_options
+    )
+    line <- NULL
+    found <- wait_until(function() {
+      line <<- grep("PAPARAZZI_TEST_MODE:", app$logs(), value = TRUE)
+      length(line) > 0
+    })
+    expect_true(found, info = "app never logged its test mode")
+    trimws(sub("PAPARAZZI_TEST_MODE:", "", line[[1]]))
+  }
+
+  expect_equal(test_mode_logged(list()), "TRUE")
+  expect_equal(test_mode_logged(list(quiet = TRUE)), "TRUE")
+  expect_equal(test_mode_logged(list(test.mode = FALSE)), "FALSE")
+  expect_equal(test_mode_logged(list(test.mode = TRUE)), "TRUE")
+})
+
 test_that("app stdout and stderr share readable logs mid-run and after stop", {
   app <- local_shiny_app(shiny_app_fixture_dir())
   markers <- c(

@@ -41,6 +41,8 @@ Locators are lazy specifications until an operation resolves them. Resolution us
 
 Presentation code adds a separate overlay and staged behavior around those operations. Capture code synchronizes presentation state, obtains frames through CDP, and either writes a still image or hands a retained frame sequence to media encoders.
 
+The Shiny value bridge reads one value per call — an input, an output, or an app-defined value the app registers with `exportTestValues()`. `pz_get_shiny_value()` and `pz_expect_shiny_value()` resolve the current document's Shiny session and its test endpoint on every read through page-side JavaScript, fetch the value as RDS, and decode it in R, so R value types survive. Apps paparazzi launches run Shiny in test mode by default (`test.mode = TRUE`, overridable through `shiny_options`), because the test endpoint exists only in test mode. The bridge distinguishes an absent name from a present `NULL`, and the expectation retries until the value matches or its timeout expires.
+
 ## Two primary flows
 
 ### Action chain
@@ -122,7 +124,7 @@ Staged cursor movement and related presentation animate only while recording; ot
 | Staging and overlays | `R/stage.R`, `R/overlay.R`, `R/cursor.R`, `R/drag-preview.R` | `pz_stage()`, `ctx_stage()`, `stage_move_cursor()`, `cursor_sync()` |
 | Frames and screenshots | `R/frame.R`, `R/screenshot.R` | `frame_effective()`, `frame_clip()`, `pz_screenshot()`, `screenshot_capture()` |
 | Recording and output transforms | `R/record.R`, `R/camera.R`, `R/caption.R` | `page_recorder()`, `record_capture()`, `record_resample()`, `record_encode()` |
-| Shiny and document integration | `R/shiny-input.R`, `R/screenshot.R`, `R/record.R` | `pz_set_shiny_input()`, `knit_capture_path()`, `record_knit_media()` |
+| Shiny and document integration | `R/shiny-input.R`, `R/shiny-value.R`, `R/screenshot.R`, `R/record.R` | `pz_set_shiny_input()`, `pz_get_shiny_value()`, `pz_expect_shiny_value()`, `knit_capture_path()`, `record_knit_media()` |
 | Browser-test infrastructure | `tests/testthat.R`, `tests/testthat/setup-*.R`, `tests/testthat/helper-*.R`, `.agents/TESTING.md` | `PAPARAZZI_SMOKE_ONLY`, `skip_if_no_chrome()`, `skip_if_no_quarto()` |
 | External package seams | `DESCRIPTION` | chromote, later, promises, processx, av, gifski, httpuv, knitr |
 
