@@ -24,10 +24,15 @@ the app process, on top of the inherited environment. \code{NULL} adds no
 environment overrides.}
 
 \item{shiny_options}{Additional options for \code{\link[shiny:runApp]{shiny::runApp()}}, e.g.
-\code{list(test.mode = TRUE)}. \code{appDir} is reserved; use \code{app} to select
-the app. \code{host} and \code{port} are managed by paparazzi: \code{host} defaults
-to \code{"127.0.0.1"}, and \code{port} (default \code{NULL}) picks a random free port.
-If startup fails because the port was taken, a new port is tried.}
+\code{list(quiet = TRUE)}. \code{test.mode} defaults to \code{TRUE}, which
+\code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} needs to read Shiny values; pass
+\code{list(test.mode = FALSE)} to run the app without it. Test mode
+exposes server state to anyone who can reach the app, so it suits
+test apps rather than production ones. \code{appDir} is reserved; use
+\code{app} to select the app. \code{host} and \code{port} are managed by
+paparazzi: \code{host} defaults to \code{"127.0.0.1"}, and \code{port} (default
+\code{NULL}) picks a random free port. If startup fails because the port
+was taken, a new port is tried.}
 
 \item{wait}{What \code{\link[=pz_open]{pz_open()}} with \code{wait = "auto"} waits for on pages
 opened from this handle: \code{"shiny"} (the default) waits for Shiny
