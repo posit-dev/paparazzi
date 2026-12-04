@@ -33,6 +33,7 @@ outer_server <- function(id) {
 ui <- shiny::fluidPage(
   shiny::textInput("title", "Title", "initial"),
   shiny::actionButton("call_provider", "Call provider"),
+  shiny::actionButton("register_late", "Register late"),
   shiny::actionButton("close_session", "Close session"),
   shiny::textOutput("title_out"),
   shiny::textOutput("failing"),
@@ -46,6 +47,11 @@ server <- function(input, output, session) {
   })
 
   shiny::observeEvent(input$close_session, session$close())
+
+  # An export that the app registers only after the session is running.
+  shiny::observeEvent(input$register_late, {
+    session$exportTestValues(late_value = "late")
+  })
 
   output$title_out <- shiny::renderText(input$title)
   output$failing <- shiny::renderText(stop("boom"))
