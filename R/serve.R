@@ -21,10 +21,15 @@
 #'   the app process, on top of the inherited environment. `NULL` adds no
 #'   environment overrides.
 #' @param shiny_options Additional options for [shiny::runApp()], e.g.
-#'   `list(test.mode = TRUE)`. `appDir` is reserved; use `app` to select
-#'   the app. `host` and `port` are managed by paparazzi: `host` defaults
-#'   to `"127.0.0.1"`, and `port` (default `NULL`) picks a random free port.
-#'   If startup fails because the port was taken, a new port is tried.
+#'   `list(quiet = TRUE)`. `test.mode` defaults to `TRUE`, which
+#'   [pz_get_shiny_value()] needs to read Shiny values; pass
+#'   `list(test.mode = FALSE)` to run the app without it. Test mode
+#'   exposes server state to anyone who can reach the app, so it suits
+#'   test apps rather than production ones. `appDir` is reserved; use
+#'   `app` to select the app. `host` and `port` are managed by
+#'   paparazzi: `host` defaults to `"127.0.0.1"`, and `port` (default
+#'   `NULL`) picks a random free port. If startup fails because the port
+#'   was taken, a new port is tried.
 #' @param timeout Seconds to wait for the app to start listening;
 #'   defaults to 10.
 #' @param wait What [pz_open()] with `wait = "auto"` waits for on pages
@@ -99,6 +104,9 @@ pz_serve_shiny <- function(
     )
   }
 
+  if (!"test.mode" %in% names(shiny_options)) {
+    shiny_options[["test.mode"]] <- TRUE
+  }
   app_start(app_dir, envvars, shiny_options, wait, timeout)
 }
 

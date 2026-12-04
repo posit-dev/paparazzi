@@ -116,3 +116,51 @@ test_that("as_page unwraps contexts and passes everything else through", {
   expect_identical(as_page("page"), "page")
   expect_identical(as_page(NULL), NULL)
 })
+
+test_that("check_shiny_value_selector returns the one kind and name chosen", {
+  expect_equal(
+    check_shiny_value_selector("a", NULL, NULL),
+    list(kind = "input", name = "a")
+  )
+  expect_equal(
+    check_shiny_value_selector(NULL, "mod-out", NULL),
+    list(kind = "output", name = "mod-out")
+  )
+  expect_equal(
+    check_shiny_value_selector(NULL, NULL, "mod-count"),
+    list(kind = "export", name = "mod-count")
+  )
+})
+
+test_that("check_shiny_value_selector rejects anything but one single name", {
+  expect_error(
+    check_shiny_value_selector(NULL, NULL, NULL),
+    "exactly one.*None was supplied"
+  )
+  expect_error(
+    check_shiny_value_selector("a", "b", NULL),
+    "exactly one.*input.*output"
+  )
+  expect_error(
+    check_shiny_value_selector(c("a", "b"), NULL, NULL),
+    "`input` must be a single string"
+  )
+  expect_error(
+    check_shiny_value_selector(NULL, NA_character_, NULL),
+    "`output` must be a single string"
+  )
+  expect_error(check_shiny_value_selector(1, NULL, NULL), "single string")
+  expect_error(
+    check_shiny_value_selector(NULL, NULL, ""),
+    "`export` must not be empty"
+  )
+})
+
+test_that("check_shiny_value_selector refuses names the endpoint would misread", {
+  expect_error(check_shiny_value_selector("1", NULL, NULL), "can't be")
+  expect_error(check_shiny_value_selector(NULL, "a,b", NULL), "commas")
+  expect_equal(
+    check_shiny_value_selector("10", NULL, NULL),
+    list(kind = "input", name = "10")
+  )
+})

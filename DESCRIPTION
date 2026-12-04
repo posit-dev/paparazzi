@@ -49,6 +49,7 @@ Suggests:
     rmarkdown,
     shiny,
     testthat (>= 3.2.0),
+    waldo,
     xfun
 Config/Needs/website: av, brand.yml, gifski, png, shiny
 Config/roxygen2/version: 8.1.1
@@ -90,6 +91,7 @@ Collate:
     'screenshot.R'
     'serve.R'
     'shiny-input.R'
+    'shiny-value.R'
     'stage.R'
     'style.R'
     'utils-check.R'

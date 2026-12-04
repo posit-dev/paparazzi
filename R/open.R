@@ -43,7 +43,9 @@
 #' @param timeout Session default timeout in seconds; defaults to 10.
 #'   Per-call `timeout = NULL` in waits and expectations uses this default.
 #' @param shiny_options,envvars Passed to [pz_serve_shiny()] when opening an app path.
-#'   `envvars = NULL` adds no process environment overrides.
+#'   `shiny_options` runs the app with `test.mode = TRUE` unless it sets
+#'   `test.mode` itself; see [pz_serve_shiny()]. `envvars = NULL` adds no
+#'   process environment overrides.
 #'
 #' @return A `PaparazziPage` (the root context).
 #'
