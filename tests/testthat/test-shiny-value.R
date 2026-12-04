@@ -198,6 +198,26 @@ test_that("an app run without test mode points to how to enable it", {
   )
 })
 
+test_that("a closed session is reported as disconnected, not as missing test mode", {
+  page <- local_shiny_value_page()
+  expect_equal(pz_get_shiny_value(page, input = "title"), "initial")
+
+  page |> pz_act_click("#close_session")
+  poll_shiny_value(page, "the session to report as disconnected", function() {
+    message <- tryCatch(
+      {
+        pz_get_shiny_value(page, input = "title")
+        "read succeeded"
+      },
+      paparazzi_error_shiny_value = function(cnd) conditionMessage(cnd),
+      # Until the browser notices the close, the session's endpoint
+      # already answers 404.
+      paparazzi_error_unsupported = function(cnd) conditionMessage(cnd)
+    )
+    grepl("disconnected", message)
+  })
+})
+
 test_that("a non-Shiny page is an actionable error", {
   page <- local_page()
 

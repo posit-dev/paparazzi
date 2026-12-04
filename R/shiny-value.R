@@ -109,6 +109,16 @@ shiny_read_value <- function(ctx, kind, name, call = caller_env()) {
       call = call
     )
   }
+  if (identical(state, "disconnected")) {
+    cli::cli_abort(
+      c(
+        "The page's Shiny session has disconnected, so its values can't be read.",
+        i = "The app may have closed the session or stopped; check its logs."
+      ),
+      class = "paparazzi_error_shiny_value",
+      call = call
+    )
+  }
   if (identical(state, "old-shiny")) {
     cli::cli_abort(
       c(
@@ -211,6 +221,7 @@ shiny_value_fetch_js <- function(kind, name) {
   if (!window.Shiny) return {state: 'no-shiny'};
   const app = window.Shiny.shinyapp;
   if (!app || !app.config) return {state: 'no-session'};
+  if (!app.$socket || app.$socket.readyState !== WebSocket.OPEN) return {state: 'disconnected'};
   if (typeof app.getTestSnapshotBaseUrl !== 'function') return {state: 'old-shiny'};
   const url = app.getTestSnapshotBaseUrl() + '&format=rds&' + ",
     js_literal(kind),
