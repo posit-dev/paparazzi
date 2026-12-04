@@ -89,8 +89,10 @@ pz_open(
 
   Passed to
   [`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md)
-  when opening an app path. `envvars = NULL` adds no process environment
-  overrides.
+  when opening an app path. `shiny_options` runs the app with
+  `test.mode = TRUE` unless it sets `test.mode` itself; see
+  [`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md).
+  `envvars = NULL` adds no process environment overrides.
 
 ## Value
 

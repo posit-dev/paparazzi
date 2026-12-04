@@ -361,7 +361,11 @@ what you want to check:
   apps, Quarto documents and websites, pkgdown sites, htmlwidgets, or a
   live website. You type and click the way a person would, then check
   that specific text, values, classes, or attributes show up on the
-  page.
+  page. When the result you need is server state,
+  [`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+  reads a Shiny input, output, or app-defined test value directly, and
+  [`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+  waits for one to match — no snapshot files.
 
 ## Learn more
 

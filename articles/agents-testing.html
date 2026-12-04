@@ -190,6 +190,10 @@ conditions, so expect each step’s result before starting the next.</p>
 <td>App-specific DOM predicate holds</td>
 <td><code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code></td>
 </tr>
+<tr class="odd">
+<td>Shiny input, output, or app-defined test value matches</td>
+<td><code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code></td>
+</tr>
 </tbody>
 </table>
 <p>Most element expectations need at least one match, and every match
@@ -207,6 +211,21 @@ matters.</p>
 <span>    <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#toggle_help"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_expect_visible.html">pz_expect_visible</a></span><span class="op">(</span>target <span class="op">=</span> <span class="st">"#help"</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>Values that live on the server rather than the page have their own
+expectation. <code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> reads one Shiny input,
+output, or app-defined test value from the page’s session and retries
+until it matches, so it can wait for the app to register a value or for
+a render to land:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html" class="external-link">test_that</a></span><span class="op">(</span><span class="st">"adding a task updates the summary"</span>, <span class="op">{</span></span>
+<span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_set_value.html">pz_set_value</a></span><span class="op">(</span><span class="st">"Buy milk"</span>, target <span class="op">=</span> <span class="st">"#title"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"3 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>See Shiny for the three kinds of values, test mode, and what an app
+registers with <code>exportTestValues()</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="match-text-and-values">Match text and values<a class="anchor" aria-label="anchor" href="#match-text-and-values"></a>
@@ -217,7 +236,7 @@ whole observed text; pass <code><a href="../reference/pz_regex.html">pz_regex()<
 <code><a href="../reference/pz_regex.html">pz_regex()</a></code> with <code>fixed = TRUE</code> for a literal
 substring. One expected value applies to every match; a character vector
 needs exactly that many matches and compares them in document order.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html" class="external-link">test_that</a></span><span class="op">(</span><span class="st">"text entry updates the input value"</span>, <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
@@ -242,7 +261,7 @@ rather than a vector or list of them, and don’t mix regex values with
 strings inside one expected vector. paparazzi checks the pattern when
 the value is used, so an invalid pattern errors at that point, even when
 nothing matches the target.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">label</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_regex.html">pz_regex</a></span><span class="op">(</span><span class="st">"^Renew passport$"</span>, ignore_case <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  <span class="va">passport_title</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_loc.html">pz_loc</a></span><span class="op">(</span><span class="st">".task-title"</span>, match <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
@@ -271,7 +290,7 @@ instead: <code><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_sh
 <code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> for a JavaScript predicate.
 <code><a href="../reference/pz_wait.html">pz_wait()</a></code> is a fixed wait that keeps the browser running,
 recordings included.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_wait_for_js.html">pz_wait_for_js</a></span><span class="op">(</span><span class="st">"document.readyState === 'complete'"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -288,7 +307,7 @@ timeout rather than adding fixed pauses.</p>
 a real site. This example writes two small pages joined by a link, then
 tests the click, the destination and the way back. It needs httpuv. The
 function owns the server and the test owns the page.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_navigation</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"paparazzi-site-"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">site</span><span class="op">)</span></span>
@@ -322,7 +341,7 @@ elements again (see Locators and scopes).</p>
 <p><code><a href="../reference/pz_inspect.html">pz_inspect()</a></code> prints the page’s state, and getters return
 specific values to R. A screenshot with an explicit path saves evidence
 without opening a viewer, and the chain continues.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_visible.html">pz_expect_visible</a></span><span class="op">(</span>target <span class="op">=</span> <span class="st">"#new_task"</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="../reference/pz_inspect.html">pz_inspect</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span>
@@ -338,7 +357,7 @@ each matched element and returns <code>true</code> or
 To read a value rather than check one, <code><a href="../reference/pz_evaluate.html">pz_evaluate()</a></code>
 evaluates JavaScript in the page and returns the result; it ends the
 chain, so assign it instead of piping it.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_expect_js.html">pz_expect_js</a></span><span class="op">(</span><span class="st">"el =&gt; el.querySelectorAll('.task').length === 7"</span><span class="op">)</span></span>

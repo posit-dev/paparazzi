@@ -203,6 +203,8 @@ testthat, expectations count as test expectations.
   : Expect elements to be in the viewport
 - [`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
   : Expect a JavaScript predicate to hold
+- [`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+  : Expect a Shiny input, output, or app-defined test value
 - [`pz_expect_style()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_style.md)
   : Expect computed styles
 - [`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md)
@@ -246,6 +248,8 @@ Read values from the page. Getters return values, so they end the chain.
   : Read the HTML of matching elements
 - [`pz_get_rect()`](https://posit-dev.github.io/paparazzi/reference/pz_get_rect.md)
   : Read the geometry of matching elements
+- [`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+  : Read a Shiny input, output, or app-defined test value
 - [`pz_get_style()`](https://posit-dev.github.io/paparazzi/reference/pz_get_style.md)
   : Read computed styles of matching elements
 - [`pz_get_text()`](https://posit-dev.github.io/paparazzi/reference/pz_get_text.md)

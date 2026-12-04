@@ -57,6 +57,7 @@
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_focused.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_in_viewport.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_js.html</loc></url>
+<url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_style.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_text.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_expect_title.html</loc></url>
@@ -78,6 +79,7 @@
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_elements.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_html.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_rect.html</loc></url>
+<url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_style.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_text.html</loc></url>
 <url><loc>https://posit-dev.github.io/paparazzi/reference/pz_get_title.html</loc></url>

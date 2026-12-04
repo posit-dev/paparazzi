@@ -200,13 +200,89 @@ end with an idle wait or an expectation.</p>
 <span>  <span class="fu"><a href="../reference/pz_expect_text.html">pz_expect_text</a></span><span class="op">(</span><span class="st">"6 tasks"</span>, target <span class="op">=</span> <span class="st">"#summary"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="read-and-expect-shiny-values">Read and expect Shiny values<a class="anchor" aria-label="anchor" href="#read-and-expect-shiny-values"></a>
+</h2>
+<p>Some results live in the server rather than the page: a reactive
+calculation, or a count of the requests the app has handled. Shiny makes
+three kinds of test values available to tests, and
+<code><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value()</a></code> reads one of them from the page’s
+session. Name exactly one of <code>input =</code>,
+<code>output =</code>, or <code>export =</code> per call.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, input <span class="op">=</span> <span class="st">"title"</span><span class="op">)</span></span></code></pre></div>
+<p>Inputs and outputs need no setup in the app. The <code>input</code>
+value is what <code>input$title</code> holds in the server, and the
+<code>output</code> value is what the render function last sent to the
+browser. A render function that failed doesn’t error the read: Shiny
+describes the error as the value.</p>
+<p>The <code>export</code> kind reads an <strong>app-defined test
+value</strong>, registered by the app with
+<code>session$exportTestValues()</code>. This is how a test observes
+server state the page never shows, such as how many times an app called
+its model provider:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># In the app's server</span></span>
+<span><span class="va">provider_calls</span> <span class="op">&lt;-</span> <span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal</a></span><span class="op">(</span><span class="fl">0L</span><span class="op">)</span></span>
+<span><span class="co"># Wherever the app calls the provider:</span></span>
+<span><span class="fu">provider_calls</span><span class="op">(</span><span class="fu">provider_calls</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Registered once, during server setup</span></span>
+<span><span class="va">session</span><span class="op">$</span><span class="fu">exportTestValues</span><span class="op">(</span>provider_calls <span class="op">=</span> <span class="fu">provider_calls</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># In the test, against an app that registers it</span></span>
+<span><span class="fu"><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, export <span class="op">=</span> <span class="st">"provider_calls"</span><span class="op">)</span></span></code></pre></div>
+<p>An export doesn’t need to appear on the page, but paparazzi can’t
+read a value the app doesn’t register. Shiny evaluates the exported
+expression in the live session on every read, so keep exported
+expressions free of side effects; an expectation that polls a counter
+re-runs it each time.</p>
+<p>Names are passed to Shiny unchanged, so a value inside a module
+carries its module prefix: <code>"editor-priority"</code> for an input
+or output, and <code>"editor-provider_calls"</code> for an export
+registered from the session of <code>moduleServer("editor", ...)</code>.
+Nested modules concatenate their prefixes. A name that isn’t present is
+an error naming the kind and name: an input before the browser has sent
+its first value, or an export before the app registers it. A registered
+value of <code>NULL</code> is present and comes back as
+<code>NULL</code>.</p>
+<p>To wait for a value instead of reading once, expect it. The
+expectation retries until the value matches or the timeout elapses, and
+it retries an absent name too, so it can wait for an export the app
+registers late. Its failure names the value and shows the last one
+read.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_set_shiny_input.html">pz_set_shiny_input</a></span><span class="op">(</span><span class="st">"title"</span>, <span class="st">"Call the bank"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"Call the bank"</span>, input <span class="op">=</span> <span class="st">"title"</span><span class="op">)</span></span></code></pre></div>
+<p>The default comparison is <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>, which tolerates
+small numeric differences. Pass a function of the read value and the
+expected value as <code>compare</code>: <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> for an
+exact match, or <code><a href="https://waldo.r-lib.org/reference/compare.html" class="external-link">waldo::compare()</a></code> to have structured values’
+differences described in the failure message. <code>not = TRUE</code>
+still requires the name to be present and negates only the
+comparison.</p>
+<p>Reading relies on Shiny’s test mode. Apps paparazzi launches run with
+<code>test.mode = TRUE</code> unless <code>shiny_options</code> sets
+<code>test.mode</code> itself. For an app you started yourself, run it
+with <code>shiny::runApp(test.mode = TRUE)</code>. Test mode exposes
+server state and re-evaluates exports on each read, so it suits test
+apps rather than production ones.</p>
+<p>Every read resolves the page’s current session again. Navigating
+within the session keeps its values; a reload or a navigation that
+starts a new session reads that new session, where a name is absent
+until the app registers or sends it again. If you reload without
+waiting, call <code><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle()</a></code> before reading.
+Neither an idle wait nor a value read confirms that the app has written
+anything to disk or to any other store outside the session.</p>
+</div>
+<div class="section level2">
 <h2 id="refind-scopes-around-outputs">Refind scopes around outputs<a class="anchor" aria-label="anchor" href="#refind-scopes-around-outputs"></a>
 </h2>
 <p>Shiny replaces output elements when it re-renders them, and a scope
 pins the element it found. Keep a <code><a href="../reference/pz_loc.html">pz_loc()</a></code> spec for the
 output, expect the new content, then find it again (see Locators and
 scopes).</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">smoke</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_loc.html">pz_loc</a></span><span class="op">(</span><span class="st">".task"</span>, match <span class="op">=</span> <span class="st">"Check smoke alarms"</span><span class="op">)</span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_visible.html">pz_expect_visible</a></span><span class="op">(</span><span class="va">smoke</span><span class="op">)</span></span>
 <span><span class="va">row</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_find.html">pz_find</a></span><span class="op">(</span><span class="va">page</span>, <span class="va">smoke</span><span class="op">)</span></span>
@@ -223,11 +299,10 @@ Each page opened from the handle gets its own Shiny session, and closing
 the pages leaves the app running. The handle owns the process and has
 <code>$stop()</code>, <code>$logs()</code>, <code>$is_running()</code>,
 <code>$url</code> and <code>$port</code>.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">compare_layouts</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_serve_shiny.html">pz_serve_shiny</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span>,</span>
-<span>    shiny_options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>test.mode <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>    envvars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>PAPARAZZI_DEMO <span class="op">=</span> <span class="st">"true"</span><span class="op">)</span>,</span>
 <span>    timeout <span class="op">=</span> <span class="fl">20</span></span>
 <span>  <span class="op">)</span></span>
@@ -255,7 +330,7 @@ process.</p>
 <p><code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> starts the app and closes it when the
 test ends. Open a fresh page in each test so tests don’t share task
 state.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html" class="external-link">test_that</a></span><span class="op">(</span><span class="st">"a high-priority task is shown in the list"</span>, <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span>, timeout <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
@@ -270,8 +345,62 @@ which every later wait and expectation inherits; pass a per-call
 <code>timeout</code> only to override it for one step.</p>
 <p>When tests share one app handle, call <code>pz_local_page(app)</code>
 in each test and stop the handle in the suite’s teardown. paparazzi
-tests the rendered page through the browser; shinytest2 suits tests
-built on snapshots of Shiny input and output values.</p>
+tests the rendered page through the browser and reads Shiny values
+directly; shinytest2 suits tests built on snapshots of Shiny input and
+output values.</p>
+</div>
+<div class="section level2">
+<h2 id="test-development-package-code">Test development package code<a class="anchor" aria-label="anchor" href="#test-development-package-code"></a>
+</h2>
+<p>Browser tests for a package often exercise an app that uses the
+package under development. Calling <code><a href="https://pkgload.r-lib.org/reference/load_all.html" class="external-link">pkgload::load_all()</a></code> in
+the test process is not enough: paparazzi starts a fresh R process for
+the app, with its own loaded packages and library paths. Give the app
+the development package root and let the app load it before any app code
+uses the package.</p>
+<p>Use an environment variable to pass the root. In a single-file app,
+put this bootstrap at the top of <code>app.R</code>; for an app with
+<code>global.R</code> or <code>R/</code> helpers that use the package,
+put it at the start of <code>global.R</code> instead:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># In the app, before library(mypackage) or other package-dependent code.</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"MYPACKAGE_DEV_ROOT"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">pkgload</span><span class="fu">::</span><span class="fu"><a href="https://pkgload.r-lib.org/reference/load_all.html" class="external-link">load_all</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"MYPACKAGE_DEV_ROOT"</span><span class="op">)</span>,</span>
+<span>    export_all <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    attach_testthat <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">mypackage</span><span class="op">)</span></span></code></pre></div>
+<p>These settings attach the package’s NAMESPACE exports without
+attaching internal objects or testthat helpers. As with
+<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(mypackage)</a></code>, package imports are not attached as app
+globals. Install <code>pkgload</code> in the environment running the
+tests; the calling package, not paparazzi, owns that test
+dependency.</p>
+<p>Set the environment variable in the test.
+<code>testthat::test_path("../..")</code> locates the package root from
+<code>tests/testthat/</code>. During R CMD check, leave the variable
+empty so the app intentionally uses the installed package built by the
+check:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dev_root</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/is_testing.html" class="external-link">is_checking</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="st">""</span></span>
+<span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath</a></span><span class="op">(</span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_path.html" class="external-link">test_path</a></span><span class="op">(</span><span class="st">"../.."</span><span class="op">)</span>, winslash <span class="op">=</span> <span class="st">"/"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span></span>
+<span>  <span class="va">app_path</span>,</span>
+<span>  envvars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>MYPACKAGE_DEV_ROOT <span class="op">=</span> <span class="va">dev_root</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code> makes the root absolute, so it remains
+valid when Shiny changes the working directory to source the app. The
+same <code>envvars</code> argument works with <code><a href="../reference/pz_open.html">pz_open()</a></code> and
+<code><a href="../reference/pz_serve_shiny.html">pz_serve_shiny()</a></code>. A package with several test apps can put
+the bootstrap in a shared helper. If the app directory is the package
+root, add <code>R/_disable_autoload.r</code> so Shiny does not source
+the package’s <code>R/</code> files again as app helpers;
+<code>load_all()</code> already loaded them.</p>
 </div>
 <div class="section level2">
 <h2 id="turn-a-tested-script-into-a-demo">Turn a tested script into a demo<a class="anchor" aria-label="anchor" href="#turn-a-tested-script-into-a-demo"></a>
@@ -284,7 +413,7 @@ direct setters for setup the viewer doesn’t need to see, and user
 actions for the steps they should watch.</p>
 <p>The wait after a click is part of that choice: hold on the result, or
 keep interacting while the app is busy.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Wait for the result before moving on</span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>

@@ -155,8 +155,8 @@ Read the reference that matches the task.
   recording formats, cursor and typing settings, camera moves and
   captions.
 - [Shiny](https://posit-dev.github.io/paparazzi/articles/agents-shiny.md):
-  app processes, Shiny readiness, setting bound inputs, module IDs and
-  sharing one app across pages.
+  app processes, Shiny readiness, setting bound inputs, reading and
+  expecting Shiny values, module IDs and sharing one app across pages.
 
 ## Installing this skill
 

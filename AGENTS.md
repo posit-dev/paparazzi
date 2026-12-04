@@ -137,15 +137,18 @@ for pkgdown/index.md. Never edit the rendered files directly.
     kata/roborev refs in the body, never the subject. Do not attribute
     commits or pull requests to a coding assistant or model, including
     through attribution trailers.
-3.  **Ask for visual review.** For visual or UI work, ask the operator
+3.  **Public-facing text carries no local refs.** In pull requests,
+    issues, and other public-facing text, use no local-only references
+    (kata, roborev, worktree paths); inline the context instead.
+4.  **Ask for visual review.** For visual or UI work, ask the operator
     to review the rendered result. Screenshots can support debugging and
     review, but they do not replace the operator’s judgment of the UI.
-4.  **Escalate early on these tripwires** — each is a known money pit:
+5.  **Escalate early on these tripwires** — each is a known money pit:
     anything touching the init/restore window; anything that wants a
     timer, a queue, or a second flag to manage ordering; anything that
     stores display-shaped content; anything where the fix is “add a
     guard for the guard.” Stop and consult before building.
-5.  **Only write load-bearing comments** — only use comments to capture
+6.  **Only write load-bearing comments** — only use comments to capture
     context that will be relevant in the future. Never include local
     refs (like kata or roborev), always inline important context from
     those refs. Regardless, comments should be minimal and included only

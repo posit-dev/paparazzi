@@ -9,11 +9,12 @@ learn.
 Those few things come from how Shiny apps work. We first have to start
 up a Shiny server to run the app before a browser can open it. And the
 app isn’t ready when the browser finishes loading the page: you have to
-wait for the outputs from the server to settle. The same wait comes up
-each time an input changes an output. Also some inputs, like selectize
-dropdowns and sliders, are awkward to set by clicking. We’ll see how
-paparazzi handles each of these, then use the same code to both test the
-app *and* grab a screen recording.
+wait for the outputs from the server to settle. You wait again each time
+a change to an input makes the server update an output. Also some
+inputs, like selectize dropdowns and sliders, are awkward to set by
+clicking, and some results stay in the server and never appear on the
+page. We’ll see how paparazzi handles each of these, then use the same
+code to both test the app *and* grab a screen recording.
 
 If you haven’t used paparazzi before, start with the [Get started
 article](https://posit-dev.github.io/paparazzi/articles/paparazzi.md),
@@ -67,11 +68,11 @@ with `shiny_options`.
 
 ## Wait for the server
 
-Because Shiny app typically does its work on the server, the page
-changes a moment after each input. When a person using the app clicks
-Add, the browser sends a message to the server, which adds the task,
-recalculates the summary, and re-renders the list. Until the server
-finishes, the page still shows the old list.
+Because a Shiny app typically does its work on the server, the page
+updates a moment after a person using the app changes an input. When a
+person using the app clicks Add, the browser sends a message to the
+server, which adds the task, recalculates the summary, and re-renders
+the list. Until the server finishes, the page still shows the old list.
 
 [`pz_wait_for_shiny_idle()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_shiny_idle.md)
 waits until Shiny is idle again. Use it when you need the app to catch
@@ -94,8 +95,8 @@ works the same on any page by setting the input’s value and firing the
 
 When you know what the page should show, use an expectation instead. An
 expectation waits for exactly what you care about. It retries until the
-page shows the value you expect. If the value never appears, its error
-says what it was looking for and what it last saw:
+page shows the value you expect. If the value never appears, the error
+message shows the value you expected and the last value paparazzi found:
 
 ``` r
 
@@ -111,12 +112,13 @@ Some Shiny inputs are hard to set by clicking. The priority input in
 this app is a selectize input: Shiny hides the `<select>` element and
 builds the dropdown that a person using the app sees from other
 elements. Shiny reads and updates each input through its **input
-binding**, a JavaScript object that knows how that kind of input works.
+binding**, a JavaScript object with the code that gets and sets values
+for that kind of input.
 
 [`pz_set_shiny_input()`](https://posit-dev.github.io/paparazzi/reference/pz_set_shiny_input.md)
 sets an input through its binding. It takes the input’s ID and a value,
 then waits for Shiny to go idle before the next step runs. The dropdown
-on the page shows the new value, and the server sees it:
+on the page shows the new value, and the server receives it:
 
 ``` r
 
@@ -148,6 +150,130 @@ and
 [`pz_set_value()`](https://posit-dev.github.io/paparazzi/reference/pz_set_value.md)
 change the value at once. Prefer actions in anything you record.
 
+## Read values from the server
+
+The page shows only part of the app’s state. When an app runs in Shiny’s
+**test mode**, you can also read three kinds of values from the app’s
+server: inputs, outputs, and values that the app exports for its tests.
+paparazzi runs the apps it starts in test mode, so we can read from this
+one right away.
+
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+reads one value from the page’s Shiny session and returns it as an R
+value. You name the value with exactly one of the `input`, `output`, or
+`export` arguments. We’ll read the summary output:
+
+``` r
+
+pz_get_shiny_value(page, output = "summary")
+#> [1] "4 tasks"
+```
+
+The server last sent “4 tasks” to the browser for the summary, which is
+the text the page shows.
+
+You don’t need to change the app to read its inputs and outputs. With
+`input = "title"`, paparazzi returns the value of `input$title` in the
+app’s server. With `output`, paparazzi returns what the output’s render
+function last sent to the browser. If that render function failed,
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+doesn’t throw an error; it returns Shiny’s description of the error as
+the value.
+
+The third kind, an **export**, is a value that the app defines for its
+tests. In the app’s server, you register exports with
+`session$exportTestValues()`. An export can make any server state
+readable, including state that the page never shows. For example, an app
+that calls a model provider can count those calls and export the count:
+
+``` r
+
+# In the app's server
+provider_calls <- shiny::reactiveVal(0L)
+# Wherever the app calls the provider:
+provider_calls(provider_calls() + 1L)
+
+# Registered once, during server setup
+session$exportTestValues(provider_calls = provider_calls())
+
+# In the test, against an app that registers it
+pz_get_shiny_value(page, export = "provider_calls")
+```
+
+`session$exportTestValues()` registers the expression
+`provider_calls()`, not the count at the moment of registration. Shiny
+evaluates that expression in the live session each time paparazzi reads
+the export, including on every retry of an expectation. Keep exported
+expressions free of side effects, so that reading a value never changes
+the app.
+
+paparazzi passes names to Shiny unchanged. For a value inside a module,
+write the full name, which starts with the module’s ID:
+`"editor-priority"` for an input or output, and
+`"editor-provider_calls"` for an export registered inside
+`moduleServer("editor", ...)`. Inside nested modules, the name starts
+with the ID of each enclosing module in turn.
+
+If the session doesn’t have the value yet,
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+throws an error that names the kind of value and its name. An input is
+missing until the browser sends its first value, an output until the
+server sends its first render, and an export until the app registers it.
+A value of `NULL` isn’t missing: when the app holds `NULL`,
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+returns `NULL`.
+
+To wait for a value instead of reading it once, use
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md).
+It reads the value again and again until the value matches the one you
+expect or the timeout runs out. It keeps reading while the name is
+missing, too, so it can wait for an export that the app registers late.
+If the value never matches, the failure message names the input, output,
+or export and shows the last value paparazzi read, or says that the name
+never appeared. Here we set the priority and expect the server to have
+it:
+
+``` r
+
+page |>
+  pz_set_shiny_input("priority", "normal") |>
+  pz_expect_shiny_value("normal", input = "priority")
+```
+
+The expectation passed, so the chunk prints nothing.
+
+By default,
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+compares the two values with
+[`all.equal()`](https://rdrr.io/r/base/all.equal.html), which tolerates
+small numeric differences. To compare them another way, pass a function
+as `compare`. paparazzi calls it with the value it read and the value
+you expect. [`identical()`](https://rdrr.io/r/base/identical.html)
+requires an exact match, and
+[`waldo::compare()`](https://waldo.r-lib.org/reference/compare.html)
+describes the differences between structured values in the failure
+message. With `not = TRUE`, the expectation passes when the values don’t
+match, but the name must still be present.
+
+Test mode exposes the app’s server state to anyone who can reach the
+app, so use it for test apps rather than production ones. To start an
+app with paparazzi but without test mode, pass `test.mode = FALSE` in
+`shiny_options`. For an app you started outside paparazzi, run it with
+`shiny::runApp(test.mode = TRUE)` before you read its values.
+
+paparazzi doesn’t cache values. Each time it reads one, it finds the
+page’s current Shiny session and asks that session for the value. If the
+page keeps the same session after a navigation, its values are still
+there. After a reload, or a navigation that starts a new session,
+paparazzi reads the new session, where a value is missing until the app
+sends or registers it again. If you reload without waiting, call
+[`pz_wait_for_shiny_idle()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_shiny_idle.md)
+before reading.
+
+Neither waiting for Shiny to go idle nor reading a value tells you
+whether the app has written anything to disk or to any other store
+outside the session.
+
 ## Share one app across pages
 
 Each time you give
@@ -166,7 +292,7 @@ call. Printing the handle shows the app’s URL and whether it’s running:
 
 app <- pz_serve_shiny(pz_example("tasks-app"))
 app
-#> <paparazzi app> http://127.0.0.1:5048/ -- running (pid 12930)
+#> <paparazzi app> http://127.0.0.1:5048/ -- running (pid 13000)
 
 desktop <- pz_open(app, width = 1024, height = 640)
 phone <- pz_open(app, width = 390, height = 640, mobile = TRUE)
@@ -198,8 +324,8 @@ pz_close(desktop)
 pz_close(phone)
 
 head(app$logs())
-#> [1] "Loading required package: shiny"    ""                                  
-#> [3] "Listening on http://127.0.0.1:5048"
+#> [1] "Loading required package: shiny"    "Running application in test mode." 
+#> [3] ""                                   "Listening on http://127.0.0.1:5048"
 app$stop()
 ```
 
@@ -241,12 +367,82 @@ instead. Then you stop the app yourself, for example with
 file.
 
 [shinytest2](https://rstudio.github.io/shinytest2/) is also built for
-testing Shiny apps, and it works differently. shinytest2 tests check the
-app’s reactive logic by recording the app’s input and output values and
-comparing them against saved snapshots. paparazzi tests check what a
-person using the app sees and does by finding elements with CSS
-selectors and using the page with the same mouse and keyboard events as
-that person. Both can live in the same test suite.
+testing Shiny apps, and it works differently. With shinytest2, you check
+the app’s reactive logic by comparing the app’s inputs, outputs, and
+screenshots against saved snapshots. With paparazzi, you check what a
+person using the app sees and does: you describe elements with CSS
+selectors, and paparazzi uses the page with the same mouse and keyboard
+events as that person. When the result you need to check is server state
+rather than something on the page, you can read it directly with
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md).
+Both can live in the same test suite.
+
+## Test development package code
+
+When a package’s browser tests exercise an app that uses the package
+under development, the app must load the development sources in its own
+R process. Calling
+[`pkgload::load_all()`](https://pkgload.r-lib.org/reference/load_all.html)
+in the test process does not affect the separate app process that
+paparazzi starts.
+
+You can pass the package root to the app with an environment variable.
+Put this bootstrap at the top of `app.R`, before
+[`library(mypackage)`](https://rdrr.io/r/base/library.html) and other
+package-dependent code. If `global.R` or `R/` helpers use the package,
+put the bootstrap at the start of `global.R` instead:
+
+``` r
+
+if (nzchar(Sys.getenv("MYPACKAGE_DEV_ROOT"))) {
+  pkgload::load_all(
+    Sys.getenv("MYPACKAGE_DEV_ROOT"),
+    export_all = FALSE,
+    attach_testthat = FALSE
+  )
+}
+library(mypackage)
+```
+
+These settings attach the package’s NAMESPACE exports without attaching
+internal objects or testthat helpers. As with
+[`library(mypackage)`](https://rdrr.io/r/base/library.html), package
+imports are not attached as app globals. The package running the tests
+should list `pkgload` in `Suggests`.
+
+Your test passes the package root, or an empty string during R CMD
+check, when the version to test is the installed package that the check
+built:
+
+``` r
+
+dev_root <- if (testthat::is_checking()) {
+  ""
+} else {
+  normalizePath(testthat::test_path("../.."), winslash = "/", mustWork = TRUE)
+}
+page <- pz_local_page(
+  app_path,
+  envvars = c(MYPACKAGE_DEV_ROOT = dev_root)
+)
+```
+
+Here, `app_path` points to the test app and
+`testthat::test_path("../..")` finds the package root from
+`tests/testthat/`.
+[`normalizePath()`](https://rdrr.io/r/base/normalizePath.html) makes
+that root absolute so it remains valid when Shiny changes the working
+directory to source the app. You can pass the same `envvars` to
+[`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
+or
+[`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md).
+A package with several test apps can share the bootstrap through a
+helper.
+
+If the app directory is also the package root, add
+`R/_disable_autoload.r`. With this file in place, Shiny doesn’t source
+the package’s `R/` files a second time as app helpers after `load_all()`
+has loaded them.
 
 ## Record a demo
 
@@ -254,8 +450,9 @@ You record a Shiny app the same way as any other page. Here, we’ll stage
 the page so the cursor glides in from the left and each step pauses for
 0.4 seconds, then wrap the steps in
 [`pz_record()`](https://posit-dev.github.io/paparazzi/reference/pz_record.md).
-Assigning the staged page is what carries the settings into the
-recording:
+We assign the staged page back to `page` so that the staged settings
+also apply to the steps inside
+[`pz_record()`](https://posit-dev.github.io/paparazzi/reference/pz_record.md):
 
 ``` r
 
@@ -277,7 +474,7 @@ page |>
 
 ![A cursor glides to the title input, types Water the plants, and clicks
 Add. The task count changes from 4 to 5 and the new task appears at the
-end of the list.](shiny_files/figure-html/unnamed-chunk-9-1.gif)
+end of the list.](shiny_files/figure-html/unnamed-chunk-11-1.gif)
 
 The video shows the new task at the end of the list because
 [`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md)

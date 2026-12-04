@@ -58,6 +58,7 @@ Choose the expectation that states the behavior precisely:
 | Focus or viewport placement matters | [`pz_expect_focused()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_focused.md), [`pz_expect_in_viewport()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_in_viewport.md) |
 | Navigation reaches the destination | [`pz_expect_url()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_url.md), [`pz_expect_title()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_title.md) |
 | App-specific DOM predicate holds | [`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md) |
+| Shiny input, output, or app-defined test value matches | [`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md) |
 
 Most element expectations need at least one match, and every match must
 pass;
@@ -79,6 +80,27 @@ testthat::test_that("help starts hidden and can be opened", {
     pz_expect_visible(target = "#help")
 })
 ```
+
+Values that live on the server rather than the page have their own
+expectation.
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+reads one Shiny input, output, or app-defined test value from the page’s
+session and retries until it matches, so it can wait for the app to
+register a value or for a render to land:
+
+``` r
+
+testthat::test_that("adding a task updates the summary", {
+  page <- pz_local_page(pz_example("tasks-app"))
+  page |>
+    pz_set_value("Buy milk", target = "#title") |>
+    pz_act_click("#add") |>
+    pz_expect_shiny_value("3 tasks", output = "summary")
+})
+```
+
+See Shiny for the three kinds of values, test mode, and what an app
+registers with `exportTestValues()`.
 
 ## Match text and values
 

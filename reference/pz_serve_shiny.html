@@ -93,10 +93,15 @@ environment overrides.</p></dd>
 
 <dt id="arg-shiny-options">shiny_options<a class="anchor" aria-label="anchor" href="#arg-shiny-options"></a></dt>
 <dd><p>Additional options for <code><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">shiny::runApp()</a></code>, e.g.
-<code>list(test.mode = TRUE)</code>. <code>appDir</code> is reserved; use <code>app</code> to select
-the app. <code>host</code> and <code>port</code> are managed by paparazzi: <code>host</code> defaults
-to <code>"127.0.0.1"</code>, and <code>port</code> (default <code>NULL</code>) picks a random free port.
-If startup fails because the port was taken, a new port is tried.</p></dd>
+<code>list(quiet = TRUE)</code>. <code>test.mode</code> defaults to <code>TRUE</code>, which
+<code><a href="pz_get_shiny_value.html">pz_get_shiny_value()</a></code> needs to read Shiny values; pass
+<code>list(test.mode = FALSE)</code> to run the app without it. Test mode
+exposes server state to anyone who can reach the app, so it suits
+test apps rather than production ones. <code>appDir</code> is reserved; use
+<code>app</code> to select the app. <code>host</code> and <code>port</code> are managed by
+paparazzi: <code>host</code> defaults to <code>"127.0.0.1"</code>, and <code>port</code> (default
+<code>NULL</code>) picks a random free port. If startup fails because the port
+was taken, a new port is tried.</p></dd>
 
 
 <dt id="arg-wait">wait<a class="anchor" aria-label="anchor" href="#arg-wait"></a></dt>

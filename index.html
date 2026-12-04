@@ -272,7 +272,7 @@
 <li>
 <strong>shinytest2</strong> focuses on Shiny apps and snapshot testing. It reads input, output, and exported values straight from Shiny, and compares them, or screenshots of the app, against snapshots you save with the app.</li>
 <li>
-<strong>paparazzi</strong> tests the front end of any page Chrome can open: Shiny apps, Quarto documents and websites, pkgdown sites, htmlwidgets, or a live website. You type and click the way a person would, then check that specific text, values, classes, or attributes show up on the page.</li>
+<strong>paparazzi</strong> tests the front end of any page Chrome can open: Shiny apps, Quarto documents and websites, pkgdown sites, htmlwidgets, or a live website. You type and click the way a person would, then check that specific text, values, classes, or attributes show up on the page. When the result you need is server state, <code><a href="reference/pz_get_shiny_value.html">pz_get_shiny_value()</a></code> reads a Shiny input, output, or app-defined test value directly, and <code><a href="reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> waits for one to match — no snapshot files.</li>
 </ul>
 </div>
 </div>

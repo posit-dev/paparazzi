@@ -41,11 +41,15 @@ pz_serve_shiny(
 
   Additional options for
   [`shiny::runApp()`](https://rdrr.io/pkg/shiny/man/runApp.html), e.g.
-  `list(test.mode = TRUE)`. `appDir` is reserved; use `app` to select
-  the app. `host` and `port` are managed by paparazzi: `host` defaults
-  to `"127.0.0.1"`, and `port` (default `NULL`) picks a random free
-  port. If startup fails because the port was taken, a new port is
-  tried.
+  `list(quiet = TRUE)`. `test.mode` defaults to `TRUE`, which
+  [`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+  needs to read Shiny values; pass `list(test.mode = FALSE)` to run the
+  app without it. Test mode exposes server state to anyone who can reach
+  the app, so it suits test apps rather than production ones. `appDir`
+  is reserved; use `app` to select the app. `host` and `port` are
+  managed by paparazzi: `host` defaults to `"127.0.0.1"`, and `port`
+  (default `NULL`) picks a random free port. If startup fails because
+  the port was taken, a new port is tried.
 
 - wait:
 

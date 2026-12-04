@@ -123,7 +123,9 @@ Per-call <code>timeout = NULL</code> in waits and expectations uses this default
 
 <dt id="arg-shiny-options-envvars">shiny_options, envvars<a class="anchor" aria-label="anchor" href="#arg-shiny-options-envvars"></a></dt>
 <dd><p>Passed to <code><a href="pz_serve_shiny.html">pz_serve_shiny()</a></code> when opening an app path.
-<code>envvars = NULL</code> adds no process environment overrides.</p></dd>
+<code>shiny_options</code> runs the app with <code>test.mode = TRUE</code> unless it sets
+<code>test.mode</code> itself; see <code><a href="pz_serve_shiny.html">pz_serve_shiny()</a></code>. <code>envvars = NULL</code> adds no
+process environment overrides.</p></dd>
 
 </dl></div>
     <div class="section level2">
