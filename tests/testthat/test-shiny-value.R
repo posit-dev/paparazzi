@@ -295,3 +295,410 @@ test_that("an undecodable or unexpected payload fails clearly", {
     "no input values"
   )
 })
+
+# pz_expect_shiny_value() ------------------------------------------------
+
+# The message of the failure `code` raises outside testthat, where
+# expectation failures are classed errors with the full text.
+shiny_expectation_failure <- function(code) {
+  local_outside_testthat()
+  err <- expect_error(code, class = "paparazzi_expectation_failure")
+  conditionMessage(err)
+}
+
+test_that("pz_expect_shiny_value passes after a click and returns ctx", {
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(page, 0L, export = "provider_calls")
+
+  res <- withVisible(
+    page |>
+      pz_act_click("#call_provider") |>
+      pz_expect_shiny_value(1L, export = "provider_calls")
+  )
+  expect_false(res$visible)
+  expect_identical(res$value, page)
+
+  page |>
+    pz_act_click("#call_provider") |>
+    pz_expect_shiny_value(2L, export = "provider_calls") |>
+    pz_expect_shiny_value("initial", input = "title") |>
+    pz_expect_shiny_value(
+      "Hello inner initial",
+      output = "outer-inner-greeting"
+    )
+})
+
+test_that("each attempt reads the value again, across a new session", {
+  page <- local_shiny_value_page()
+
+  page |>
+    pz_act_click("#call_provider") |>
+    pz_expect_shiny_value(1L, export = "provider_calls")
+
+  # A reload starts a fresh session whose counter is back at zero.
+  page |> pz_nav_reload()
+  pz_expect_shiny_value(page, 0L, export = "provider_calls")
+})
+
+test_that("a name that appears while waiting is read once present", {
+  page <- local_shiny_value_page()
+  read_value <- shiny_read_value
+  absent_reads <- 0L
+  local_mocked_bindings(
+    shiny_read_value = function(ctx, kind, name, call) {
+      res <- read_value(ctx, kind, name, call)
+      if (!res$present) {
+        absent_reads <<- absent_reads + 1L
+        # Register the export only after an attempt found it absent.
+        pz_act_click(ctx, "#register_late")
+      }
+      res
+    }
+  )
+
+  pz_expect_shiny_value(page, "late", export = "late_value", timeout = 10)
+  expect_gte(absent_reads, 1L)
+})
+
+test_that("the default comparison is all.equal's tolerant one", {
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(page, 3 + 1e-10, export = "double_value")
+  # all.equal() ignores the integer/double distinction ...
+  pz_expect_shiny_value(page, 3, export = "integer_value")
+  # ... which identical() does not.
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      3,
+      export = "integer_value",
+      compare = identical,
+      timeout = 0
+    )
+  )
+  pz_expect_shiny_value(
+    page,
+    3L,
+    export = "integer_value",
+    compare = identical
+  )
+  testthat::expect_failure(
+    pz_expect_shiny_value(page, 3.001, export = "double_value", timeout = 0)
+  )
+})
+
+test_that("a custom comparator decides the match", {
+  page <- local_shiny_value_page()
+
+  seen <- list()
+  pz_expect_shiny_value(
+    page,
+    7L,
+    input = "title",
+    compare = function(actual, expected) {
+      seen <<- list(actual = actual, expected = expected)
+      nchar(actual) == expected
+    }
+  )
+  # Called as compare(actual, expected).
+  expect_identical(seen, list(actual = "initial", expected = 7L))
+
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      8L,
+      input = "title",
+      compare = function(actual, expected) nchar(actual) == expected,
+      timeout = 0
+    )
+  )
+})
+
+test_that("a comparator may return differences as a character vector", {
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(
+    page,
+    "anything",
+    input = "title",
+    compare = function(actual, expected) character()
+  )
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      "anything",
+      input = "title",
+      compare = function(actual, expected) "they differ",
+      timeout = 0
+    )
+  )
+})
+
+test_that("a failure names the kind and name and keeps the differences", {
+  page <- local_shiny_value_page()
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(page, 4, export = "double_value", timeout = 0)
+  )
+  expect_match(msg, "Shiny export", fixed = TRUE)
+  expect_match(msg, "double_value", fixed = TRUE)
+  expect_match(msg, "Last seen: 3", fixed = TRUE)
+  # all.equal()'s description of the difference.
+  expect_match(msg, "differences: Mean relative difference", fixed = TRUE)
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(
+      page,
+      "other",
+      input = "title",
+      compare = function(actual, expected) {
+        c("title is not other", "second difference")
+      },
+      timeout = 0
+    )
+  )
+  expect_match(msg, "Shiny input", fixed = TRUE)
+  expect_match(msg, "Last seen: \"initial\"", fixed = TRUE)
+  expect_match(
+    msg,
+    "(differences: title is not other; second difference)",
+    fixed = TRUE
+  )
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(
+      page,
+      "other",
+      output = "title_out",
+      compare = function(actual, expected) FALSE,
+      timeout = 0
+    )
+  )
+  expect_match(msg, "Shiny output", fixed = TRUE)
+  expect_match(msg, "title_out", fixed = TRUE)
+  expect_match(msg, "compare() returned FALSE", fixed = TRUE)
+})
+
+test_that("a name that never appears fails saying so", {
+  page <- local_shiny_value_page()
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(
+      page,
+      1L,
+      export = "never_registered",
+      timeout = 0.3
+    )
+  )
+  expect_match(msg, "Shiny export", fixed = TRUE)
+  expect_match(msg, "never_registered", fixed = TRUE)
+  expect_match(msg, "never appeared", fixed = TRUE)
+  expect_no_match(msg, "differences")
+})
+
+test_that("absence never matches, not even NULL or not = TRUE", {
+  page <- local_shiny_value_page()
+
+  testthat::expect_failure(
+    pz_expect_shiny_value(page, NULL, export = "never_registered", timeout = 0),
+    "never appeared"
+  )
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      "x",
+      export = "never_registered",
+      not = TRUE,
+      timeout = 0
+    ),
+    "never appeared"
+  )
+})
+
+test_that("a present NULL matches NULL and nothing else", {
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(page, NULL, export = "nothing")
+  testthat::expect_failure(
+    pz_expect_shiny_value(page, 0L, export = "nothing", timeout = 0)
+  )
+  testthat::expect_failure(
+    pz_expect_shiny_value(page, NULL, export = "title_length", timeout = 0)
+  )
+  # not = TRUE negates the comparison of a present NULL.
+  pz_expect_shiny_value(page, 0L, export = "nothing", not = TRUE)
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      NULL,
+      export = "nothing",
+      not = TRUE,
+      timeout = 0
+    )
+  )
+})
+
+test_that("not = TRUE negates the comparison of a present value", {
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(page, "other", input = "title", not = TRUE)
+  testthat::expect_failure(
+    pz_expect_shiny_value(
+      page,
+      "initial",
+      input = "title",
+      not = TRUE,
+      timeout = 0
+    )
+  )
+
+  local_outside_testthat()
+  msg <- conditionMessage(expect_error(
+    pz_expect_shiny_value(
+      page,
+      "initial",
+      input = "title",
+      not = TRUE,
+      timeout = 0
+    ),
+    class = "paparazzi_expectation_failure"
+  ))
+  expect_match(msg, "not to match", fixed = TRUE)
+  expect_match(msg, "(matches the expected value)", fixed = TRUE)
+})
+
+test_that("a comparator that misbehaves fails at once, without retrying", {
+  page <- local_shiny_value_page()
+  calls <- 0L
+  count_calls <- function(result) {
+    function(actual, expected) {
+      calls <<- calls + 1L
+      result
+    }
+  }
+
+  for (bad in list(NULL, NA, 1, NA_integer_, list(TRUE), c(TRUE, FALSE))) {
+    expect_error(
+      pz_expect_shiny_value(
+        page,
+        "initial",
+        input = "title",
+        compare = function(actual, expected) bad,
+        timeout = 30
+      ),
+      class = "paparazzi_error_input"
+    )
+  }
+  expect_error(
+    pz_expect_shiny_value(
+      page,
+      "initial",
+      input = "title",
+      compare = count_calls(NULL),
+      timeout = 30
+    ),
+    "must return"
+  )
+  expect_identical(calls, 1L)
+
+  err <- expect_error(
+    pz_expect_shiny_value(
+      page,
+      "initial",
+      input = "title",
+      compare = function(actual, expected) stop("comparator broke"),
+      timeout = 30
+    ),
+    class = "paparazzi_error_input"
+  )
+  expect_match(conditionMessage(err), "compare", fixed = TRUE)
+  expect_match(conditionMessage(err$parent), "comparator broke", fixed = TRUE)
+})
+
+test_that("pz_expect_shiny_value reports through testthat and outside it", {
+  page <- local_shiny_value_page()
+
+  testthat::expect_success(
+    pz_expect_shiny_value(page, "initial", input = "title")
+  )
+  testthat::expect_failure(
+    pz_expect_shiny_value(page, "other", input = "title", timeout = 0)
+  )
+
+  local_outside_testthat()
+  expect_error(
+    pz_expect_shiny_value(page, "other", input = "title", timeout = 0),
+    class = "paparazzi_expectation_failure"
+  )
+  expect_identical(
+    pz_expect_shiny_value(page, "initial", input = "title"),
+    page
+  )
+})
+
+test_that("a non-Shiny page fails at once as an unsupported page", {
+  page <- local_page()
+
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "title", timeout = 30),
+    class = "paparazzi_error_unsupported"
+  )
+})
+
+test_that("pz_expect_shiny_value validates its arguments", {
+  page <- local_shiny_value_page()
+
+  expect_error(
+    pz_expect_shiny_value(page, "x"),
+    class = "paparazzi_error_input"
+  )
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "a", output = "b"),
+    "exactly one"
+  )
+  expect_error(
+    pz_expect_shiny_value(page, input = "title"),
+    "value"
+  )
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "title", compare = "identical"),
+    class = "paparazzi_error_input"
+  )
+  expect_error(pz_expect_shiny_value(page, "x", input = "title", not = NA))
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "title", timeout = -1)
+  )
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "title", extra = 1),
+    class = "rlang_error"
+  )
+  expect_error(
+    pz_expect_shiny_value(page, "x", input = "1"),
+    class = "paparazzi_error_input"
+  )
+})
+
+test_that("waldo::compare() works as a comparator", {
+  skip_if_not_installed("waldo")
+  page <- local_shiny_value_page()
+
+  pz_expect_shiny_value(
+    page,
+    list(a = 1L, b = list(c = "d")),
+    export = "list_value",
+    compare = waldo::compare
+  )
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(
+      page,
+      list(a = 2L, b = list(c = "d")),
+      export = "list_value",
+      compare = waldo::compare,
+      timeout = 0
+    )
+  )
+  expect_match(msg, "differences:", fixed = TRUE)
+  expect_match(msg, "`old$a`", fixed = TRUE)
+})
