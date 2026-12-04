@@ -702,3 +702,57 @@ test_that("waldo::compare() works as a comparator", {
   expect_match(msg, "differences:", fixed = TRUE)
   expect_match(msg, "`old$a`", fixed = TRUE)
 })
+
+test_that("a page without a connected session yet is retried", {
+  page <- local_shiny_value_page()
+  read_value <- shiny_read_value
+  calls <- 0L
+  local_mocked_bindings(
+    shiny_read_value = function(ctx, kind, name, call) {
+      calls <<- calls + 1L
+      if (calls <= 2L) {
+        cli::cli_abort(
+          "The page has no connected Shiny session to read from.",
+          class = c(
+            "paparazzi_error_shiny_no_session",
+            "paparazzi_error_shiny_value"
+          )
+        )
+      }
+      read_value(ctx, kind, name, call)
+    }
+  )
+
+  pz_expect_shiny_value(page, "initial", input = "title", timeout = 10)
+  expect_gte(calls, 3L)
+})
+
+test_that("a session that never connects fails as an expectation", {
+  page <- local_shiny_value_page()
+  local_mocked_bindings(
+    shiny_read_value = function(ctx, kind, name, call) {
+      cli::cli_abort(
+        "The page has no connected Shiny session to read from.",
+        class = c(
+          "paparazzi_error_shiny_no_session",
+          "paparazzi_error_shiny_value"
+        )
+      )
+    }
+  )
+
+  msg <- shiny_expectation_failure(
+    pz_expect_shiny_value(page, "initial", input = "title", timeout = 0)
+  )
+  expect_match(msg, "no connected Shiny session", fixed = TRUE)
+})
+
+test_that("an expectation straight after an unsettled reload waits for the new session", {
+  page <- local_shiny_value_page()
+
+  page |>
+    pz_act_click("#call_provider") |>
+    pz_expect_shiny_value(1L, export = "provider_calls")
+  page |> pz_nav_reload(wait = "load")
+  pz_expect_shiny_value(page, 0L, export = "provider_calls", timeout = 10)
+})

@@ -68,9 +68,11 @@ the timeout, the failure names the kind and name and shows either the
 last value read with the comparator's description of the difference, or
 that the name never appeared.
 
-Problems that retrying can't fix fail at once instead of waiting out the
-timeout: a page that isn't a Shiny app, an app without test mode, a
-session that has disconnected, and a bad \code{compare}. See
+A page whose session hasn't connected yet, as after a reload, is also
+retried until the timeout. Problems that retrying can't fix fail at
+once instead of waiting out the timeout: a page that isn't a Shiny app,
+an app without test mode, a session that has disconnected, and a bad
+\code{compare}. See
 \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} for how names, kinds, and test mode work.
 }
 \examples{

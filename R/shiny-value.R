@@ -102,9 +102,11 @@ pz_get_shiny_value <- function(
 #' last value read with the comparator's description of the difference, or
 #' that the name never appeared.
 #'
-#' Problems that retrying can't fix fail at once instead of waiting out the
-#' timeout: a page that isn't a Shiny app, an app without test mode, a
-#' session that has disconnected, and a bad `compare`. See
+#' A page whose session hasn't connected yet, as after a reload, is also
+#' retried until the timeout. Problems that retrying can't fix fail at
+#' once instead of waiting out the timeout: a page that isn't a Shiny app,
+#' an app without test mode, a session that has disconnected, and a bad
+#' `compare`. See
 #' [pz_get_shiny_value()] for how names, kinds, and test mode work.
 #'
 #' @inheritParams pz_get_shiny_value
@@ -193,7 +195,10 @@ shiny_read_value <- function(ctx, kind, name, call = caller_env()) {
         "The page has no connected Shiny session to read from.",
         i = "Call {.fn pz_wait_for_shiny_idle} first if the page is still loading."
       ),
-      class = "paparazzi_error_shiny_value",
+      class = c(
+        "paparazzi_error_shiny_no_session",
+        "paparazzi_error_shiny_value"
+      ),
       call = call
     )
   }
@@ -367,7 +372,18 @@ expect_shiny_value_impl <- function(
   start <- Sys.time()
   result <- expect_retry(
     fn = function() {
-      res <- shiny_read_value(ctx, kind, name, call = call)
+      # A page that is still loading, as after a reload, has no connected
+      # session yet; that is the one failure worth another attempt.
+      res <- tryCatch(
+        shiny_read_value(ctx, kind, name, call = call),
+        paparazzi_error_shiny_no_session = function(cnd) NULL
+      )
+      if (is.null(res)) {
+        return(list(
+          pass = FALSE,
+          observed = "no connected Shiny session at the last check"
+        ))
+      }
       if (!res$present) {
         return(list(
           pass = FALSE,
