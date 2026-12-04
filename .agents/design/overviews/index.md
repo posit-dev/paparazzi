@@ -6,3 +6,5 @@ description: Start here for maintained explanations of paparazzi's current archi
 # Design overviews
 
 Overviews explain the current system and are checked against code and tests. They are memory, not canon.
+
+- [System overview](system.md): components, primary action and capture flows, ownership boundaries, and source entry points.
