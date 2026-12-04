@@ -90,6 +90,7 @@ Collate:
     'screenshot.R'
     'serve.R'
     'shiny-input.R'
+    'shiny-value.R'
     'stage.R'
     'style.R'
     'utils-check.R'

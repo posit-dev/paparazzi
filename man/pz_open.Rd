@@ -59,7 +59,9 @@ navigated, so only \code{"shiny"} waits there.}
 Per-call \code{timeout = NULL} in waits and expectations uses this default.}
 
 \item{shiny_options, envvars}{Passed to \code{\link[=pz_serve_shiny]{pz_serve_shiny()}} when opening an app path.
-\code{envvars = NULL} adds no process environment overrides.}
+\code{shiny_options} runs the app with \code{test.mode = TRUE} unless it sets
+\code{test.mode} itself; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}. \code{envvars = NULL} adds no
+process environment overrides.}
 }
 \value{
 A \code{PaparazziPage} (the root context).

@@ -130,3 +130,54 @@ check_positive_number <- function(
   }
   x
 }
+
+# Validate the `input =`, `output =`, `export =` selector family and
+# return the one kind and name chosen. The endpoint splits names on
+# commas and treats "1" as "everything", so those can't be selected
+# one at a time.
+check_shiny_value_selector <- function(
+  input,
+  output,
+  export,
+  call = caller_env()
+) {
+  selectors <- list(input = input, output = output, export = export)
+  for (arg in names(selectors)) {
+    value <- selectors[[arg]]
+    check_string(value, allow_null = TRUE, arg = arg, call = call)
+    if (!is.null(value) && !nzchar(value)) {
+      cli::cli_abort(
+        "{.arg {arg}} must not be empty.",
+        class = "paparazzi_error_input",
+        call = call
+      )
+    }
+  }
+  given <- names(selectors)[!map_lgl(selectors, is.null)]
+  if (length(given) != 1L) {
+    cli::cli_abort(
+      c(
+        "Supply exactly one of {.arg input}, {.arg output}, or {.arg export}.",
+        i = if (length(given) == 0L) {
+          "None was supplied."
+        } else {
+          "Supplied: {.arg {given}}."
+        }
+      ),
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  name <- selectors[[given]]
+  if (identical(name, "1") || grepl(",", name, fixed = TRUE)) {
+    cli::cli_abort(
+      c(
+        "{.arg {given}} can't be {.val {name}}.",
+        i = "Shiny's test endpoint reads every value for the name {.val 1} and splits names at commas, so it can't select this name."
+      ),
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  list(kind = given, name = name)
+}
