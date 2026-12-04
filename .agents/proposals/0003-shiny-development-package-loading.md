@@ -11,7 +11,7 @@ source: shinychat bookmark E2E migration spike and operator design review
 Rejected on 2026-12-04: app-owned setup is sufficient for accessible app sources, keeps test bootstrap with the app, and avoids a general child-code API in paparazzi. The discussion is preserved for reconsideration if concrete evidence changes that judgment.
 
 - **Question:** How should paparazzi let package authors explicitly run a Shiny test app against development package sources, without weakening the boundary between the calling R session and the child app process?
-- **Related:** Shiny Test Values (separate draft); [Composable primitives over one-off magic](../design/principles.md#composable-primitives-over-one-off-magic); `paparazzi#ewrr`; [shinychat spike](https://github.com/posit-dev/shinychat/pull/477)
+- **Related:** [Shiny Test Values](0004-shiny-test-values.md); [Composable primitives over one-off magic](../design/principles.md#composable-primitives-over-one-off-magic); [shinychat spike](https://github.com/posit-dev/shinychat/pull/477)
 
 ## Summary
 
