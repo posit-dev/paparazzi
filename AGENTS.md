@@ -108,6 +108,9 @@ pkgdown/index.md. Never edit the rendered files directly.
 1. **Small conventional commits**, one logical change each, kata/roborev refs
    in the body, never the subject. Do not attribute commits or pull requests
    to a coding assistant or model, including through attribution trailers.
+1. **Public-facing text carries no local refs.** In pull requests, issues, and
+   other public-facing text, use no local-only references (kata, roborev,
+   worktree paths); inline the context instead.
 1. **Ask for visual review.** For visual or UI work, ask the operator to review
    the rendered result. Screenshots can support debugging and review, but they
    do not replace the operator's judgment of the UI.
