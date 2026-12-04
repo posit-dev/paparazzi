@@ -83,7 +83,7 @@ testthat::test_that("adding a task updates the summary", {
   page |>
     pz_set_value("Buy milk", target = "#title") |>
     pz_act_click("#add") |>
-    pz_expect_shiny_value("4 tasks", output = "summary")
+    pz_expect_shiny_value("3 tasks", output = "summary")
 })
 ```
 
