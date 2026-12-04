@@ -13,7 +13,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 In this article, we'll open, test, and record a Shiny version of the task tracker that comes with paparazzi. A Shiny app is still a web page. Actions, expectations, screenshots, and recordings work on it exactly as they do on any other page. Shiny only adds a few things for you to learn.
 
-Those few things come from how Shiny apps work. We first have to start up a Shiny server to run the app before a browser can open it. And the app isn't ready when the browser finishes loading the page: you have to wait for the outputs from the server to settle. The same wait comes up each time an input changes an output. Also some inputs, like selectize dropdowns and sliders, are awkward to set by clicking. We'll see how paparazzi handles each of these, then use the same code to both test the app *and* grab a screen recording.
+Those few things come from how Shiny apps work. We first have to start up a Shiny server to run the app before a browser can open it. And the app isn't ready when the browser finishes loading the page: you have to wait for the outputs from the server to settle. The same wait comes up each time an input changes an output. Also some inputs, like selectize dropdowns and sliders, are awkward to set by clicking, and some results live in the server, where the page can't see them. We'll see how paparazzi handles each of these, then use the same code to both test the app *and* grab a screen recording.
 
 If you haven't used paparazzi before, start with the [Get started article](paparazzi.html), which introduces actions, expectations, and scopes on a static page. You'll need Chrome or another Chromium-based browser, the shiny package, and, for the recording at the end, the gifski and png packages.
 
@@ -81,6 +81,49 @@ page |>
 
 For inputs that are easy to reach, like text boxes and buttons, `pz_act_type()`, `pz_set_value()`, and `pz_act_click()` are closer to what a person using the app does. In a recording, `pz_act_type()` types one character at a time, while `pz_set_shiny_input()` and `pz_set_value()` change the value at once. Prefer actions in anything you record.
 
+## Read values from the server
+
+The page shows only part of what the app knows. Shiny also makes three kinds of test values available, and `pz_get_shiny_value()` reads one of them from the page's session, named by exactly one of `input =`, `output =`, or `export =`. We'll read the summary output, which the server last sent to the browser:
+
+```{r}
+pz_get_shiny_value(page, output = "summary")
+```
+
+Inputs and outputs need no setup in the app. `input =` names a Shiny input, and paparazzi reads what `input$title` holds in the server; `output =` names an output, and paparazzi reads what its render function last sent to the browser. A render function that failed doesn't error the read: Shiny describes the error as the value.
+
+The third kind is app-defined. An app that registers values with `session$exportTestValues()` makes server state visible to tests, which is how a test can count the calls an app made to its model provider even when the page never shows that count:
+
+```r
+# In the app's server
+provider_calls <- shiny::reactiveVal(0L)
+# Wherever the app calls the provider:
+provider_calls(provider_calls() + 1L)
+
+# Registered once, during server setup
+session$exportTestValues(provider_calls = provider_calls())
+
+# In the test, against an app that registers it
+pz_get_shiny_value(page, export = "provider_calls")
+```
+
+An export doesn't need to appear on the page, but paparazzi can't read a value the app doesn't register. And because Shiny evaluates the exported expression in the live session on every read — each read, and each retry of an expectation — an exported expression should be free of side effects.
+
+Names are passed to Shiny unchanged, so a value inside a module carries its module prefix: `"editor-priority"` for an input or output, and `"editor-provider_calls"` for an export registered inside `moduleServer("editor", ...)`. Nested modules concatenate their prefixes. A name that isn't present yet is an error naming the kind and the name: an input before the browser has sent its first value, or an export before the app registers it. A registered value of `NULL` is present, and comes back as `NULL`.
+
+To wait for a value instead of reading once, expect it. The expectation retries until the value matches or the timeout elapses, and it retries an absent name too, so it can wait for an export the app registers late. Its failure names the value and shows the last one read:
+
+```{r}
+page |>
+  pz_set_shiny_input("priority", "normal") |>
+  pz_expect_shiny_value("normal", input = "priority")
+```
+
+The default comparison is `all.equal()`, which tolerates small numeric differences. Pass a function of the read value and the expected value as `compare`: `identical()` for an exact match, or `waldo::compare()` to have structured values' differences described in the failure message. `not = TRUE` still requires the name to be present and negates only the comparison.
+
+All of this relies on Shiny's **test mode**. Apps paparazzi launches run with `test.mode = TRUE` unless you pass `test.mode` in `shiny_options` yourself; for an app you started outside paparazzi, run it with `shiny::runApp(test.mode = TRUE)`. Test mode exposes server state and re-evaluates exports on each read, so it suits test apps rather than production ones.
+
+Every read resolves the page's current session again. Navigating within the session keeps its values; a reload or a navigation that starts a new session reads that new session, where a value is absent until the app registers or sends it again. If you reload without waiting, call `pz_wait_for_shiny_idle()` before reading. And neither an idle wait nor a value read confirms that the app has written anything to disk or to any other store outside the session.
+
 ## Share one app across pages
 
 Each time you give `pz_open()` an app path, paparazzi starts another copy of the app in its own R process, and starting an app takes time.
@@ -135,7 +178,7 @@ test_that("adding a task updates the summary", {
 
 For your own app, give `pz_local_page()` the path to the app's directory. To share one running app across tests, start it with `pz_serve_shiny()` in a setup file and pass the handle to `pz_local_page()` instead. Then you stop the app yourself, for example with `withr::defer(app$stop(), testthat::teardown_env())` in the same setup file.
 
-[shinytest2](https://rstudio.github.io/shinytest2/) is also built for testing Shiny apps, and it works differently. shinytest2 tests check the app's reactive logic by recording the app's input and output values and comparing them against saved snapshots. paparazzi tests check what a person using the app sees and does by finding elements with CSS selectors and using the page with the same mouse and keyboard events as that person. Both can live in the same test suite.
+[shinytest2](https://rstudio.github.io/shinytest2/) is also built for testing Shiny apps, and it works differently. shinytest2 tests check the app's reactive logic by comparing saved snapshots of the app's inputs, outputs, and screenshots. paparazzi tests check what a person using the app sees and does by finding elements with CSS selectors and using the page with the same mouse and keyboard events as that person, and they can read a Shiny value directly with `pz_get_shiny_value()` when the result they need is server state rather than a snapshot. Both can live in the same test suite.
 
 ## Test development package code
 
