@@ -1,6 +1,6 @@
 ---
 name: paparazzi
-description: Use when testing, screenshotting or recording web pages, Shiny apps or Quarto documents from R with the paparazzi package. Covers opening and serving pages, selecting elements, browser tests with testthat, and Shiny inputs.
+description: Use when testing, screenshotting or recording web pages, Shiny apps or Quarto documents from R with the paparazzi package. Covers opening and serving pages, selecting elements, browser tests with testthat, and Shiny inputs and test values.
 ---
 
 # paparazzi
@@ -118,7 +118,8 @@ Read the reference that matches the task.
 - [Recording and staging](references/recording-and-staging.md): recording
   formats, cursor and typing settings, camera moves and captions.
 - [Shiny](references/shiny.md): app processes, Shiny readiness, setting bound
-  inputs, module IDs and sharing one app across pages.
+  inputs, reading and expecting Shiny values, module IDs and sharing one app
+  across pages.
 
 ## Installing this skill
 
