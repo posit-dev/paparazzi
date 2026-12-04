@@ -6,3 +6,9 @@ docs
 inst/doc
 .pi-loop.json
 /node_modules/
+
+# Local plans; active work and status live in kata.
+.agents/plans/
+
+# Scratch research and background; notes do not carry project authority.
+_dev/notes/

@@ -1,8 +1,16 @@
+---
+title: paparazzi
+description: Read for the initial package design.
+status: accepted
+created: 2026-09-24
+source: .agents/SPEC.md
+---
+
 # paparazzi
 
 A "Playwright-lite" R package over chromote: smooth, pipeable browser driving, plus screenshots and screen recordings.
 
-Status: implemented. The API index below records the shipped signatures; task-specific mechanism decisions are recorded in kata comments.
+Implemented before the seams adoption; task-specific mechanism decisions are recorded in kata comments.
 
 ## Background
 
@@ -702,173 +710,3 @@ page |>
   pz_expect_visible(".tool-body") |>
   pz_screenshot("tool-expanded.png", frame = pz_frame(pad = 32))
 ```
-
-## API index
-
-Status of each name:
-
-- **confirmed:** explicitly chosen or approved during design.
-- **discussed:** used in proposals without objection, but not explicitly approved.
-- **placeholder:** a working name that still needs review.
-
-Every function takes `ctx` first and returns it invisibly unless noted. The `pz_find*()` family returns its context visibly (see "Chaining").
-
-### Pages, apps, navigation
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_open()` | `(x, ..., wait = c("auto", "load", "shiny", "none"), timeout = 10, shiny_options = list(), envvars = NULL)` → page | confirmed |
-| `pz_close()` | `(page)` | confirmed |
-| `pz_with_page()` | `(x, code, ...)` | confirmed |
-| `pz_local_page()` | `(x, ..., .env = parent.frame())` → page | confirmed |
-| `pz_serve_shiny()` | `(app, ..., envvars = NULL, shiny_options = list(), wait = c("shiny", "load"), timeout = 10)` → app handle with `$stop()`, `$logs()` | confirmed |
-| `pz_serve_quarto()` | `(path, ..., render = FALSE)` → serving handle | confirmed |
-| `pz_serve_static()` | `(path, ..., root = NULL)` → serving handle | confirmed |
-| `pz_serve_command()` | `(command, args, ..., wd = NULL, port = NULL, envvars = NULL, path = "/", wait = c("load", "shiny"), timeout = 10)` → serving handle | confirmed |
-| `pz_nav_goto()` | `(ctx, url, ..., wait = "auto")` | confirmed |
-| `pz_nav_reload()` | `(ctx, ..., wait = "auto")` | confirmed |
-| `pz_nav_back()` | `(ctx, ...)` | confirmed |
-| `pz_nav_forward()` | `(ctx, ...)` | confirmed |
-| `pz_device()` | `(ctx, ..., width, height, scale, mobile, zoom, zoom_method, color_scheme, reduced_motion, locale, timezone)` | confirmed |
-
-Arguments: `shiny_options` and `wait = "auto"` are confirmed.
-
-### Specs and scoping
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_loc()` | `(css, ..., match = NULL, which = NULL, within = NULL)` → spec | confirmed |
-| `pz_regex()` | `(pattern, ..., ignore_case = FALSE, fixed = FALSE)` → scalar matcher | confirmed |
-| `pz_js()` | `(source)` → scalar DOM predicate matcher | confirmed |
-| `pz_find()` | `(ctx, target, ..., from_root = FALSE)` | confirmed |
-| `pz_find_first()` | `(ctx, target = NULL, ..., from_root = FALSE)` | confirmed |
-| `pz_find_last()` | `(ctx, target = NULL, ..., from_root = FALSE)` | confirmed |
-| `pz_find_nth()` | `(ctx, n, target = NULL, ..., from_root = FALSE)` | confirmed |
-| `pz_find_pop()` | `(ctx)` | confirmed |
-| `pz_find_reset()` | `(ctx)` | confirmed |
-
-Arguments: `target` and `from_root` are confirmed. `pz_find_nth()` takes `n` as its main input, with `target` right after it, before the dots (approved revision).
-
-### Actions
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_act_click()` | `(ctx, target = NULL, ...)` | confirmed |
-| `pz_act_hover()` | `(ctx, target = NULL, ...)` | confirmed |
-| `pz_act_type()` | `(ctx, text, ..., target = NULL)` | confirmed |
-| `pz_act_press()` | `(ctx, key, ...)` | confirmed |
-| `pz_act_focus()` | `(ctx, target = NULL, ...)` | confirmed |
-| `pz_act_blur()` | `(ctx, ...)` | confirmed |
-| `pz_act_scroll()` | `(ctx, target = NULL, ..., by = NULL, to = NULL, duration = NULL)` | confirmed |
-| `pz_act_drag()` | `(ctx, target, to = NULL, ..., by = NULL)` | confirmed |
-| `pz_act_select_text()` | `(ctx, text, ..., target = NULL)` | confirmed |
-| `pz_set_value()` | `(ctx, value, ..., target = NULL)` | confirmed |
-| `pz_set_shiny_input()` | `(ctx, id, value, ..., wait = TRUE)` | confirmed |
-| `pz_set_files()` | `(ctx, files, ..., target = NULL)` | confirmed |
-| `pz_screenshot()` | `(ctx, path = NULL, ..., target = NULL, frame = NULL)` | confirmed |
-
-Arguments: the `pz_act_press()` key syntax is confirmed. Discussed additions: a `Mod` modifier and `show_keys = NULL`.
-
-Skipped: select option, check/uncheck, clear (covered by `pz_set_value()` / `pz_set_shiny_input()`).
-
-### Expectations
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_expect_exists()` | `(ctx, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_count()` | `(ctx, n = NULL, target = NULL, ..., min = NULL, max = NULL, not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_visible()` | `(ctx, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_hidden()` | `(ctx, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_enabled()` | same shape | confirmed |
-| `pz_expect_focused()` | same shape | confirmed |
-| `pz_expect_checked()` | same shape | confirmed |
-| `pz_expect_in_viewport()` | same shape | confirmed |
-| `pz_expect_text()` | `(ctx, text, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_value()` | `(ctx, value, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_attr()` | `(ctx, .target = NULL, ..., .not = FALSE, .timeout = NULL)` | confirmed |
-| `pz_expect_class()` | `(ctx, class, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_style()` | `(ctx, .target = NULL, ..., .not = FALSE, .timeout = NULL, .normalize = TRUE)` | confirmed |
-| `pz_expect_js()` | `(ctx, expr, target = NULL, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_url()` | `(ctx, url, ..., not = FALSE, timeout = NULL)` | confirmed |
-| `pz_expect_title()` | `(ctx, title, ..., not = FALSE, timeout = NULL)` | confirmed |
-
-Arguments: the `pz_expect_` prefix and `not` are confirmed for single-value checks. Text, value, attribute, URL and title checks keep field-specific expected-value names and accept exact normalized strings or a scalar `pz_regex()` matcher. `pz_expect_attr()` and `pz_expect_style()` take their checks in the dots, so their controls are dot-prefixed (`.target`, `.not`, `.timeout`, `.normalize` as applicable). In target-bearing expectations, `target` sits after the main input, before the dots.
-
-### Waits
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_wait()` | `(ctx, seconds)` | confirmed |
-| `pz_wait_for_stable()` | `(ctx, ..., target = NULL, prop = "textContent", for_ms = 500, timeout = NULL)` | confirmed |
-| `pz_wait_for_js()` | `(ctx, expr, ..., timeout = NULL)` | confirmed |
-| `pz_wait_for_shiny_idle()` | `(ctx, ..., timeout = NULL)` | confirmed |
-| `pz_wait_for_navigation()` | `(ctx, ..., wait = "auto", timeout = NULL)` | confirmed |
-
-### Getters (end the chain)
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_get_count()` | `(ctx, target = NULL, ...)` → integer | confirmed |
-| `pz_get_text()` | `(ctx, target = NULL, ..., raw = FALSE)` → character | confirmed |
-| `pz_get_value()` | `(ctx, target = NULL, ...)` → character | confirmed |
-| `pz_get_attr()` | `(ctx, name, target = NULL, ...)` → character | confirmed |
-| `pz_get_style()` | `(ctx, props = NULL, target = NULL, ...)` → tibble | confirmed |
-| `pz_get_rect()` | `(ctx, target = NULL, ...)` → tibble | confirmed |
-| `pz_get_elements()` | `(ctx, target = NULL, ...)` → tibble | confirmed |
-| `pz_get_html()` | `(ctx, target = NULL, ...)` → character | confirmed |
-| `pz_get_url()` | `(ctx)` → character | confirmed |
-| `pz_get_title()` | `(ctx)` → character | confirmed |
-
-Arguments: the `pz_get_` prefix is confirmed. `target` sits after the main input, before the dots (approved revision).
-
-### Recording
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_record_start()` | `(ctx, path = NULL, ..., method = c("poll", "screencast"), frame = NULL, fps = 15, scale = NULL, hold = c(0.5, 1), keep_frames = FALSE, captions = c("burn", "vtt", "both"), format = c("auto", "mp4", "webm", "gif"))` | confirmed |
-| `pz_record_stop()` | `(ctx)` | confirmed |
-| `pz_record_pause()` | `(ctx)` | confirmed |
-| `pz_record_resume()` | `(ctx)` | confirmed |
-| `pz_record_hold()` | `(ctx, seconds)` | confirmed |
-| `pz_record()` | `(ctx, path = NULL, code, ...)` | confirmed |
-| `pz_frame()` | `(target = NULL, ..., ratio = NULL, pad = NULL, offset = NULL, anchor = NULL, bounds = NULL, when = NULL, target_box = NULL, zoom = NULL)` → spec | confirmed |
-| `pz_stage_frame()` | `(ctx, ..., ratio, pad, offset, anchor, bounds, target_box, zoom)` | confirmed |
-
-### Cursor and staging
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_stage()` | `(ctx, ..., cursor = NULL, cursor_speed = NULL, cursor_scale = NULL, enter = NULL, typing = NULL, typing_speed = NULL, pause = NULL, camera_follow = NULL, show_keys = NULL, click_effect = NULL, click_effect_color = NULL)` | confirmed |
-| `pz_stage_annotate()` | `(ctx, ..., color = NULL, fill = NULL, text_color = NULL, stroke_width = NULL, distance = NULL, font_family = NULL, font_size = NULL, caption_side = NULL)` | confirmed |
-| `pz_cursor_show()` | `(ctx, target = NULL, ..., from = NULL, icon = NULL)` | confirmed |
-| `pz_cursor_hide()` | `(ctx, ...)` | confirmed |
-| `pz_cursor_move()` | `(ctx, target, ..., duration = NULL, icon = NULL, offset = c(0, 0))` | confirmed |
-| `pz_cursor_leave()` | `(ctx, side = "right", icon = NULL)` | confirmed |
-
-Annotation style defaults are set separately with `pz_stage_annotate(ctx, ..., color = NULL, font_family = NULL, font_size = NULL)`: the defaults are `"#e11d48"`, `"sans-serif"` and 14 CSS pixels. They flow with the chain like other staged settings and apply to new annotations in stills and recordings.
-
-### Camera and annotations
-
-Implemented (kata `1a3m`).
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_camera()` | `(ctx, frame, ..., duration = NULL, wait = FALSE)` | confirmed |
-| `pz_camera_reset()` | `(ctx, ..., wait = FALSE)` | confirmed |
-| `pz_annotate()` | `(ctx, target = NULL, ..., type = "box", label = NULL, pad = 0, reveal = c("auto", "fade", "draw", "pop", "slide", "wipe", "none"), id = NULL, color = NULL, label_fill = NULL, label_text_color = NULL, stroke_width = NULL, font_family = NULL, font_size = NULL)` | confirmed |
-| `pz_annotate_callout()` | `(ctx, text, ..., target = NULL, side = NULL, leader = TRUE, label = NULL, reveal = c("pop", "fade", "draw", "slide", "wipe", "none"), id = NULL, color = NULL, fill = NULL, text_color = NULL, stroke_width = NULL, distance = NULL, font_family = NULL, font_size = NULL)` | confirmed |
-| `pz_annotate_spotlight()` | `(ctx, target = NULL, ..., pad = 0, dim = 0.6, reveal = c("fade", "none"))` | confirmed |
-| `pz_annotate_redact()` | `(ctx, target = NULL, ..., method = c("fill", "blur"), pad = 0, id = NULL, color = NULL)` | confirmed |
-| `pz_annotate_caption()` | `(ctx, text, ..., side = NULL, color = "white", font_family = NULL, font_size = 20)` | confirmed |
-| `pz_annotate_clear()` | `(ctx, id = NULL, ...)` | confirmed |
-
-Arguments added to existing functions: `pz_record_start(captions = c("burn", "vtt", "both"))`, `pz_frame(target_box = c("element", "annotated"))` and `pz_stage_frame(target_box =)`, `pz_act_press(show_keys = NULL)`, `pz_stage(camera_follow = NULL, show_keys = NULL)`, and `pz_serve_static(root = NULL)`. Annotation style defaults are set with `pz_stage_annotate()`.
-
-### Escape hatches and debugging
-
-| Function | Signature | Name |
-|---|---|---|
-| `pz_chromote()` | `(ctx)` → `ChromoteSession` | confirmed |
-| `pz_evaluate()` | `(ctx, expr, ..., await = TRUE, timeout = NULL)` → value | confirmed |
-| `pz_inspect()` | `(ctx, target = NULL, ..., show = c("auto", "screenshot", "browser", "none"))` | confirmed |
-| `page$view()` | method: opens the live browser | confirmed |

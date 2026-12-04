@@ -1,0 +1,15 @@
+{
+  "$schema": "https://pkg.garrickadenbuie.com/seams/schemas/v1/seams.schema.json",
+  "schemaVersion": 1,
+  "seamsVersion": "0.2.0",
+  "paths": {
+    "design": ".agents/design",
+    "overviews": ".agents/design/overviews",
+    "proposals": ".agents/proposals",
+    "plans": ".agents/plans",
+    "notes": "_dev/notes"
+  },
+  "reconcile": {
+    "lastReconciledRevision": null
+  }
+}
