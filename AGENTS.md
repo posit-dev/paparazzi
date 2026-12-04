@@ -1,5 +1,27 @@
 # NA
 
+paparazzi is an R package for polished browser screenshots, recordings,
+and front-end tests from reusable R scripts.
+
+## Seams documentation
+
+- Canon files live directly in `.agents/design/` and change only with
+  the operator’s approval. Current-system overviews live in
+  `.agents/design/overviews/` and are checked against code and tests.
+- User documentation sources live in roxygen comments, `man/fragments/`,
+  `vignettes/`, and `inst/skills/paparazzi/`.
+- Use `.agents/proposals/` for proposals; they have no authority until
+  accepted. Store plans in `.agents/plans/` and ephemeral notes in
+  `_dev/notes/`; notes are the lowest-weight project memory. Respect
+  `.gitignore`: don’t force-add ignored documents.
+- `.agents/seams.json` is the machine-readable record of the
+  documentation homes.
+
+Use the seams CLI to work with design and memory documents: `seams list`
+to browse, `seams find <query>` to search, and `seams read <path>` to
+read. If `seams` is not on your PATH, use `npx @grrrck/seams` or read
+the files directly. Run `seams quickstart` for a short introduction.
+
 **Use `btw`** for R package development (`btw pkg`, `btw pkg src`) and
 package documentation (`btw docs`). See `btw --help`.
 
@@ -112,13 +134,18 @@ for pkgdown/index.md. Never edit the rendered files directly.
     (`kata close <ref>`). Never end a session with a claimed issue left
     hanging — comment with what remains.
 2.  **Small conventional commits**, one logical change each,
-    kata/roborev refs in the body, never the subject.
-3.  **Escalate early on these tripwires** — each is a known money pit:
+    kata/roborev refs in the body, never the subject. Do not attribute
+    commits or pull requests to a coding assistant or model, including
+    through attribution trailers.
+3.  **Ask for visual review.** For visual or UI work, ask the operator
+    to review the rendered result. Screenshots can support debugging and
+    review, but they do not replace the operator’s judgment of the UI.
+4.  **Escalate early on these tripwires** — each is a known money pit:
     anything touching the init/restore window; anything that wants a
     timer, a queue, or a second flag to manage ordering; anything that
     stores display-shaped content; anything where the fix is “add a
     guard for the guard.” Stop and consult before building.
-4.  **Only write load-bearing comments** — only use comments to capture
+5.  **Only write load-bearing comments** — only use comments to capture
     context that will be relevant in the future. Never include local
     refs (like kata or roborev), always inline important context from
     those refs. Regardless, comments should be minimal and included only
