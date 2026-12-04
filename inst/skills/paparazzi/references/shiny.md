@@ -213,18 +213,17 @@ if (nzchar(Sys.getenv("MYPACKAGE_DEV_ROOT"))) {
   pkgload::load_all(
     Sys.getenv("MYPACKAGE_DEV_ROOT"),
     export_all = FALSE,
-    export_imports = TRUE,
     attach_testthat = FALSE
   )
 }
 library(mypackage)
 ```
 
-The three `load_all()` settings make development loading behave like
-`library(mypackage)`: exported functions and normal imports are visible, while
-internal objects and testthat helpers are not attached. Install `pkgload` in
-the environment running the tests; the calling package, not paparazzi, owns
-that test dependency.
+These settings attach the package's NAMESPACE exports without attaching
+internal objects or testthat helpers. As with `library(mypackage)`, package
+imports are not attached as app globals. Install `pkgload` in the environment
+running the tests; the calling package, not paparazzi, owns that test
+dependency.
 
 Set the environment variable in the test. `testthat::test_path("../..")`
 locates the package root from `tests/testthat/`. During R CMD check, leave the

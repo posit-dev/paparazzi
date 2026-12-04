@@ -148,14 +148,13 @@ if (nzchar(Sys.getenv("MYPACKAGE_DEV_ROOT"))) {
   pkgload::load_all(
     Sys.getenv("MYPACKAGE_DEV_ROOT"),
     export_all = FALSE,
-    export_imports = TRUE,
     attach_testthat = FALSE
   )
 }
 library(mypackage)
 ```
 
-These settings expose the same exports and imports as `library(mypackage)`, without attaching internal objects or testthat helpers. The package running the tests should list `pkgload` in `Suggests`.
+These settings attach the package's NAMESPACE exports without attaching internal objects or testthat helpers. As with `library(mypackage)`, package imports are not attached as app globals. The package running the tests should list `pkgload` in `Suggests`.
 
 The test supplies the root and leaves it empty during R CMD check, when the installed package built by the check is the version to test:
 
