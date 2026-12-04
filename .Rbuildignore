@@ -25,3 +25,4 @@
 ^_dev$
 ^tools$
 ^package(-lock)?\.json$
+^skills-lock\.json$

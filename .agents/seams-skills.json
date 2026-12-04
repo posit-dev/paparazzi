@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "package": "@grrrck/seams",
+  "packageVersion": "0.2.0",
+  "scope": "project",
+  "groups": [
+    "docs",
+    "workflow"
+  ],
+  "skills": {
+    "seams-document": {
+      "hash": "b595e0ab3df49220f9c10b31a9d837f56b0a2a7425672a405f8e26975edc221b",
+      "version": "1.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-orient": {
+      "hash": "4c42d0271019e918f78ba062cbf4f2b1dabf56883630a3b69b102b067e37aa4e",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-overview": {
+      "hash": "661248d0cd5de80c10b1f4bad3d5d92714567b9d1ff6d88751ffd01ad8a4e28c",
+      "version": "1.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-plan": {
+      "hash": "85bf573a8d883c6c79feb9d16af402f4dbe738a4d1b6546332318d03101e5b1f",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-propose": {
+      "hash": "f63987fcc39b1ab6a4a51d2e4fcc0fc762ae6151712047c5a324bce7a4dbcf5e",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-quickstart": {
+      "hash": "f359ebfe922d80cc15fb444b1a889b991c7e1f4bd72d6ed1bf37abdcfbdee331",
+      "version": "1.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-reconcile": {
+      "hash": "a49d074e092c7822ad4e133239bda9aec5063a194f3e5711d79ec43801500eb2",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-route": {
+      "hash": "6a7920e5cc996461c223546c62e593b76eff2e4e1e49afee1bdcbfd207d18373",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-shape": {
+      "hash": "f4c1674b8a9b79416d668ca063b67a2c613b92e7b11ffd6f8e6761f20bf77337",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-track": {
+      "hash": "26c7019b45ce543579116e46e7bbe43e29adccca0813810812afca2f469d39b2",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    },
+    "seams-work": {
+      "hash": "f9bf70fe4133429e66cedb3db57018486e5aaf3c66cca18ba6ce338bf1447121",
+      "version": "2.0",
+      "agents": [
+        "claude-code",
+        "codex",
+        "pi"
+      ],
+      "mode": "copy",
+      "installedAt": "2026-12-04T02:40:11.306Z",
+      "updatedAt": "2026-12-04T02:40:11.306Z"
+    }
+  }
+}
