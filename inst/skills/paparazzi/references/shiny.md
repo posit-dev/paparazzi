@@ -195,6 +195,62 @@ stop the handle in the suite's teardown. paparazzi tests the rendered page
 through the browser; shinytest2 suits tests built on snapshots of Shiny input
 and output values.
 
+## Test development package code
+
+Browser tests for a package often exercise an app that uses the package under
+development. Calling `pkgload::load_all()` in the test process is not enough:
+paparazzi starts a fresh R process for the app, with its own loaded packages
+and library paths. Give the app the development package root and let the app
+load it before any app code uses the package.
+
+Use an environment variable to pass the root. In a single-file app, put this
+bootstrap at the top of `app.R`; for an app with `global.R` or `R/` helpers
+that use the package, put it at the start of `global.R` instead:
+
+```r
+# In the app, before library(mypackage) or other package-dependent code.
+if (nzchar(Sys.getenv("MYPACKAGE_DEV_ROOT"))) {
+  pkgload::load_all(
+    Sys.getenv("MYPACKAGE_DEV_ROOT"),
+    export_all = FALSE,
+    export_imports = TRUE,
+    attach_testthat = FALSE
+  )
+}
+library(mypackage)
+```
+
+The three `load_all()` settings make development loading behave like
+`library(mypackage)`: exported functions and normal imports are visible, while
+internal objects and testthat helpers are not attached. Install `pkgload` in
+the environment running the tests; the calling package, not paparazzi, owns
+that test dependency.
+
+Set the environment variable in the test. `testthat::test_path("../..")`
+locates the package root from `tests/testthat/`. During R CMD check, leave the
+variable empty so the app intentionally uses the installed package built by
+the check:
+
+```r
+dev_root <- if (testthat::is_checking()) {
+  ""
+} else {
+  normalizePath(testthat::test_path("../.."), winslash = "/", mustWork = TRUE)
+}
+page <- pz_local_page(
+  app_path,
+  envvars = c(MYPACKAGE_DEV_ROOT = dev_root)
+)
+```
+
+`normalizePath()` makes the root absolute, so it remains valid when Shiny
+changes the working directory to source the app. The same `envvars` argument
+works with `pz_open()` and `pz_serve_shiny()`. A package with several test apps
+can put the bootstrap in a shared helper.
+If the app directory is the package root, add `R/_disable_autoload.r` so Shiny
+does not source the package's `R/` files again as app helpers; `load_all()`
+already loaded them.
+
 ## Turn a tested script into a demo
 
 The same actions and expectations make a recording: assign a staged page

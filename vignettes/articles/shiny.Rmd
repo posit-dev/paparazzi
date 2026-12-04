@@ -137,6 +137,44 @@ For your own app, give `pz_local_page()` the path to the app's directory. To sha
 
 [shinytest2](https://rstudio.github.io/shinytest2/) is also built for testing Shiny apps, and it works differently. shinytest2 tests check the app's reactive logic by recording the app's input and output values and comparing them against saved snapshots. paparazzi tests check what a person using the app sees and does by finding elements with CSS selectors and using the page with the same mouse and keyboard events as that person. Both can live in the same test suite.
 
+## Test development package code
+
+When a package's browser tests exercise an app that uses the package under development, the app must load the development sources in its own R process. Calling `pkgload::load_all()` in the test process does not affect the separate app process started by paparazzi.
+
+You can pass the package root to the app with an environment variable. Put this bootstrap at the top of `app.R`, before `library(mypackage)` and other package-dependent code. If `global.R` or `R/` helpers use the package, put the bootstrap at the start of `global.R` instead:
+
+```r
+if (nzchar(Sys.getenv("MYPACKAGE_DEV_ROOT"))) {
+  pkgload::load_all(
+    Sys.getenv("MYPACKAGE_DEV_ROOT"),
+    export_all = FALSE,
+    export_imports = TRUE,
+    attach_testthat = FALSE
+  )
+}
+library(mypackage)
+```
+
+These settings expose the same exports and imports as `library(mypackage)`, without attaching internal objects or testthat helpers. The package running the tests should list `pkgload` in `Suggests`.
+
+The test supplies the root and leaves it empty during R CMD check, when the installed package built by the check is the version to test:
+
+```r
+dev_root <- if (testthat::is_checking()) {
+  ""
+} else {
+  normalizePath(testthat::test_path("../.."), winslash = "/", mustWork = TRUE)
+}
+page <- pz_local_page(
+  app_path,
+  envvars = c(MYPACKAGE_DEV_ROOT = dev_root)
+)
+```
+
+Here, `app_path` points to the test app and `testthat::test_path("../..")` finds the package root from `tests/testthat/`. `normalizePath()` makes that root absolute so it remains valid when Shiny changes the working directory to source the app. You can pass the same `envvars` to `pz_open()` or `pz_serve_shiny()`. A package with several test apps can share the bootstrap through a helper.
+
+If the app directory is also the package root, add `R/_disable_autoload.r`. This prevents Shiny from sourcing the package's `R/` files a second time as app helpers after `load_all()` has loaded them.
+
 ## Record a demo
 
 You record a Shiny app the same way as any other page. Here, we'll stage the page so the cursor glides in from the left and each step pauses for 0.4 seconds, then wrap the steps in `pz_record()`. Assigning the staged page is what carries the settings into the recording:
