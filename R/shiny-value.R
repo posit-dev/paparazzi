@@ -102,8 +102,10 @@ pz_get_shiny_value <- function(
 #' last value read with the comparator's description of the difference, or
 #' that the name never appeared.
 #'
-#' A page whose session hasn't connected yet, as after a reload, is also
-#' retried until the timeout. Problems that retrying can't fix fail at
+#' A page that has loaded but whose session hasn't connected yet, as
+#' after a reload that waited only for the page to load, is also retried
+#' until the timeout. After a reload that waited for nothing, call
+#' [pz_wait_for_shiny_idle()] first. Problems that retrying can't fix fail at
 #' once instead of waiting out the timeout: a page that isn't a Shiny app,
 #' an app without test mode, a session that has disconnected, and a bad
 #' `compare`. See
