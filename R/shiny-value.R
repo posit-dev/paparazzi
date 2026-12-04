@@ -400,12 +400,18 @@ expect_shiny_value_impl <- function(
       cmp <- shiny_compare(compare, res$value, expected, call = call)
       list(
         pass = if (not) !cmp$equal else cmp$equal,
-        observed = shiny_value_observed(res$value, cmp, not)
+        value = res$value,
+        cmp = cmp
       )
     },
     timeout = timeout,
     loop = ctx$page$child_loop
   )
+  # Built once, after the last attempt: deparsing a large value on every
+  # poll would slow each attempt and could overshoot the timeout.
+  if (!is.null(result$cmp)) {
+    result$observed <- shiny_value_observed(result$value, result$cmp, not)
+  }
   waited <- round(as.numeric(difftime(Sys.time(), start, units = "secs")), 1)
   expect_report(
     ctx,

@@ -361,6 +361,46 @@ test_that("a name that appears while waiting is read once present", {
   expect_gte(absent_reads, 1L)
 })
 
+test_that("the observed value is formatted once, not on every attempt", {
+  page <- local_shiny_value_page()
+  read_value <- shiny_read_value
+  format_observed <- shiny_value_observed
+  reads <- 0L
+  formats <- 0L
+  wrong_reads <- 3L
+  local_mocked_bindings(
+    shiny_read_value = function(ctx, kind, name, call) {
+      res <- read_value(ctx, kind, name, call)
+      reads <<- reads + 1L
+      # Present but wrong, so each of these attempts compares and fails.
+      if (reads <= wrong_reads) {
+        res$value <- -1L
+      }
+      res
+    },
+    shiny_value_observed = function(actual, cmp, not) {
+      formats <<- formats + 1L
+      format_observed(actual, cmp, not)
+    }
+  )
+
+  pz_expect_shiny_value(page, 0L, export = "provider_calls", timeout = 10)
+  expect_gte(reads, 4L)
+  expect_identical(formats, 1L)
+
+  # Every attempt mismatches until the timeout.
+  reads <- 0L
+  formats <- 0L
+  wrong_reads <- Inf
+  local_outside_testthat()
+  expect_error(
+    pz_expect_shiny_value(page, 0L, export = "provider_calls", timeout = 1),
+    class = "paparazzi_expectation_failure"
+  )
+  expect_gte(reads, 3L)
+  expect_identical(formats, 1L)
+})
+
 test_that("the default comparison is all.equal's tolerant one", {
   page <- local_shiny_value_page()
 
