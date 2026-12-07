@@ -305,6 +305,125 @@ Here, `app_path` points to the test app and `testthat::test_path("../..")` finds
 
 If the app directory is also the package root, add `R/_disable_autoload.r`. With this file in place, Shiny doesn't source the package's `R/` files a second time as app helpers after `load_all()` has loaded them.
 
+## Test startup and protocol behavior
+
+Actions like `pz_act_click()` and `pz_act_type()` model what a person using the app can do once the page is interactive. Some behavior is out of that person's reach: what the page does before its Shiny connection is ready, a message box that the app keeps locked until the server answers, a connection that a test needs to hold open, a packet that a real server would never send, or an input that has no control on the page. There, the test has to set up the state through Shiny's protocol, and instrumenting the protocol directly is the honest way to do it. It doesn't replace the actions. Once the state exists, the test goes back to expectations about what the page shows.
+
+An input with no control is the simplest case. `pz_set_shiny_input()` sets an input through its binding, so for a name that no control on the page has bound, it fails with an error of class `paparazzi_error_binding`:
+
+```{r, error = TRUE}
+page |> pz_set_shiny_input("probe", "hi")
+```
+
+The page still has Shiny's own JavaScript API. `Shiny.setInputValue()` sends a value for any input name, bound or not. `pz_evaluate()` runs that call in the page. It returns the value of the JavaScript instead of the context, so we wrap it in `invisible()` and start a new chain to check the result. The server's side is what `pz_expect_shiny_value()` reads:
+
+```{r}
+invisible(pz_evaluate(page, "Shiny.setInputValue('probe', 'hi')"))
+
+page |> pz_expect_shiny_value("hi", input = "probe")
+```
+
+Instrumenting the page before the app starts needs one more tool. The Shiny client opens its WebSocket while the page loads, so a script added after `pz_open()` returns runs too late. `pz_chromote()` gives you the page's Chrome session, and Chrome can register a script to run in every new document before the page's own scripts. We use that to hold the server's messages in the browser until the test lets them through.
+
+Our example is an app with a Send button that starts out disabled. The server enables it when it first answers:
+
+```r
+# In the app
+ui <- fluidPage(
+  textInput("message", "Message"),
+  actionButton("send", "Send", disabled = TRUE)
+)
+
+server <- function(input, output, session) {
+  updateActionButton(session, "send", disabled = FALSE)
+}
+```
+
+By the time `pz_open()` returns, the button is already enabled. To see it locked, the test has to stop the enabling message from reaching the page, then let it through:
+
+```r
+hold_server_messages <- "
+(() => {
+  const queue = [];
+  window.__hold = {
+    held: true,
+    release() {
+      this.held = false;
+      queue.splice(0).forEach((deliver) => deliver());
+    }
+  };
+  window.WebSocket = class extends WebSocket {
+    set onmessage(handler) {
+      super.onmessage = (event) =>
+        window.__hold.held ? queue.push(() => handler(event)) : handler(event);
+    }
+  };
+})()
+"
+
+test_that("Send stays locked until the server's first message arrives", {
+  app <- pz_serve_shiny(test_path("apps/chat"))
+  withr::defer(app$stop())
+
+  # [1] Install the hold before the app's page exists
+  page <- pz_local_page("about:blank")
+  pz_chromote(page)$Page$addScriptToEvaluateOnNewDocument(
+    source = hold_server_messages
+  )
+
+  # [2] Load the app and check the locked state
+  page |>
+    pz_nav_goto(app$url, wait = "load") |>
+    pz_expect_enabled(target = "#send", not = TRUE)
+
+  # [3] Release the messages and check the unlocked state
+  invisible(pz_evaluate(page, "window.__hold.release()"))
+  page |>
+    pz_wait_for_shiny_idle() |>
+    pz_expect_enabled(target = "#send")
+})
+```
+
+1. **Install the hold before the app's page exists.** The test opens a blank page, which owns no app, and asks Chrome to run `hold_server_messages` in every document the page loads from then on. The script replaces `WebSocket` with a subclass that queues each message the client's `onmessage` handler would receive until `window.__hold.release()` runs.
+2. **Load the app and check the locked state.** `pz_nav_goto()` with `wait = "load"` returns when the document has loaded, without waiting for Shiny to go idle. The server's message is waiting in the queue, so Send is still disabled.
+3. **Release the messages and check the unlocked state.** Releasing delivers the queue in order. `pz_wait_for_shiny_idle()` lets the page settle, and the expectation checks the result a person using the app would see: an enabled button.
+
+Because `pz_local_page()` opened the blank page, closing it doesn't stop the app, so the test stops the app itself with `withr::defer(app$stop())`.
+
+The hold relies on the Shiny client assigning `onmessage` on its WebSocket, which is how the client works today. If a later version of Shiny changes that, the hold is the only part of the test to update. The other cases above work the same way: a script that runs before the document sets up the state, such as a connection held open or a malformed message delivered to the app, and you write it against the Shiny client you test. Keep the script to the setup, and write the expectations in terms of what the page shows.
+
+## Check a JavaScript condition
+
+`pz_expect_js()` and `pz_wait_for_js()` both run JavaScript you write, and they take different JavaScript. This makes them easy to mix up.
+
+`pz_expect_js()` is an expectation about elements. Its `expr` is a function that receives one element, and `target` says which elements. The expectation needs at least one match, and the function must be true for every match. It retries until the function holds or the timeout runs out, and `not = TRUE` inverts the check. Here every task in the list carries one of the three priorities:
+
+```{r}
+page |>
+  pz_expect_js(
+    "el => ['low', 'normal', 'high'].includes(el.dataset.priority)",
+    target = ".task"
+  )
+```
+
+`pz_wait_for_js()` is a wait on the page. Its `expr` is an expression, not a function. The expression has no `el` and no `target`, so it can look at anything on the page. paparazzi evaluates it again and again until the result is truthy, and it awaits a promise that the expression returns, so a condition can be asynchronous. When the timeout runs out first, it throws an error. Here we wait until the list shows at least two tasks:
+
+```{r}
+page |>
+  pz_wait_for_js("document.querySelectorAll('.task').length >= 2")
+```
+
+Passing each function the other's kind of JavaScript fails in different ways. `pz_expect_js()` with a bare expression has nothing to call, so it fails with a JavaScript error (`predicate is not a function`). `pz_wait_for_js()` with a function raises no error at all. A function is truthy, so the wait passes at its first poll and never calls the function:
+
+```r
+# Passes at once, without checking any priority
+page |> pz_wait_for_js("el => el.dataset.priority === 'nope'")
+```
+
+For the same reason, the function that `pz_expect_js()` calls must be synchronous. An `async` function returns a promise, which is also truthy, so the expectation passes whatever the promise would have resolved to. Put a condition that needs `await` in `pz_wait_for_js()`.
+
+Reach for `pz_expect_js()` when the check is a property of selected elements that the built-in expectations don't cover, and for `pz_wait_for_js()` when you're waiting on a condition that belongs to the page as a whole. To wait on a value in the Shiny server rather than on the page, use `pz_expect_shiny_value()`.
+
 ## Record a demo
 
 You record a Shiny app the same way as any other page. Here, we'll stage the page so the cursor glides in from the left and each step pauses for 0.4 seconds, then wrap the steps in `pz_record()`. We assign the staged page back to `page` so that the staged settings also apply to the steps inside `pz_record()`:
