@@ -181,7 +181,9 @@ pz_act_hover <- function(ctx, target = NULL, ...) {
 #' already-focused `contenteditable` descendant without clicking. That
 #' selection must stay inside the scope and one editing host (an editable
 #' element whose parent is not editable), without crossing any
-#' `contenteditable="false"` islands.
+#' `contenteditable="false"` islands. paparazzi also preserves a selected
+#' range of an `<input>` or `<textarea>` value, as [pz_act_select_text()]
+#' leaves it, when that control has focus and is the scope or inside it.
 #' An explicit `target` always takes the click path.
 #'
 #' Insertion is instant (one `insertText`), except while recording

@@ -38,7 +38,9 @@ without clicking. Otherwise, paparazzi preserves a selection inside an
 already-focused \code{contenteditable} descendant without clicking. That
 selection must stay inside the scope and one editing host (an editable
 element whose parent is not editable), without crossing any
-\code{contenteditable="false"} islands.
+\code{contenteditable="false"} islands. paparazzi also preserves a selected
+range of an \verb{<input>} or \verb{<textarea>} value, as \code{\link[=pz_act_select_text]{pz_act_select_text()}}
+leaves it, when that control has focus and is the scope or inside it.
 An explicit \code{target} always takes the click path.
 
 Insertion is instant (one \code{insertText}), except while recording
