@@ -48,9 +48,13 @@ keys are text-field bindings rather than shortcuts: \code{Control+a} and
 deletes to the paragraph's end, \code{Control+d} and \code{Control+h} delete
 forward and backward, \code{Control+b} and \code{Control+f} move by a character,
 \code{Control+p} and \code{Control+n} move up and down a line, and \code{Control+t}
-transposes the characters around the caret. So \code{Control+a} doesn't
-select all on Mac; use \code{Mod+a}. Other chords go through as plain key
-events.
+transposes the characters around the caret. With Shift added, the same
+Control chords extend the selection instead of moving the caret:
+\code{Control+A}/\code{E} reach the paragraph's start and end, \code{Control+B}/\code{F} move
+a character, and \code{Control+P}/\code{N} a line, whether the key is written
+capitalized or as \code{Control+Shift+a}. \code{Control+Alt+B} and \code{Control+Alt+F}
+move by a word. So \code{Control+a} doesn't select all on Mac; use \code{Mod+a}.
+Other chords go through as plain key events.
 
 Keys only reach focused elements; call \code{\link[=pz_act_click]{pz_act_click()}} or \code{\link[=pz_act_focus]{pz_act_focus()}}
 first to focus the element you're typing into.

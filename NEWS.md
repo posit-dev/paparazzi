@@ -83,8 +83,12 @@
   bindings: `Control+a`/`e` (start and end of the paragraph), `k` (delete
   to the end of the paragraph), `d`/`h` (delete forward and backward),
   `b`/`f` (move a character), `p`/`n` (move up and down a line), and `t`
-  (transpose). `Control+a` therefore no longer leaves the caret where it was
-  on a Mac; use `Mod+a` to select everything.
+  (transpose). The same Control chords with Shift extend the selection
+  instead: `Control+A`/`E` (to the paragraph's start and end), `Control+B`/`F`
+  (a character back and forward), and `Control+P`/`N` (a line up and down),
+  whether the key is written capitalized or as `Control+Shift+a`. With Alt,
+  `Control+Alt+B`/`F` move by a word. `Control+a` therefore no longer leaves
+  the caret where it was on a Mac; use `Mod+a` to select everything.
 
 * `pz_act_type()` with `target = NULL` now also preserves a held selection in
   a focused `<input>` or `<textarea>` within the current scope.
