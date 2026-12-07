@@ -256,6 +256,27 @@ test_that("modifier keyUps drop their own bit", {
   expect_identical(events[[3]]$modifiers, 10L)
 })
 
+test_that("Command+A carries the selectAll editing command on Mac only", {
+  commands_of <- function(spec, mac) {
+    events <- key_events(key_parse(spec), mac = mac)
+    Filter(Negate(is.null), lapply(events, function(e) e$commands))
+  }
+
+  expect_identical(commands_of("Meta+a", mac = TRUE), list(list("selectAll")))
+  expect_identical(commands_of("Meta+a", mac = FALSE), list())
+  expect_identical(commands_of("Control+a", mac = TRUE), list())
+  # Meta+A means Meta+Shift+A, which is not select-all.
+  expect_identical(commands_of("Meta+A", mac = TRUE), list())
+  expect_identical(commands_of("Meta+k", mac = TRUE), list())
+  expect_identical(commands_of("a", mac = TRUE), list())
+
+  # The command rides on the main key's down event, never the releases.
+  events <- key_events(key_parse("Meta+a"), mac = TRUE)
+  expect_identical(events[[2]]$type, "rawKeyDown")
+  expect_identical(events[[2]]$commands, list("selectAll"))
+  expect_null(events[[3]]$commands)
+})
+
 test_that("the text field is present only for text-producing keys", {
   expect_identical(key_parse("a")$key$text, "a")
   expect_identical(key_parse("A")$key$text, "A")

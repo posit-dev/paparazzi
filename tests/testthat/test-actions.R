@@ -399,6 +399,37 @@ test_that("Enter and Shift+Enter insert a newline in a textarea", {
   }
 })
 
+test_that("pz_act_press Mod+a selects everything in the focused field", {
+  page <- local_select_values_page()
+
+  for (id in c("field", "notes", "editor")) {
+    # Park the caret mid-text so a no-op chord is distinguishable.
+    pz_act_click(page, paste0("#", id))
+    pz_act_press(page, "ArrowLeft")
+    pz_act_press(page, "Mod+a")
+
+    state <- selection_state(page, id)
+    expect_equal(
+      state$text,
+      pz_evaluate(
+        page,
+        sprintf(
+          "document.getElementById('%s').%s",
+          id,
+          if (identical(id, "editor")) "textContent" else "value"
+        )
+      ),
+      label = id
+    )
+  }
+
+  # The selection is live: typing replaces the whole value.
+  pz_act_click(page, "#field")
+  pz_act_press(page, "Mod+a")
+  pz_act_type(page, "replaced")
+  expect_equal(pz_get_value(page, target = "#field"), "replaced")
+})
+
 test_that("pz_act_press implies Shift for uppercase keys", {
   page <- local_actions_page()
 
@@ -1685,6 +1716,153 @@ test_that("scoped typing replaces a selected word in a task title", {
     pz_act_press("Enter")
 
   expect_equal(pz_get_text(task, ".task-title"), "Book eye doctor appointment")
+})
+
+test_that("pz_act_select_text selects part or all of an input value", {
+  page <- local_select_values_page()
+
+  page <- expect_invisible(
+    pz_act_select_text(page, "brave", target = "#field")
+  )
+  state <- selection_state(page, "field")
+  expect_equal(state$text, "brave")
+  expect_equal(c(state$start, state$end), c(6, 11))
+  expect_true(state$focused)
+
+  pz_act_select_text(page, "hello brave new world", target = "#field")
+  state <- selection_state(page, "field")
+  expect_equal(c(state$start, state$end), c(0, 21))
+
+  # A masked value selects like any other; the match is on the real value.
+  pz_act_select_text(page, "hunter2 hunter2", target = "#secret")
+  expect_equal(selection_state(page, "secret")$text, "hunter2 hunter2")
+})
+
+test_that("typing replaces a selected input value, at the root and in a scope", {
+  page <- local_select_values_page()
+
+  pz_act_select_text(page, "brave", target = "#field")
+  pz_act_type(page, "kind")
+  expect_equal(pz_get_value(page, target = "#field"), "hello kind new world")
+
+  # Scoped to the input itself: the focusing click pz_act_type() normally
+  # makes would collapse the selection, so a held form selection is kept.
+  ctx <- pz_find(page, "#field")
+  pz_act_select_text(ctx, "new world")
+  pz_act_type(ctx, "again")
+  expect_equal(pz_get_value(page, target = "#field"), "hello kind again")
+
+  # Scoped to a container: the focused control inside it holds the selection.
+  pz_evaluate(
+    page,
+    "document.body.insertAdjacentHTML('beforeend', '<div id=\"wrap\"><input id=\"inner\" value=\"inner value\"></div>')"
+  )
+  wrap <- pz_find(page, "#wrap")
+  pz_act_select_text(wrap, "value", target = "#inner")
+  pz_act_type(wrap, "text")
+  expect_equal(pz_get_value(page, target = "#inner"), "inner text")
+})
+
+test_that("pz_act_select_text selects within a multiline textarea value", {
+  page <- local_select_values_page()
+
+  pz_act_select_text(page, "second line", target = "#notes")
+  state <- selection_state(page, "notes")
+  expect_equal(state$text, "second line")
+  expect_equal(c(state$start, state$end), c(11, 22))
+  expect_true(state$focused)
+
+  # A match can span the line break.
+  pz_act_select_text(page, "line\nsecond", target = "#notes")
+  expect_equal(selection_state(page, "notes")$text, "line\nsecond")
+
+  pz_act_type(page, " / ")
+  expect_equal(
+    pz_get_value(page, target = "#notes"),
+    "first  /  line\nthird line"
+  )
+
+  pz_act_select_text(page, "first  /  line\nthird line", target = "#notes")
+  pz_act_type(page, "gone")
+  expect_equal(pz_get_value(page, target = "#notes"), "gone")
+})
+
+test_that("pz_act_select_text still selects DOM text and contenteditable text", {
+  page <- local_select_values_page()
+
+  pz_act_select_text(page, "text here", target = "#plain")
+  expect_equal(selection_state(page, "plain")$text, "text here")
+  expect_false(selection_state(page, "plain")$focused)
+
+  pz_act_select_text(page, "playful", target = "#editor")
+  expect_equal(selection_state(page, "editor")$text, "playful")
+  expect_true(selection_state(page, "editor")$focused)
+  pz_act_type(page, "fierce")
+  expect_equal(
+    pz_evaluate(page, "document.getElementById('editor').textContent"),
+    "otters are fierce"
+  )
+})
+
+test_that("pz_act_select_text errors clearly on form values it can't select", {
+  page <- local_select_values_page()
+
+  expect_error(
+    pz_act_select_text(page, "absent", target = "#field"),
+    class = "paparazzi_error_text"
+  )
+  expect_error(
+    pz_act_select_text(page, "absent", target = "#notes"),
+    "No \"absent\""
+  )
+  expect_error(
+    pz_act_select_text(page, "example", target = "#email"),
+    "email"
+  )
+  expect_error(
+    pz_act_select_text(page, "example", target = "#email"),
+    class = "paparazzi_error_text"
+  )
+  expect_error(
+    pz_act_select_text(page, "", target = "#field"),
+    class = "paparazzi_error_input"
+  )
+})
+
+test_that("recorded selection of an input value rests on the control", {
+  skip_if_no_av()
+  page <- local_select_values_page()
+  pz_record_start(page, withr::local_tempfile(fileext = ".mp4"), hold = c(0, 0))
+  defer_record_stop(page)
+  pz_evaluate(
+    page,
+    "(() => {
+      window.__pointerEvents = [];
+      for (const type of ['mousedown', 'mouseup', 'click']) {
+        document.addEventListener(type, e => window.__pointerEvents.push(type));
+      }
+    })()"
+  )
+
+  pz_act_select_text(page, "brave", target = "#field")
+
+  state <- selection_state(page, "field")
+  expect_equal(state$text, "brave")
+  expect_true(state$focused)
+  expect_false(page_cursor(page)$pressed)
+  expect_length(pz_evaluate(page, "window.__pointerEvents"), 0)
+  rect <- pz_evaluate(
+    page,
+    "(() => { const r = document.getElementById('field').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()"
+  )
+  cur <- page_cursor(page)
+  expect_gte(cur$x, rect[[1]])
+  expect_lte(cur$x, rect[[2]])
+  expect_gte(cur$y, rect[[3]])
+  expect_lte(cur$y, rect[[4]])
+
+  pz_act_type(page, "kind")
+  expect_equal(pz_get_value(page, target = "#field"), "hello kind new world")
 })
 
 test_that("pz_act_select_text errors on absent text, emptiness, and multiple matches", {

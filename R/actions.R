@@ -181,7 +181,9 @@ pz_act_hover <- function(ctx, target = NULL, ...) {
 #' already-focused `contenteditable` descendant without clicking. That
 #' selection must stay inside the scope and one editing host (an editable
 #' element whose parent is not editable), without crossing any
-#' `contenteditable="false"` islands.
+#' `contenteditable="false"` islands. paparazzi also preserves a selected
+#' range of an `<input>` or `<textarea>` value, as [pz_act_select_text()]
+#' leaves it, when that control has focus and is the scope or inside it.
 #' An explicit `target` always takes the click path.
 #'
 #' Insertion is instant (one `insertText`), except while recording
@@ -276,7 +278,10 @@ pz_act_type <- function(ctx, text, ..., target = NULL) {
 #' a Mac platform (`navigator.userAgentData.platform` or `navigator.platform`),
 #' and Control otherwise. Following Playwright, an uppercase
 #' letter or shifted symbol implies Shift: `"Control+A"` sends
-#' Control+Shift+A.
+#' Control+Shift+A. Use lowercase `"Mod+a"` to select all in the focused
+#' input, textarea, or editable element; on Mac, paparazzi also sends
+#' the browser's select-all command, which a Command+A key event alone
+#' doesn't trigger.
 #'
 #' Keys only reach focused elements; call [pz_act_click()] or [pz_act_focus()]
 #' first to focus the element you're typing into.
@@ -325,12 +330,13 @@ pz_act_press <- function(ctx, key, ..., show_keys = NULL) {
   session <- ctx$page$session
   timeout <- ctx$page$default_timeout
   mod <- NULL
-  if (any(grepl("(^|\\+)mod\\+", key, ignore.case = TRUE))) {
-    mac <- pz_evaluate(
+  mac <- FALSE
+  if (any(grepl("(^|\\+)(mod|meta)\\+", key, ignore.case = TRUE))) {
+    mac <- isTRUE(pz_evaluate(
       ctx,
       "/^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')"
-    )
-    mod <- if (isTRUE(mac)) "Meta" else "Control"
+    ))
+    mod <- if (mac) "Meta" else "Control"
   }
   rec <- page_recorder(ctx$page)
   showing <- !is.null(rec) &&
@@ -347,7 +353,7 @@ pz_act_press <- function(ctx, key, ..., show_keys = NULL) {
   for (i in seq_along(key)) {
     spec <- key[[i]]
     parsed <- key_parse(spec, mod = mod)
-    events <- key_events(parsed)
+    events <- key_events(parsed, mac = mac)
     for (event in events) {
       action_cdp(
         ctx,
@@ -605,22 +611,36 @@ pz_set_files <- function(ctx, files, ..., target = NULL) {
 #' Select text inside an element
 #'
 #' Auto-waits for a match, then highlights the exact `text` inside it.
-#' paparazzi finds the substring among the element's text nodes and sets
-#' the page's real window selection, even when the match spans inline tags
-#' such as `<em>` and `<strong>`. Typing afterwards replaces it -- call
-#' [pz_act_type()] with `target = NULL`, which inserts into whatever has
-#' focus.
+#' Typing afterwards replaces the selection -- call [pz_act_type()] with
+#' `target = NULL`, which inserts into whatever has focus.
+#'
+#' paparazzi selects text in three ways, depending on the target:
+#'
+#' * **Form values.** For an `<input>` or `<textarea>`, paparazzi finds the
+#'   first occurrence of `text` in the control's value, focuses the control,
+#'   and selects that range of the value. The value isn't part of the page's
+#'   DOM text, so this selection is separate from the window selection, and
+#'   a masked password value matches on the real value. A textarea value can
+#'   span lines. Input types that can't hold a selection, such as `email` and
+#'   `number`, raise an error.
+#' * **DOM text.** For other elements, paparazzi finds the substring among
+#'   the element's text nodes and sets the page's real window selection, even
+#'   when the match spans inline tags such as `<em>` and `<strong>`. A static
+#'   target isn't focused.
+#' * **Contenteditable text.** This is DOM text in a target that is also
+#'   focused, because that focus is where typing lands.
 #'
 #' While recording with a visible cursor, paparazzi animates a drag
-#' across the text, then sets the exact selection with the browser's Range
-#' API. The drag sends real mouse-move events, which can trigger page hover
-#' effects such as tooltips or hover menus. Outside a recording, selection
-#' is instant and leaves the cursor where it was, without sending mouse-move
-#' events.
+#' across DOM or contenteditable text, then sets the exact selection with
+#' the browser's Range API. The drag sends real mouse-move events, which can
+#' trigger page hover effects such as tooltips or hover menus. A form value
+#' has no text geometry to drag across, so paparazzi moves the cursor to the
+#' control and selects the text there without a drag. Outside a recording,
+#' selection is instant and leaves the cursor where it was, without sending
+#' mouse-move events.
 #'
-#' A contenteditable target is focused too (dragging across editable
-#' text focuses it, and that focus is where the typing lands); a static
-#' target is not.
+#' To select a control's entire value, press `Mod+a` with [pz_act_press()]
+#' after focusing it.
 #'
 #' @inheritParams pz_act_click
 #' @param text A string to select. Must appear exactly in the element,
@@ -672,6 +692,15 @@ pz_act_select_text <- function(ctx, text, ..., target = NULL) {
     args = list(list(value = text), list(value = !staged)),
     doing = "working with"
   )
+  if (identical(res$status, "unsupported")) {
+    cli::cli_abort(
+      c(
+        "Can't select text in {els$description}.",
+        i = "Its type, {.val {res$type}}, doesn't support text selection."
+      ),
+      class = "paparazzi_error_text"
+    )
+  }
   if (!identical(res$status, "ok")) {
     cli::cli_abort(
       c(
@@ -1147,6 +1176,18 @@ select_text_drag <- function(ctx, els, text, range) {
     }
   })
   rect <- action_target_rect(els)
+  if (isTRUE(range$form)) {
+    # A form value has no text geometry to drag across; the cursor rests on
+    # the control and the deferred call sets the selection.
+    center <- c(
+      x = rect[["x"]] + rect[["width"]] / 2,
+      y = rect[["y"]] + rect[["height"]] / 2
+    )
+    attr(center, "rect") <- rect
+    attr(center, "camera_follow") <- TRUE
+    stage_move_cursor(ctx, center)
+    return(ctx_return(ctx))
+  }
   stage_follow_without_glide(ctx, rect)
   if (is.null(range$from) || is.null(range$to)) {
     return(ctx_return(ctx))
@@ -1375,6 +1416,12 @@ focus_held_selection_js <- "function() {
   if (!el) {
     return false;
   }
+  // A selected form value isn't a window selection, so ask the control.
+  const field = document.activeElement;
+  if (field && (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') &&
+      el.contains(field) && field.selectionStart !== field.selectionEnd) {
+    return true;
+  }
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
     return false;
@@ -1560,6 +1607,21 @@ select_text_js <- "function(text, install = true) {
   const el = this[0];
   if (!el || !el.isConnected) {
     return { status: 'detached' };
+  }
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+    // A form value is not in the DOM tree: select by value offsets.
+    if (el.selectionStart === null) {
+      return { status: 'unsupported', type: el.type };
+    }
+    const at = el.value.indexOf(text);
+    if (at === -1) {
+      return { status: 'notfound' };
+    }
+    if (install) {
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(at, at + text.length, 'forward');
+    }
+    return { status: 'ok', form: true };
   }
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];

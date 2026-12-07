@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>paparazzi form-value selection fixture</title>
+  <style>
+    body { font-family: sans-serif; margin: 1em; }
+    input, textarea, #editor { display: block; margin: 0.5em 0; width: 300px; }
+    #editor { border: 1px solid #999; min-height: 2em; padding: 0.25em; }
+    textarea { height: 6em; }
+  </style>
+</head>
+<body>
+  <input id="field" type="text" value="hello brave new world">
+  <input id="secret" type="password" value="hunter2 hunter2">
+  <input id="email" type="email" value="a@example.com">
+  <textarea id="notes">first line
+second line
+third line</textarea>
+  <div id="editor" contenteditable="true">otters are playful</div>
+  <p id="plain">static <em>text</em> here</p>
+</body>
+</html>

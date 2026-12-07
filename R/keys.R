@@ -246,7 +246,13 @@ key_modifiers_mask <- function(modifiers) {
   sum(key_modifier_bits[modifiers], 0L)
 }
 
-key_cdp_event <- function(type, modifiers, entry, text = NULL) {
+key_cdp_event <- function(
+  type,
+  modifiers,
+  entry,
+  text = NULL,
+  commands = NULL
+) {
   event <- list(
     type = type,
     modifiers = modifiers,
@@ -257,10 +263,24 @@ key_cdp_event <- function(type, modifiers, entry, text = NULL) {
   if (!is.null(text)) {
     event$text <- text
   }
+  if (!is.null(commands)) {
+    event$commands <- as.list(commands)
+  }
   event
 }
 
-key_events <- function(parsed) {
+# Chrome on macOS takes editing shortcuts from the platform's command list,
+# not from the key event, so a dispatched Cmd+A selects nothing unless the
+# event names the command. Other platforms handle Ctrl+A themselves.
+key_editing_commands <- function(parsed, mac) {
+  if (mac && identical(parsed$modifiers, "Meta") && parsed$key$code == "KeyA") {
+    "selectAll"
+  } else {
+    NULL
+  }
+}
+
+key_events <- function(parsed, mac = FALSE) {
   events <- list()
   mask <- 0L
   for (modifier in parsed$pressed_modifiers) {
@@ -285,7 +305,8 @@ key_events <- function(parsed) {
         if (is.null(text)) "rawKeyDown" else "keyDown",
         full_mask,
         entry,
-        text
+        text,
+        key_editing_commands(parsed, mac)
       ),
       key_cdp_event("keyUp", full_mask, entry)
     )

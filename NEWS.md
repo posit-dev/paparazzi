@@ -34,6 +34,23 @@
   or code elements; use a JavaScript function in `pz_loc()`'s `match`, or
   `pz_get_text(raw = TRUE)`, for whitespace-sensitive checks.
 
+* `pz_act_select_text()` now selects text in `<input>` and `<textarea>`
+  values. paparazzi finds the first occurrence of `text` in the control's
+  value, focuses the control, and selects that range, so a following
+  `pz_act_type()` replaces it. A recording moves the cursor to the control
+  without animating a drag, since a value has no text geometry. Input types
+  that can't hold a selection, such as `email`, raise an error. Selection
+  of DOM text and contenteditable text works as before.
+
+* `pz_act_press("Mod+a")` now selects everything in the focused input,
+  textarea, or contenteditable element on Mac. Chrome on macOS takes editing
+  shortcuts from the platform command list, so paparazzi sends the
+  `selectAll` command with a bare Meta+A when the page reports a Mac
+  platform.
+
+* `pz_act_type()` with `target = NULL` now also preserves a held selection in
+  a focused `<input>` or `<textarea>` within the current scope.
+
 * `pz_act_type()` with `target = NULL` now preserves a held selection in an
   already-focused `contenteditable` descendant of the current scope, provided
   the selection stays within one editing host and doesn't cross non-editable
