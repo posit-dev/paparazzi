@@ -609,22 +609,36 @@ pz_set_files <- function(ctx, files, ..., target = NULL) {
 #' Select text inside an element
 #'
 #' Auto-waits for a match, then highlights the exact `text` inside it.
-#' paparazzi finds the substring among the element's text nodes and sets
-#' the page's real window selection, even when the match spans inline tags
-#' such as `<em>` and `<strong>`. Typing afterwards replaces it -- call
-#' [pz_act_type()] with `target = NULL`, which inserts into whatever has
-#' focus.
+#' Typing afterwards replaces the selection -- call [pz_act_type()] with
+#' `target = NULL`, which inserts into whatever has focus.
+#'
+#' paparazzi selects text in three ways, depending on the target:
+#'
+#' * **Form values.** For an `<input>` or `<textarea>`, paparazzi finds the
+#'   first occurrence of `text` in the control's value, focuses the control,
+#'   and selects that range of the value. The value isn't part of the page's
+#'   DOM text, so this selection is separate from the window selection, and
+#'   a masked password value matches on the real value. A textarea value can
+#'   span lines. Input types that can't hold a selection, such as `email` and
+#'   `number`, raise an error.
+#' * **DOM text.** For other elements, paparazzi finds the substring among
+#'   the element's text nodes and sets the page's real window selection, even
+#'   when the match spans inline tags such as `<em>` and `<strong>`. A static
+#'   target isn't focused.
+#' * **Contenteditable text.** This is DOM text in a target that is also
+#'   focused, because that focus is where typing lands.
 #'
 #' While recording with a visible cursor, paparazzi animates a drag
-#' across the text, then sets the exact selection with the browser's Range
-#' API. The drag sends real mouse-move events, which can trigger page hover
-#' effects such as tooltips or hover menus. Outside a recording, selection
-#' is instant and leaves the cursor where it was, without sending mouse-move
-#' events.
+#' across DOM or contenteditable text, then sets the exact selection with
+#' the browser's Range API. The drag sends real mouse-move events, which can
+#' trigger page hover effects such as tooltips or hover menus. A form value
+#' has no text geometry to drag across, so paparazzi moves the cursor to the
+#' control and selects the text there without a drag. Outside a recording,
+#' selection is instant and leaves the cursor where it was, without sending
+#' mouse-move events.
 #'
-#' A contenteditable target is focused too (dragging across editable
-#' text focuses it, and that focus is where the typing lands); a static
-#' target is not.
+#' To select a control's entire value, press `Mod+a` with [pz_act_press()]
+#' after focusing it.
 #'
 #' @inheritParams pz_act_click
 #' @param text A string to select. Must appear exactly in the element,

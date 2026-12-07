@@ -23,23 +23,38 @@ scope; at the root context a target is required.}
 }
 \description{
 Auto-waits for a match, then highlights the exact \code{text} inside it.
-paparazzi finds the substring among the element's text nodes and sets
-the page's real window selection, even when the match spans inline tags
-such as \verb{<em>} and \verb{<strong>}. Typing afterwards replaces it -- call
-\code{\link[=pz_act_type]{pz_act_type()}} with \code{target = NULL}, which inserts into whatever has
-focus.
+Typing afterwards replaces the selection -- call \code{\link[=pz_act_type]{pz_act_type()}} with
+\code{target = NULL}, which inserts into whatever has focus.
 }
 \details{
-While recording with a visible cursor, paparazzi animates a drag
-across the text, then sets the exact selection with the browser's Range
-API. The drag sends real mouse-move events, which can trigger page hover
-effects such as tooltips or hover menus. Outside a recording, selection
-is instant and leaves the cursor where it was, without sending mouse-move
-events.
+paparazzi selects text in three ways, depending on the target:
+\itemize{
+\item \strong{Form values.} For an \verb{<input>} or \verb{<textarea>}, paparazzi finds the
+first occurrence of \code{text} in the control's value, focuses the control,
+and selects that range of the value. The value isn't part of the page's
+DOM text, so this selection is separate from the window selection, and
+a masked password value matches on the real value. A textarea value can
+span lines. Input types that can't hold a selection, such as \code{email} and
+\code{number}, raise an error.
+\item \strong{DOM text.} For other elements, paparazzi finds the substring among
+the element's text nodes and sets the page's real window selection, even
+when the match spans inline tags such as \verb{<em>} and \verb{<strong>}. A static
+target isn't focused.
+\item \strong{Contenteditable text.} This is DOM text in a target that is also
+focused, because that focus is where typing lands.
+}
 
-A contenteditable target is focused too (dragging across editable
-text focuses it, and that focus is where the typing lands); a static
-target is not.
+While recording with a visible cursor, paparazzi animates a drag
+across DOM or contenteditable text, then sets the exact selection with
+the browser's Range API. The drag sends real mouse-move events, which can
+trigger page hover effects such as tooltips or hover menus. A form value
+has no text geometry to drag across, so paparazzi moves the cursor to the
+control and selects the text there without a drag. Outside a recording,
+selection is instant and leaves the cursor where it was, without sending
+mouse-move events.
+
+To select a control's entire value, press \code{Mod+a} with \code{\link[=pz_act_press]{pz_act_press()}}
+after focusing it.
 }
 \section{Acting on the page}{
 
