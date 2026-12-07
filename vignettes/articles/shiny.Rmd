@@ -126,13 +126,91 @@ page |>
 
 The expectation passed, so the chunk prints nothing.
 
-By default, `pz_expect_shiny_value()` compares the two values with `all.equal()`, which tolerates small numeric differences. To compare them another way, pass a function as `compare`. paparazzi calls it with the value it read and the value you expect. `identical()` requires an exact match, and `waldo::compare()` describes the differences between structured values in the failure message. With `not = TRUE`, the expectation passes when the values don't match, but the name must still be present.
+By default, `pz_expect_shiny_value()` compares the two values with `all.equal()`, which tolerates small numeric differences and treats `2` and `2L` as equal. To compare them another way, pass a function as `compare`. paparazzi calls it with the value it read and the value you expect. `identical()` requires an exact match, including the type, so an integer count needs `2L`. The summary is text, so an exact check here looks like this:
+
+```{r}
+page |>
+  pz_expect_shiny_value("4 tasks", output = "summary", compare = identical)
+```
+
+`compare` can also be a function you write, for matching a pattern or a part of a structured value. It returns `TRUE` or `FALSE`, or a character vector that describes the differences, where an empty vector means the values are equal. This is the same contract as `all.equal()` and `waldo::compare()`, which describes the differences between structured values. A function that returns only `TRUE` or `FALSE` leaves the failure message with nothing more to say than "compare() returned FALSE". Returning the differences lets the message say what didn't match. Here `matches()` treats the expected value as a regular expression:
+
+```{r}
+matches <- function(actual, expected) {
+  if (grepl(expected, actual)) {
+    return(character())
+  }
+  paste0("\"", actual, "\" doesn't match /", expected, "/")
+}
+
+page |>
+  pz_expect_shiny_value("^[0-9]+ tasks$", output = "summary", compare = matches)
+```
+
+When the pattern doesn't match, the failure message shows the last value paparazzi read and the differences that `matches()` returned:
+
+```{r, error = TRUE}
+page |>
+  pz_expect_shiny_value(
+    "^[0-9]+ items$",
+    output = "summary",
+    compare = matches,
+    timeout = 1
+  )
+```
+
+`compare` must return one `TRUE` or `FALSE`, or a character vector, so a test that works on every element of a vector, like `grepl()` on a value with several elements, needs `all()` around it. If `compare` returns anything else or fails with an error, the expectation fails at once instead of retrying, because retrying wouldn't change the answer.
 
 Test mode exposes the app's server state to anyone who can reach the app, so use it for test apps rather than production ones. To start an app with paparazzi but without test mode, pass `test.mode = FALSE` in `shiny_options`. For an app you started outside paparazzi, run it with `shiny::runApp(test.mode = TRUE)` before you read its values.
 
 paparazzi doesn't cache values. Each time it reads one, it finds the page's current Shiny session and asks that session for the value. If the page keeps the same session after a navigation, its values are still there. After a reload, or a navigation that starts a new session, paparazzi reads the new session, where a value is missing until the app sends or registers it again. If you reload without waiting, call `pz_wait_for_shiny_idle()` before reading.
 
 Neither waiting for Shiny to go idle nor reading a value tells you whether the app has written anything to disk or to any other store outside the session.
+
+## Poll for a value or check it once
+
+`pz_expect_shiny_value()` polls: it passes at the first read that matches. That's what you want when a value is on its way, such as the summary after a click or an export the app registers late. Poll for the positive condition you expect, like `"4 tasks"`, rather than for the old value to go away, and the expectation also waits for the app to catch up.
+
+Passing at the first match has a cost. The expectation shows that the value matched once, not that it has stopped changing. Suppose each click in an app makes two provider calls, one after the other, and we expect the export to reach `1`:
+
+```r
+# This can pass between the first call and the second
+page |>
+  pz_act_click("#ask") |>
+  pz_expect_shiny_value(1L, export = "provider_calls")
+```
+
+The count passes through `1` on its way to `2`, so the expectation can pass while the second call is still running. A passing poll like this doesn't show that the app made exactly one call.
+
+For an exact count, we wait for something that only happens after the last change and then check the value once. A reply that the page shows is the best signal, because the page shows what a person using the app sees. `pz_wait_for_shiny_idle()` also works, but idle only means Shiny's busy signal has cleared. Once the app has settled, read the value with `pz_get_shiny_value()` and compare it with an ordinary testthat expectation:
+
+```r
+page |>
+  pz_act_click("#ask") |>
+  pz_expect_count(2, target = ".reply")
+
+testthat::expect_identical(
+  pz_get_shiny_value(page, export = "provider_calls"),
+  2L
+)
+```
+
+To keep paparazzi's failure message, call `pz_expect_shiny_value()` with `timeout = 0` instead. It reads the value once and fails at once if the value doesn't match:
+
+```r
+pz_expect_shiny_value(page, 2L, export = "provider_calls", timeout = 0)
+```
+
+The same two checks cover a value of `NULL`. An export that the app registers as `NULL`, for example a `last_error` that starts empty, is present, so `pz_expect_shiny_value(page, NULL, export = "last_error")` passes. A name the app hasn't registered is absent, and absence never matches, not even `NULL`. An expectation keeps retrying an absent name until the timeout and then reports that the name never appeared.
+
+`not = TRUE` also needs the name to be present. It negates only the comparison, so it passes at the first read of a present value that differs, which may be a value on its way to the one you want. It isn't a way to wait for a name to disappear. To check that a name isn't there, read it once after the app has settled and expect the read to fail. Here we confirm that the app never registers a `retry_count`:
+
+```r
+testthat::expect_error(
+  pz_get_shiny_value(page, export = "retry_count"),
+  "not present"
+)
+```
 
 ## Share one app across pages
 

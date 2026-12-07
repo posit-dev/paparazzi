@@ -33,9 +33,13 @@ exactly one of the three.}
 \code{TRUE} or \code{FALSE}, or a character vector of differences where an
 empty vector means equal. That covers \code{\link[=all.equal]{all.equal()}}, the default,
 which tolerates numeric differences below \code{1.5e-8}, \code{\link[=identical]{identical()}},
-and \code{waldo::compare()}. Any other return value, or an error from
-\code{compare}, fails immediately rather than retrying. The differences
-appear in the failure message.}
+which requires the same type (\code{3L} doesn't match \code{3}), and
+\code{waldo::compare()}. A function you write, such as a regular
+expression match, must return one \code{TRUE} or \code{FALSE} or a character
+vector, so wrap a vectorised test in \code{\link[=all]{all()}}. When it returns
+differences, they appear in the failure message; \code{TRUE} or \code{FALSE}
+leaves only "compare() returned FALSE". Any other return value, or an
+error from \code{compare}, fails immediately rather than retrying.}
 
 \item{not}{Invert the comparison. The name still has to be present.}
 
@@ -62,11 +66,12 @@ retry, timeout, and bridge behavior shared by all expectations.
 
 A name that isn't present never matches, and an attempt that finds it
 absent is retried. That includes \code{not = TRUE}: it requires the name to
-be present and negates only the comparison. A present value of \code{NULL}
-is not absent, so \code{value = NULL} matches a registered \code{NULL} export. At
-the timeout, the failure names the kind and name and shows either the
-last value read with the comparator's description of the difference, or
-that the name never appeared.
+be present and negates only the comparison, so it can't check that a
+name is absent. A present value of \code{NULL} is not absent, so
+\code{value = NULL} matches a registered \code{NULL} export. At the timeout, the
+failure names the kind and name and shows either the last value read
+with the comparator's description of the difference, or that the name
+never appeared.
 
 A page that has loaded but whose session hasn't connected yet, as
 after a reload that waited only for the page to load, is also retried
@@ -77,6 +82,30 @@ an app without test mode, a session that has disconnected, and a bad
 \code{compare}. See
 \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} for how names, kinds, and test mode work.
 }
+\section{Polling and one-shot checks}{
+
+An expectation passes at the first read that matches. That suits a
+value you're waiting for: a render that lands, an export the app
+registers late, or the value a click is about to set. Poll for the
+positive condition you expect, such as \code{"3 tasks"}, rather than for
+what it replaces.
+
+Passing once doesn't show that the value has stopped changing. For a
+counter that reaches \code{2} by way of \code{1}, an expectation for \code{1} can pass
+on the way to \code{2}. When a test needs an exact count, first wait for
+something that happens after the last change, such as the text
+the page shows (\code{\link[=pz_expect_text]{pz_expect_text()}}) or \code{\link[=pz_wait_for_shiny_idle]{pz_wait_for_shiny_idle()}}. Idle
+only means Shiny's busy signal has cleared, so prefer content you can
+see when you have it. Then check once, either with \code{timeout = 0}, or by
+reading the value with \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} and comparing it with a
+testthat expectation such as \code{\link[testthat:expect_identical]{testthat::expect_identical()}}.
+
+With \code{not = TRUE}, an expectation passes at the first read of a present
+value that differs, which can be a value on its way to the one you
+want. To check that a name is absent, read it once after the app has
+settled and expect \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} to fail, as in the examples.
+}
+
 \examples{
 \dontshow{if (paparazzi:::examples_run("shiny")) withAutoprint(\{ # examplesIf}
 page <- pz_open(pz_example("tasks-app"))
@@ -89,6 +118,54 @@ page |>
 # Compare with identical() for an exact match
 page |>
   pz_expect_shiny_value("Buy milk", input = "title", compare = identical)
+
+# An output: wait for the server to render the new summary
+page |>
+  pz_set_value("Renew library card", target = "#title") |>
+  pz_act_click("#add") |>
+  pz_expect_shiny_value("3 tasks", output = "summary")
+
+# Your own comparator returns character() when equal, or describes the
+# differences, which the failure message shows
+matches <- function(actual, expected) {
+  if (grepl(expected, actual)) {
+    return(character())
+  }
+  paste0("\"", actual, "\" doesn't match /", expected, "/")
+}
+page |>
+  pz_expect_shiny_value(
+    "^[0-9]+ tasks$",
+    output = "summary",
+    compare = matches
+  )
+
+# One check, without retrying
+page |>
+  pz_expect_shiny_value("3 tasks", output = "summary", timeout = 0)
+
+# With not = TRUE the name must still be present
+page |>
+  pz_expect_shiny_value("2 tasks", output = "summary", not = TRUE)
+try(pz_get_shiny_value(page, input = "no_such_input"))
 pz_close(page)
+
+\dontrun{
+# Against an app that registers test values in its server with
+# session$exportTestValues(provider_calls = provider_calls(), nothing = NULL)
+# A registered NULL is present, so it matches NULL
+page |> pz_expect_shiny_value(NULL, export = "nothing")
+
+# For an exact count, wait for what the page shows after the last call,
+# then check once
+page |>
+  pz_act_click("#call_provider") |>
+  pz_act_click("#call_provider") |>
+  pz_expect_count(2, target = ".reply")
+testthat::expect_identical(
+  pz_get_shiny_value(page, export = "provider_calls"),
+  2L
+)
+}
 \dontshow{\}) # examplesIf}
 }
