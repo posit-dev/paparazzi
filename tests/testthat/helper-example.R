@@ -56,6 +56,12 @@ test_example_chunk <- function(chunk, n_chunks = example_n_chunks) {
           "Last seen: \"Tasks\"",
           "Waited <elapsed>s."
         ),
+        "pz_expect_shiny_value.Rd" = c(
+          "Error in pz_get_shiny_value(page, input = \"no_such_input\") : ",
+          "  Shiny input \"no_such_input\" is not present in the page's session.",
+          "i Inputs are present once the browser has sent their first value.",
+          "i Names are passed to Shiny unchanged, so a name inside a module carries its module ids as a prefix, as in \"module-name\"."
+        ),
         "pz_inspect.Rd" = "Annotated screenshot: <path>",
         character()
       )
