@@ -181,13 +181,15 @@ page |>
 ```
 
 The default comparison is `all.equal()`, which tolerates small numeric
-differences and accepts `2` for the integer `2L`. `compare` takes a function
-of the read value and the expected value (`compare(actual, expected)`). Pass
-`identical` for an exact, typed match, or `waldo::compare()` to have
-structured values' differences described in the failure message. A function
-you write returns one `TRUE` or `FALSE`, or a character vector of
-differences where an empty vector means equal; the differences appear in
-the failure message, and a bare `FALSE` leaves only "compare() returned
+differences and accepts `2` for the integer `2L`. To compare another way,
+pass `compare`, a function of the read value and the expected value
+(`compare(actual, expected)`): `identical` for an exact, typed match, or
+`waldo::compare()` to have structured values' differences described in the
+failure message.
+
+A function you write returns one `TRUE` or `FALSE`, or a character vector of
+differences where an empty vector means equal. The differences appear in the
+failure message, while a bare `FALSE` leaves only "compare() returned
 FALSE". Wrap a vectorised test such as `grepl()` in `all()`. Any other
 return value, or an error, fails at once without retrying.
 

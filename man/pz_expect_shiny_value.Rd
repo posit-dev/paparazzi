@@ -32,14 +32,14 @@ exactly one of the three.}
 \code{actual} is the value read and \code{expected} is \code{value}. It returns
 \code{TRUE} or \code{FALSE}, or a character vector of differences where an
 empty vector means equal. That covers \code{\link[=all.equal]{all.equal()}}, the default,
-which tolerates numeric differences below \code{1.5e-8}, \code{\link[=identical]{identical()}},
-which requires the same type (\code{3L} doesn't match \code{3}), and
-\code{waldo::compare()}. A function you write, such as a regular
-expression match, must return one \code{TRUE} or \code{FALSE} or a character
-vector, so wrap a vectorised test in \code{\link[=all]{all()}}. When it returns
-differences, they appear in the failure message; \code{TRUE} or \code{FALSE}
-leaves only "compare() returned FALSE". Any other return value, or an
-error from \code{compare}, fails immediately rather than retrying.}
+which tolerates numeric differences below \code{1.5e-8}; \code{\link[=identical]{identical()}},
+which requires the same type (\code{3L} doesn't match \code{3}); and
+\code{waldo::compare()}. A function you write must return one \code{TRUE} or
+\code{FALSE}, or a character vector, so wrap a vectorised test such as
+\code{grepl()} in \code{\link[=all]{all()}}. Differences appear in the failure message, while
+\code{TRUE} or \code{FALSE} leaves only "compare() returned FALSE". Any other
+return value, or an error from \code{compare}, fails immediately rather
+than retrying.}
 
 \item{not}{Invert the comparison. The name still has to be present.}
 
@@ -84,21 +84,21 @@ an app without test mode, a session that has disconnected, and a bad
 }
 \section{Polling and one-shot checks}{
 
-An expectation passes at the first read that matches. That suits a
-value you're waiting for: a render that lands, an export the app
-registers late, or the value a click is about to set. Poll for the
-positive condition you expect, such as \code{"3 tasks"}, rather than for
-what it replaces.
+An expectation passes at the first read that matches, which suits a value
+you're waiting for: a render that lands, an export the app registers
+late, or the value a click is about to set. Poll for the positive
+condition you expect, such as \code{"3 tasks"}, rather than for what it
+replaces.
 
 Passing once doesn't show that the value has stopped changing. For a
 counter that reaches \code{2} by way of \code{1}, an expectation for \code{1} can pass
 on the way to \code{2}. When a test needs an exact count, first wait for
-something that happens after the last change, such as the text
-the page shows (\code{\link[=pz_expect_text]{pz_expect_text()}}) or \code{\link[=pz_wait_for_shiny_idle]{pz_wait_for_shiny_idle()}}. Idle
-only means Shiny's busy signal has cleared, so prefer content you can
-see when you have it. Then check once, either with \code{timeout = 0}, or by
-reading the value with \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} and comparing it with a
-testthat expectation such as \code{\link[testthat:expect_identical]{testthat::expect_identical()}}.
+something that happens after the last change, such as the text the page
+shows (\code{\link[=pz_expect_text]{pz_expect_text()}}) or \code{\link[=pz_wait_for_shiny_idle]{pz_wait_for_shiny_idle()}}. Idle only means
+Shiny's busy signal has cleared, so prefer content you can see. Then
+check once, either with \code{timeout = 0}, or by reading the value with
+\code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} and comparing it with a testthat expectation such
+as \code{\link[testthat:expect_identical]{testthat::expect_identical()}}.
 
 With \code{not = TRUE}, an expectation passes at the first read of a present
 value that differs, which can be a value on its way to the one you

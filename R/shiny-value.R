@@ -120,21 +120,21 @@ pz_get_shiny_value <- function(
 #' [pz_get_shiny_value()] for how names, kinds, and test mode work.
 #'
 #' @section Polling and one-shot checks:
-#' An expectation passes at the first read that matches. That suits a
-#' value you're waiting for: a render that lands, an export the app
-#' registers late, or the value a click is about to set. Poll for the
-#' positive condition you expect, such as `"3 tasks"`, rather than for
-#' what it replaces.
+#' An expectation passes at the first read that matches, which suits a value
+#' you're waiting for: a render that lands, an export the app registers
+#' late, or the value a click is about to set. Poll for the positive
+#' condition you expect, such as `"3 tasks"`, rather than for what it
+#' replaces.
 #'
 #' Passing once doesn't show that the value has stopped changing. For a
 #' counter that reaches `2` by way of `1`, an expectation for `1` can pass
 #' on the way to `2`. When a test needs an exact count, first wait for
-#' something that happens after the last change, such as the text
-#' the page shows ([pz_expect_text()]) or [pz_wait_for_shiny_idle()]. Idle
-#' only means Shiny's busy signal has cleared, so prefer content you can
-#' see when you have it. Then check once, either with `timeout = 0`, or by
-#' reading the value with [pz_get_shiny_value()] and comparing it with a
-#' testthat expectation such as [testthat::expect_identical()].
+#' something that happens after the last change, such as the text the page
+#' shows ([pz_expect_text()]) or [pz_wait_for_shiny_idle()]. Idle only means
+#' Shiny's busy signal has cleared, so prefer content you can see. Then
+#' check once, either with `timeout = 0`, or by reading the value with
+#' [pz_get_shiny_value()] and comparing it with a testthat expectation such
+#' as [testthat::expect_identical()].
 #'
 #' With `not = TRUE`, an expectation passes at the first read of a present
 #' value that differs, which can be a value on its way to the one you
@@ -148,14 +148,14 @@ pz_get_shiny_value <- function(
 #'   `actual` is the value read and `expected` is `value`. It returns
 #'   `TRUE` or `FALSE`, or a character vector of differences where an
 #'   empty vector means equal. That covers [all.equal()], the default,
-#'   which tolerates numeric differences below `1.5e-8`, [identical()],
-#'   which requires the same type (`3L` doesn't match `3`), and
-#'   `waldo::compare()`. A function you write, such as a regular
-#'   expression match, must return one `TRUE` or `FALSE` or a character
-#'   vector, so wrap a vectorised test in [all()]. When it returns
-#'   differences, they appear in the failure message; `TRUE` or `FALSE`
-#'   leaves only "compare() returned FALSE". Any other return value, or an
-#'   error from `compare`, fails immediately rather than retrying.
+#'   which tolerates numeric differences below `1.5e-8`; [identical()],
+#'   which requires the same type (`3L` doesn't match `3`); and
+#'   `waldo::compare()`. A function you write must return one `TRUE` or
+#'   `FALSE`, or a character vector, so wrap a vectorised test such as
+#'   `grepl()` in [all()]. Differences appear in the failure message, while
+#'   `TRUE` or `FALSE` leaves only "compare() returned FALSE". Any other
+#'   return value, or an error from `compare`, fails immediately rather
+#'   than retrying.
 #' @param not Invert the comparison. The name still has to be present.
 #' @param timeout Seconds to wait for the expectation to pass; `NULL`
 #'   (default) uses the session default, `0` checks once.

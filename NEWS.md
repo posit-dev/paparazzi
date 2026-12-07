@@ -14,14 +14,14 @@
   exposes server state to anyone who can reach the app, so it suits test
   apps rather than production ones.
 
-* Pointer actions now wait for the target's bounding box to be the same in
-  two consecutive animation frames before they dispatch input. A target that
-  never settles, such as one sliding forever, times out with an error that
-  says it was still moving, rather than receiving the click wherever it
-  happens to be. If the page isn't producing animation frames, as in a
-  background tab, paparazzi compares the box a timer tick apart instead of
-  waiting out the timeout. To wait for several elements or a whole
-  container to settle, use `pz_wait_for_stable()` first.
+* Pointer actions now wait for the target to stop moving before they send
+  input: its bounding box must be the same in two consecutive animation
+  frames. A target that never settles, such as one sliding forever, times
+  out with an error that says it was still moving, instead of receiving the
+  click wherever it happens to be. If the page isn't producing animation
+  frames, as in a background tab, paparazzi compares the box between timer
+  ticks instead of waiting out the timeout. To wait for several elements or
+  a whole container to settle, use `pz_wait_for_stable()` first.
 
 * Caption text is now optically centered in its pill on Chromium 133 and
   newer via `text-box: trim-both cap alphabetic`; older browsers keep the
