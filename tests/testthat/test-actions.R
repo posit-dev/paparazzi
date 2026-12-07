@@ -399,6 +399,37 @@ test_that("Enter and Shift+Enter insert a newline in a textarea", {
   }
 })
 
+test_that("pz_act_press Mod+a selects everything in the focused field", {
+  page <- local_select_values_page()
+
+  for (id in c("field", "notes", "editor")) {
+    # Park the caret mid-text so a no-op chord is distinguishable.
+    pz_act_click(page, paste0("#", id))
+    pz_act_press(page, "ArrowLeft")
+    pz_act_press(page, "Mod+a")
+
+    state <- selection_state(page, id)
+    expect_equal(
+      state$text,
+      pz_evaluate(
+        page,
+        sprintf(
+          "document.getElementById('%s').%s",
+          id,
+          if (identical(id, "editor")) "textContent" else "value"
+        )
+      ),
+      label = id
+    )
+  }
+
+  # The selection is live: typing replaces the whole value.
+  pz_act_click(page, "#field")
+  pz_act_press(page, "Mod+a")
+  pz_act_type(page, "replaced")
+  expect_equal(pz_get_value(page, target = "#field"), "replaced")
+})
+
 test_that("pz_act_press implies Shift for uppercase keys", {
   page <- local_actions_page()
 

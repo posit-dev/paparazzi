@@ -276,7 +276,10 @@ pz_act_type <- function(ctx, text, ..., target = NULL) {
 #' a Mac platform (`navigator.userAgentData.platform` or `navigator.platform`),
 #' and Control otherwise. Following Playwright, an uppercase
 #' letter or shifted symbol implies Shift: `"Control+A"` sends
-#' Control+Shift+A.
+#' Control+Shift+A. Use lowercase `"Mod+a"` to select all in the focused
+#' input, textarea, or editable element; on Mac, paparazzi also sends
+#' the browser's select-all command, which a Command+A key event alone
+#' doesn't trigger.
 #'
 #' Keys only reach focused elements; call [pz_act_click()] or [pz_act_focus()]
 #' first to focus the element you're typing into.
@@ -325,12 +328,13 @@ pz_act_press <- function(ctx, key, ..., show_keys = NULL) {
   session <- ctx$page$session
   timeout <- ctx$page$default_timeout
   mod <- NULL
-  if (any(grepl("(^|\\+)mod\\+", key, ignore.case = TRUE))) {
-    mac <- pz_evaluate(
+  mac <- FALSE
+  if (any(grepl("(^|\\+)(mod|meta)\\+", key, ignore.case = TRUE))) {
+    mac <- isTRUE(pz_evaluate(
       ctx,
       "/^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')"
-    )
-    mod <- if (isTRUE(mac)) "Meta" else "Control"
+    ))
+    mod <- if (mac) "Meta" else "Control"
   }
   rec <- page_recorder(ctx$page)
   showing <- !is.null(rec) &&
@@ -347,7 +351,7 @@ pz_act_press <- function(ctx, key, ..., show_keys = NULL) {
   for (i in seq_along(key)) {
     spec <- key[[i]]
     parsed <- key_parse(spec, mod = mod)
-    events <- key_events(parsed)
+    events <- key_events(parsed, mac = mac)
     for (event in events) {
       action_cdp(
         ctx,
