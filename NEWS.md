@@ -77,7 +77,14 @@
   platform. The same fix now covers the other Command chords that did
   nothing: `Meta+c`, `Meta+x`, `Meta+v`, `Meta+z`, `Meta+Shift+z`,
   `Meta+Backspace`, and Meta with the arrow keys (with or without Shift),
-  plus Alt with ArrowUp and ArrowDown (with or without Shift).
+  plus Alt with ArrowUp and ArrowDown (with or without Shift). `Meta+Delete`
+  now deletes forward to the end of the line. Control chords carry their
+  commands too, since on a Mac they are the emacs-style text-field
+  bindings: `Control+a`/`e` (start and end of the paragraph), `k` (delete
+  to the end of the paragraph), `d`/`h` (delete forward and backward),
+  `b`/`f` (move a character), `p`/`n` (move up and down a line), and `t`
+  (transpose). `Control+a` therefore no longer leaves the caret where it was
+  on a Mac; use `Mod+a` to select everything.
 
 * `pz_act_type()` with `target = NULL` now also preserves a held selection in
   a focused `<input>` or `<textarea>` within the current scope.
