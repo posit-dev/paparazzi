@@ -9,8 +9,9 @@ pz_wait_for_js(ctx, expr, ..., timeout = NULL)
 \arguments{
 \item{ctx}{A paparazzi context.}
 
-\item{expr}{A string of JavaScript that evaluates truthy when the
-condition holds. A returned promise is awaited first.}
+\item{expr}{A string of JavaScript, an expression and not a function
+of an element, that evaluates truthy when the condition holds. A
+returned promise is awaited first.}
 
 \item{...}{Checked empty; reserved for future use.}
 
@@ -28,6 +29,12 @@ number counts). An \code{expr} that throws is a JavaScript error, not a
 failed poll.
 }
 \details{
+\code{expr} is an expression about the whole page, not a function of an
+element: it has no \code{el} and no \code{target}. A function such as
+\code{"el => el.disabled"} is itself truthy, so the wait passes at the
+first poll without calling it. To check a predicate on selected
+elements, use \code{\link[=pz_expect_js]{pz_expect_js()}}, which takes a function.
+
 There is deliberately no element-state wait (\code{pz_wait_for(target, state =)}): \code{\link[=pz_expect_visible]{pz_expect_visible()}}, \code{\link[=pz_expect_hidden]{pz_expect_hidden()}}, and
 \code{\link[=pz_expect_exists]{pz_expect_exists()}} with \code{not = TRUE} already retry, so they wait.
 }
@@ -43,5 +50,6 @@ pz_close(page)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}}, \code{\link[=pz_wait_for_navigation]{pz_wait_for_navigation()}}
+\code{\link[=pz_expect_js]{pz_expect_js()}}, \code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}},
+\code{\link[=pz_wait_for_navigation]{pz_wait_for_navigation()}}
 }

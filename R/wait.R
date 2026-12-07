@@ -140,18 +140,26 @@ pz_wait_for_shiny_idle <- function(ctx, ..., timeout = NULL) {
 #' number counts). An `expr` that throws is a JavaScript error, not a
 #' failed poll.
 #'
+#' `expr` is an expression about the whole page, not a function of an
+#' element: it has no `el` and no `target`. A function such as
+#' `"el => el.disabled"` is itself truthy, so the wait passes at the
+#' first poll without calling it. To check a predicate on selected
+#' elements, use [pz_expect_js()], which takes a function.
+#'
 #' There is deliberately no element-state wait (`pz_wait_for(target,
 #' state =)`): [pz_expect_visible()], [pz_expect_hidden()], and
 #' [pz_expect_exists()] with `not = TRUE` already retry, so they wait.
 #'
 #' @inheritParams pz_act_click
-#' @param expr A string of JavaScript that evaluates truthy when the
-#'   condition holds. A returned promise is awaited first.
+#' @param expr A string of JavaScript, an expression and not a function
+#'   of an element, that evaluates truthy when the condition holds. A
+#'   returned promise is awaited first.
 #' @param timeout Seconds before giving up; `NULL` uses the session
 #'   default.
 #'
 #' @return `ctx`, invisibly.
-#' @seealso [pz_wait_for_stable()], [pz_wait_for_navigation()]
+#' @seealso [pz_expect_js()], [pz_wait_for_stable()],
+#'   [pz_wait_for_navigation()]
 #' @examplesIf paparazzi:::examples_run(site = TRUE)
 #' page <- pz_open(pz_example("tasks"))
 #' page |>

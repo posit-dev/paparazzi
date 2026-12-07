@@ -31,7 +31,9 @@ Uses the input's registered Shiny binding to update the visible control
 and notify the server. The \code{id} is the complete DOM ID, including any
 module prefix (for example, \code{"mod-text"}); it is searched only in the
 current scope, including the scope element itself. This does not set
-unbound inputs, action buttons, or file inputs.
+unbound inputs, action buttons, or file inputs. To send a value for an
+input with no control on the page, call \code{Shiny.setInputValue()} with
+\code{\link[=pz_evaluate]{pz_evaluate()}} and check it with \code{\link[=pz_expect_shiny_value]{pz_expect_shiny_value()}}.
 }
 \examples{
 \dontshow{if (paparazzi:::examples_run("shiny")) withAutoprint(\{ # examplesIf}

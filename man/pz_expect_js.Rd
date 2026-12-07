@@ -35,6 +35,13 @@ receiving the element, e.g. \code{"el => el.scrollTop > 0"}. It's the
 escape hatch for conditions the catalog doesn't cover. A predicate
 that throws is a JavaScript error, not a failed check.
 
+\code{expr} must be a synchronous function, and its result is coerced to
+a boolean. A bare expression such as \code{"document.title === 'Tasks'"}
+is a JavaScript error because there is nothing to call, and an
+\code{async} function returns a promise, which is always truthy. To wait
+on a JavaScript expression about the whole page, which is not a
+function of an element, use \code{\link[=pz_wait_for_js]{pz_wait_for_js()}}.
+
 Outside of testthat, a failure aborts with a classed error of class
 \code{"paparazzi_expectation_failure"}; inside testthat, the failure is
 reported as a test failure instead. See \code{\link[=pz_expect_exists]{pz_expect_exists()}} for the
@@ -49,4 +56,7 @@ page |> pz_expect_js("el => el.scrollHeight > el.clientHeight", target = ".task-
 page |> pz_expect_js("el => el.draggable", target = ".task")
 pz_close(page)
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=pz_wait_for_js]{pz_wait_for_js()}} for a page-level JavaScript expression.
 }
