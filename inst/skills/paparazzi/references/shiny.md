@@ -220,6 +220,9 @@ compare with testthat. `pz_wait_for_shiny_idle()` also works, but idle only
 means Shiny's busy signal has cleared. `timeout = 0` is the one-shot form of
 the expectation, and keeps paparazzi's failure message.
 
+Suppose each click on `#ask` makes two provider calls, one after the other.
+Wait for the second reply, then read the count once:
+
 ```r
 page |>
   pz_act_click("#ask") |>
