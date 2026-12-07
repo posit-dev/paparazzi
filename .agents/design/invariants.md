@@ -45,4 +45,4 @@ Use established Playwright, browser, and CDP vocabulary for public API names so 
 
 ## Bounded settle behavior
 
-Give settle and polling loops a bounded window and explicit fallback behavior. Do not let an incidental settle failure become an unbounded wait or an opaque page-timeout error. Actual API contract violations still fail clearly.
+Give settle and polling loops a bounded window and explicit fallback behavior. Do not let an incidental settle failure become an unbounded wait or an opaque page-timeout error. A probe that reads the page's rendering must also work, or fail clearly, when the page is a background tab or an occluded window. Actual API contract violations still fail clearly.
