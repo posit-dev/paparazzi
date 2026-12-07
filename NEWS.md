@@ -7,7 +7,7 @@
   app state without scraping the DOM. Names inside modules are the fully
   qualified ones, such as `"editor-priority"`.
 
-* Breaking: `pz_serve_shiny()`, `pz_open()`, and `pz_local_page()` now launch
+* `pz_serve_shiny()`, `pz_open()`, and `pz_local_page()` now launch
   every Shiny app with `test.mode = TRUE`, which the Shiny value functions
   need, unless `shiny_options` sets `test.mode` itself. To run an app
   without it, pass `shiny_options = list(test.mode = FALSE)`. Test mode
