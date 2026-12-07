@@ -35,8 +35,12 @@
 #' spinner elsewhere on the page or a color animation on the target never
 #' holds up the action. The wait gives up at the page's timeout with an
 #' error that says when the target was still moving or which element covered
-#' it. To wait for several elements or a whole container to settle, use
-#' [pz_wait_for_stable()] first.
+#' it. Chrome pauses animation frames in a background tab or an occluded
+#' window, so a frame that doesn't arrive within a short interval doesn't
+#' stall the check: paparazzi compares the box a timer tick apart instead,
+#' and a target that is still moving then times out with an error that says
+#' the page isn't producing animation frames. To wait for several elements or
+#' a whole container to settle, use [pz_wait_for_stable()] first.
 #'
 #' While the page is recording, actions are staged as [pz_stage()] sets them
 #' up: the cursor glides to pointer targets, typing is paced, scrolls normally
@@ -1046,9 +1050,7 @@ drag_destination_points <- function(ctx, source, dest, call = caller_env()) {
       dest$description,
       " to be stable after bringing the source into view"
     ),
-    detail = function() {
-      "Its bounding box was still moving between animation frames."
-    },
+    detail = function() unstable_detail(probe$frames),
     call = call
   )
   if (isTRUE(probe$visible) && probe$width > 0 && probe$height > 0) {
@@ -1141,17 +1143,44 @@ pointer_blocker_js <- "const pointerBlocker = (target, x, y) => {
 };"
 
 # Stable means the same bounding box in two consecutive animation frames,
-# Playwright's definition; the box includes ancestor transforms.
+# Playwright's definition; the box includes ancestor transforms. Chrome
+# pauses or throttles animation frames in a background tab or an occluded
+# window, so each frame wait races a short timer. When frames don't arrive,
+# the two boxes are taken a timer tick apart instead, and `frames: false`
+# tells the R side that the probe fell back. The timer only bounds the
+# wait; a rendering page settles on frames, never on elapsed time.
 stable_rect_js <- "const stableRect = async (el) => {
-  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  let frames = true;
+  const frame = () => new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      frames = false;
+      resolve();
+    }, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
   await frame();
   const a = el.getBoundingClientRect();
   await frame();
   const r = el.getBoundingClientRect();
   const stable = a.x === r.x && a.y === r.y &&
     a.width === r.width && a.height === r.height;
-  return { r, stable };
+  return { r, stable, frames };
 };"
+
+unstable_detail <- function(frames) {
+  if (isFALSE(frames)) {
+    paste(
+      "The page isn't producing animation frames (a background tab or",
+      "occluded window?), so paparazzi compared the box between timer",
+      "ticks, and it was still moving."
+    )
+  } else {
+    "Its bounding box was still moving between animation frames."
+  }
+}
 
 pointer_actionable_js <- paste0(
   "async function() {\n",
@@ -1160,8 +1189,8 @@ pointer_actionable_js <- paste0(
   "
   if (!this.length) return { status: 'unavailable' };
   const el = this[0];
-  const { r, stable } = await stableRect(el);
-  if (!stable) return { status: 'unstable' };
+  const { r, stable, frames } = await stableRect(el);
+  if (!stable) return { status: 'unstable', frames };
   if (!el.checkVisibility({ checkVisibilityCSS: true }) ||
       r.width <= 0 || r.height <= 0) return { status: 'unavailable' };
   const x = r.x + r.width / 2;
@@ -1297,11 +1326,13 @@ el_actionable_point <- function(ctx, els, stage = NULL, call = caller_env()) {
   point <- NULL
   blocker <- NULL
   unstable <- FALSE
+  frames <- TRUE
   timeout <- ctx$page$default_timeout
   probe_point <- function() {
     probe <- els_values(els, pointer_actionable_js, await = TRUE, call = call)
     blocker <<- if (identical(probe$status, "blocked")) probe$blocker
     unstable <<- identical(probe$status, "unstable")
+    frames <<- probe$frames
     if (!identical(probe$status, "ok")) {
       return(NULL)
     }
@@ -1333,7 +1364,7 @@ el_actionable_point <- function(ctx, els, stage = NULL, call = caller_env()) {
       ),
       detail = function() {
         if (unstable) {
-          "Its bounding box was still moving between animation frames."
+          unstable_detail(frames)
         }
       },
       call = call
@@ -1799,8 +1830,8 @@ dest_point_js <- paste0(
   stable_rect_js,
   "
   const el = this[0];
-  const { r, stable } = await stableRect(el);
-  if (!stable) return { stable };
+  const { r, stable, frames } = await stableRect(el);
+  if (!stable) return { stable, frames };
   const visible = el.checkVisibility({ checkVisibilityCSS: true });
   return {
     stable, visible, x: r.x, y: r.y, width: r.width, height: r.height,

@@ -1,5 +1,28 @@
 # paparazzi 0.0.0.9000
 
+* `pz_get_shiny_value()` reads one input, output, or app-defined test value
+  (registered with `session$exportTestValues()`) from the page's Shiny
+  session as an ordinary R value, and ends the chain. `pz_expect_shiny_value()`
+  waits for such a value to match what you expect, so a test can assert on
+  app state without scraping the DOM. Names inside modules are the fully
+  qualified ones, such as `"editor-priority"`.
+
+* `pz_serve_shiny()`, `pz_open()`, and `pz_local_page()` now launch
+  every Shiny app with `test.mode = TRUE`, which the Shiny value functions
+  need, unless `shiny_options` sets `test.mode` itself. To run an app
+  without it, pass `shiny_options = list(test.mode = FALSE)`. Test mode
+  exposes server state to anyone who can reach the app, so it suits test
+  apps rather than production ones.
+
+* Pointer actions now wait for the target's bounding box to be the same in
+  two consecutive animation frames before they dispatch input. A target that
+  never settles, such as one sliding forever, times out with an error that
+  says it was still moving, rather than receiving the click wherever it
+  happens to be. If the page isn't producing animation frames, as in a
+  background tab, paparazzi compares the box a timer tick apart instead of
+  waiting out the timeout. To wait for several elements or a whole
+  container to settle, use `pz_wait_for_stable()` first.
+
 * Caption text is now optically centered in its pill on Chromium 133 and
   newer via `text-box: trim-both cap alphabetic`; older browsers keep the
   previous em-box-centered rendering. Caption padding is now em-relative,

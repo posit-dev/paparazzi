@@ -66,8 +66,12 @@ target's own box, which includes any transforms on its ancestors, so a
 spinner elsewhere on the page or a color animation on the target never
 holds up the action. The wait gives up at the page's timeout with an
 error that says when the target was still moving or which element covered
-it. To wait for several elements or a whole container to settle, use
-\code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
+it. Chrome pauses animation frames in a background tab or an occluded
+window, so a frame that doesn't arrive within a short interval doesn't
+stall the check: paparazzi compares the box a timer tick apart instead,
+and a target that is still moving then times out with an error that says
+the page isn't producing animation frames. To wait for several elements or
+a whole container to settle, use \code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
 
 While the page is recording, actions are staged as \code{\link[=pz_stage]{pz_stage()}} sets them
 up: the cursor glides to pointer targets, typing is paced, scrolls normally
