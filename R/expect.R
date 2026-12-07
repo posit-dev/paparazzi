@@ -993,6 +993,7 @@ els_values <- function(
   js,
   args = NULL,
   doing = "reading",
+  await = FALSE,
   call = caller_env()
 ) {
   timeout <- els$page$default_timeout
@@ -1002,6 +1003,7 @@ els_values <- function(
       js,
       objectId = els$object_id,
       arguments = args,
+      awaitPromise = await,
       returnByValue = TRUE,
       timeout_ = timeout
     ),

@@ -25,6 +25,19 @@
 #' actions, like [pz_act_press()], take no target and act on the focused element
 #' instead.
 #'
+#' Before a pointer action such as [pz_act_click()] sends input, paparazzi
+#' waits for its target to be actionable. The target must be stable, with the
+#' same bounding box in two consecutive animation frames, so a button inside
+#' a sliding drawer is clicked where the drawer comes to rest. It must also be
+#' visible with a non-empty box and receive pointer events at its center,
+#' rather than being covered by another element. paparazzi checks only the
+#' target's own box, which includes any transforms on its ancestors, so a
+#' spinner elsewhere on the page or a color animation on the target never
+#' holds up the action. The wait gives up at the page's timeout with an
+#' error that says when the target was still moving or which element covered
+#' it. To wait for several elements or a whole container to settle, use
+#' [pz_wait_for_stable()] first.
+#'
 #' While the page is recording, actions are staged as [pz_stage()] sets them
 #' up: the cursor glides to pointer targets, typing is paced, scrolls normally
 #' use the mouse wheel, and the page holds for the staged `pause` afterward.
@@ -38,7 +51,8 @@ NULL
 
 #' Click an element
 #'
-#' Auto-waits for the element to be actionable -- visible with a
+#' Auto-waits for the element to be actionable -- stable (the same
+#' bounding box in two consecutive animation frames), visible with a
 #' non-empty box, the same "visible" [pz_expect_visible()] uses, and
 #' receiving pointer events at its center (not covered by another
 #' element) -- then scrolls it into view and clicks the center of it
@@ -115,8 +129,8 @@ pz_act_click <- function(
 
 #' Hover the pointer over an element
 #'
-#' Auto-waits for the element to be actionable -- visible with a
-#' non-empty box and receiving pointer events at its center (not covered
+#' Auto-waits for the element to be actionable -- stable, visible with a
+#' non-empty box, and receiving pointer events at its center (not covered
 #' by another element) -- then scrolls it into view and moves the
 #' pointer to the center of it with a real `mousemove` event, without
 #' pressing any button. This is what drives `:hover` styles and
@@ -165,7 +179,7 @@ pz_act_hover <- function(ctx, target = NULL, ...) {
 #'
 #' @description
 #' With a `target`, auto-waits for the element to be actionable --
-#' visible with a non-empty box and receiving pointer events at its center
+#' stable, visible with a non-empty box, and receiving pointer events at its center
 #' (not covered by another element) -- then scrolls it into view, clicks
 #' the center of it (real mouse events, so the element genuinely gains
 #' focus), and inserts `text` at the caret -- the caret lands where the
@@ -859,10 +873,12 @@ pz_act_scroll <- function(
 #' Drag an element to another element or by an offset
 #'
 #' @description
-#' Auto-waits for the source to be actionable: visible, non-empty, and
-#' receiving pointer events at its center (not covered by another element).
-#' With `to`, the destination is checked for visibility and that it receives
-#' the drop at its center after the source is brought into view.
+#' Auto-waits for the source to be actionable: stable, visible, non-empty,
+#' and receiving pointer events at its center (not covered by another
+#' element). With `to`, paparazzi also waits for the destination to be
+#' actionable, then checks again after bringing the source into view: the
+#' destination must still be stable, visible, and able to receive the drop at
+#' its center.
 #' It then drags with real mouse input: press at the source's center,
 #' move to the destination, release. When the source is a
 #' real HTML5 drag source (`draggable`, including inherited
@@ -1017,7 +1033,24 @@ pz_act_drag <- function(
 drag_destination_points <- function(ctx, source, dest, call = caller_env()) {
   el_actionable_point(ctx, dest, call = call)
   from <- el_pointer_point(ctx, source, call = call)
-  probe <- els_values(dest, dest_point_js, call = call)
+  probe <- NULL
+  pz_poll(
+    fn = function() {
+      probe <<- els_values(dest, dest_point_js, await = TRUE, call = call)
+      isTRUE(probe$stable)
+    },
+    timeout = ctx$page$default_timeout,
+    loop = ctx$page$child_loop,
+    what = paste0(
+      "the drag destination ",
+      dest$description,
+      " to be stable after bringing the source into view"
+    ),
+    detail = function() {
+      "Its bounding box was still moving between animation frames."
+    },
+    call = call
+  )
   if (isTRUE(probe$visible) && probe$width > 0 && probe$height > 0) {
     drop <- c(
       x = probe$x + probe$width / 2,
@@ -1107,13 +1140,28 @@ pointer_blocker_js <- "const pointerBlocker = (target, x, y) => {
   } : { tag: '', id: '', classes: [] };
 };"
 
+# Stable means the same bounding box in two consecutive animation frames,
+# Playwright's definition; the box includes ancestor transforms.
+stable_rect_js <- "const stableRect = async (el) => {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  await frame();
+  const a = el.getBoundingClientRect();
+  await frame();
+  const r = el.getBoundingClientRect();
+  const stable = a.x === r.x && a.y === r.y &&
+    a.width === r.width && a.height === r.height;
+  return { r, stable };
+};"
+
 pointer_actionable_js <- paste0(
-  "function() {\n",
+  "async function() {\n",
   pointer_blocker_js,
+  stable_rect_js,
   "
   if (!this.length) return { status: 'unavailable' };
   const el = this[0];
-  const r = el.getBoundingClientRect();
+  const { r, stable } = await stableRect(el);
+  if (!stable) return { status: 'unstable' };
   if (!el.checkVisibility({ checkVisibilityCSS: true }) ||
       r.width <= 0 || r.height <= 0) return { status: 'unavailable' };
   const x = r.x + r.width / 2;
@@ -1136,11 +1184,17 @@ format_pointer_blocker <- function(blocker) {
 }
 
 el_pointer_point <- function(ctx, els, call = caller_env()) {
-  point <- el_actionable_point(ctx, els, call = call)
-  attr(point, "rect") <- action_target_rect(els, call = call)
-  attr(point, "camera_follow") <- TRUE
-  stage_move_cursor(ctx, point)
-  point
+  el_actionable_point(
+    ctx,
+    els,
+    stage = function(point) {
+      attr(point, "rect") <- action_target_rect(els, call = call)
+      attr(point, "camera_follow") <- TRUE
+      stage_move_cursor(ctx, point)
+      point
+    },
+    call = call
+  )
 }
 
 action_target_rect <- function(els, call = caller_env()) {
@@ -1235,32 +1289,53 @@ select_text_drag <- function(ctx, els, text, range) {
   ctx_return(ctx)
 }
 
-el_actionable_point <- function(ctx, els, call = caller_env()) {
+# `stage` moves the cursor (and camera) to the actionable point and returns
+# the point it staged. Staging can glide for a while when recording, so the
+# target is probed again after it; a point that moved in the meantime
+# retries within the same timeout.
+el_actionable_point <- function(ctx, els, stage = NULL, call = caller_env()) {
   point <- NULL
   blocker <- NULL
+  unstable <- FALSE
   timeout <- ctx$page$default_timeout
+  probe_point <- function() {
+    probe <- els_values(els, pointer_actionable_js, await = TRUE, call = call)
+    blocker <<- if (identical(probe$status, "blocked")) probe$blocker
+    unstable <<- identical(probe$status, "unstable")
+    if (!identical(probe$status, "ok")) {
+      return(NULL)
+    }
+    c(x = probe$x, y = probe$y)
+  }
   tryCatch(
     pz_poll(
       fn = function() {
-        blocker <<- NULL
         stage_scroll_into_view(ctx, els, call = call)
-        probe <- els_values(els, pointer_actionable_js, call = call)
-        if (identical(probe$status, "blocked")) {
-          blocker <<- probe$blocker
+        found <- probe_point()
+        if (is.null(found)) {
           return(FALSE)
         }
-        if (!identical(probe$status, "ok")) {
-          return(FALSE)
+        if (!is.null(stage)) {
+          staged <- stage(found)
+          if (recorder_active(ctx$page) && !identical(probe_point(), found)) {
+            return(FALSE)
+          }
+          found <- staged
         }
-        point <<- c(x = probe$x, y = probe$y)
+        point <<- found
         TRUE
       },
       timeout = timeout,
       loop = ctx$page$child_loop,
       what = paste0(
         els$description,
-        " to become visible with a non-empty box and receive pointer events"
+        " to be stable, visible with a non-empty box, and receive pointer events"
       ),
+      detail = function() {
+        if (unstable) {
+          "Its bounding box was still moving between animation frames."
+        }
+      },
       call = call
     ),
     paparazzi_error_timeout = function(e) {
@@ -1719,14 +1794,16 @@ scroll_arg_json <- function(by = NULL, to = NULL) {
 }
 
 dest_point_js <- paste0(
-  "function() {\n",
+  "async function() {\n",
   pointer_blocker_js,
+  stable_rect_js,
   "
   const el = this[0];
-  const r = el.getBoundingClientRect();
+  const { r, stable } = await stableRect(el);
+  if (!stable) return { stable };
   const visible = el.checkVisibility({ checkVisibilityCSS: true });
   return {
-    visible, x: r.x, y: r.y, width: r.width, height: r.height,
+    stable, visible, x: r.x, y: r.y, width: r.width, height: r.height,
     viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
     blocker: visible && r.width > 0 && r.height > 0
       ? pointerBlocker(el, r.x + r.width / 2, r.y + r.height / 2)

@@ -49,6 +49,11 @@ samples within a second, separate \code{timeout} budget of its own: a
 target that appears near the locator deadline still gets its full
 \code{for_ms} window.
 
+Pointer actions such as \code{\link[=pz_act_click]{pz_act_click()}} already wait for their own
+target's bounding box to hold still between two animation frames. Use
+\code{pz_wait_for_stable()} when a step depends on more than that: several
+elements, a whole container, or text that is still arriving.
+
 There is deliberately no element-state wait: \code{\link[=pz_expect_visible]{pz_expect_visible()}},
 \code{\link[=pz_expect_hidden]{pz_expect_hidden()}}, and \code{\link[=pz_expect_exists]{pz_expect_exists()}} with \code{not = TRUE} already
 retry, so they wait.

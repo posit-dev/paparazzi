@@ -198,6 +198,11 @@ pz_wait_for_js <- function(ctx, expr, ..., timeout = NULL) {
 #' target that appears near the locator deadline still gets its full
 #' `for_ms` window.
 #'
+#' Pointer actions such as [pz_act_click()] already wait for their own
+#' target's bounding box to hold still between two animation frames. Use
+#' `pz_wait_for_stable()` when a step depends on more than that: several
+#' elements, a whole container, or text that is still arriving.
+#'
 #' There is deliberately no element-state wait: [pz_expect_visible()],
 #' [pz_expect_hidden()], and [pz_expect_exists()] with `not = TRUE` already
 #' retry, so they wait.
