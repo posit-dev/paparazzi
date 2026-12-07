@@ -26,21 +26,23 @@
 #' instead.
 #'
 #' Before a pointer action such as [pz_act_click()] sends input, paparazzi
-#' waits for its target to be actionable. The target must be stable, with the
-#' same bounding box in two consecutive animation frames, so a button inside
-#' a sliding drawer is clicked where the drawer comes to rest. It must also be
-#' visible with a non-empty box and receive pointer events at its center,
-#' rather than being covered by another element. paparazzi checks only the
-#' target's own box, which includes any transforms on its ancestors, so a
-#' spinner elsewhere on the page or a color animation on the target never
-#' holds up the action. The wait gives up at the page's timeout with an
-#' error that says when the target was still moving or which element covered
-#' it. Chrome pauses animation frames in a background tab or an occluded
-#' window, so a frame that doesn't arrive within a short interval doesn't
-#' stall the check: paparazzi compares the box a timer tick apart instead,
-#' and a target that is still moving then times out with an error that says
-#' the page isn't producing animation frames. To wait for several elements or
-#' a whole container to settle, use [pz_wait_for_stable()] first.
+#' waits for its target to be actionable: not moving, visible with a non-empty
+#' box, and receiving pointer events at its center instead of being covered by
+#' another element. A target that isn't moving has the same bounding box in
+#' two consecutive animation frames, so a button inside a sliding drawer is
+#' clicked where the drawer comes to rest. paparazzi watches only the target's
+#' own box, so animations elsewhere on the page, or a color fade on the
+#' target, don't delay the action.
+#'
+#' If the target isn't actionable by the page's timeout, the error names what
+#' paparazzi was waiting for and says whether the target was still moving or
+#' which element covered it. To wait for several elements or a whole container
+#' to settle, use [pz_wait_for_stable()] first.
+#'
+#' In a background tab or an occluded window, Chrome pauses animation frames.
+#' paparazzi then compares the box between timer ticks instead, and the error
+#' for a target that is still moving says the page isn't producing animation
+#' frames.
 #'
 #' While the page is recording, actions are staged as [pz_stage()] sets them
 #' up: the cursor glides to pointer targets, typing is paced, scrolls normally
@@ -55,17 +57,16 @@ NULL
 
 #' Click an element
 #'
-#' Auto-waits for the element to be actionable -- stable (the same
-#' bounding box in two consecutive animation frames), visible with a
-#' non-empty box, the same "visible" [pz_expect_visible()] uses, and
-#' receiving pointer events at its center (not covered by another
+#' Auto-waits for the element to be actionable -- stable (not moving),
+#' visible with a non-empty box, the same "visible" [pz_expect_visible()]
+#' uses, and receiving pointer events at its center (not covered by another
 #' element) -- then scrolls it into view and clicks the center of it
 #' with real browser input events: a mouse move to the point, then a
 #' left-button press and release. The page sees a trusted pointer
-#' sequence -- exactly what a user's click produces -- so `:hover` state, focus, and click
-#' handlers all behave as they would live. While recording, the staging
-#' settings ([pz_stage()]) animate the scroll, the cursor glide, and
-#' the press; otherwise everything runs straight to the final state.
+#' sequence -- exactly what a user's click produces -- so `:hover` state,
+#' focus, and click handlers all behave as they would live. While recording,
+#' the staging settings ([pz_stage()]) animate the scroll, the cursor glide,
+#' and the press; otherwise everything runs straight to the final state.
 #'
 #' @param ctx A paparazzi context.
 #' @param target A CSS selector string, a [pz_loc()] spec, or a list of
@@ -183,8 +184,8 @@ pz_act_hover <- function(ctx, target = NULL, ...) {
 #'
 #' @description
 #' With a `target`, auto-waits for the element to be actionable --
-#' stable, visible with a non-empty box, and receiving pointer events at its center
-#' (not covered by another element) -- then scrolls it into view, clicks
+#' stable, visible with a non-empty box, and receiving pointer events at its
+#' center (not covered by another element) -- then scrolls it into view, clicks
 #' the center of it (real mouse events, so the element genuinely gains
 #' focus), and inserts `text` at the caret -- the caret lands where the
 #' click lands, just like a real user. With `target = NULL` at the
@@ -882,8 +883,7 @@ pz_act_scroll <- function(
 #' element). With `to`, paparazzi also waits for the destination to be
 #' actionable, then checks again after bringing the source into view: the
 #' destination must still be stable, visible, and able to receive the drop at
-#' its center.
-#' It then drags with real mouse input: press at the source's center,
+#' its center. It then drags with real mouse input: press at the source's center,
 #' move to the destination, release. When the source is a
 #' real HTML5 drag source (`draggable`, including inherited
 #' `draggable` or the image/`<a href>` defaults), the drag runs through
