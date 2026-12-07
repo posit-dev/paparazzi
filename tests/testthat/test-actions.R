@@ -501,10 +501,48 @@ test_that("pz_act_press Control chords move the caret like a Mac text field", {
   # Control+P and Control+N keep the column while changing line.
   expect_equal(caret("notes", "Control+p", 15), 4)
   expect_equal(caret("notes", "Control+n", 15), 27)
+})
 
-  # A capital means Control+Shift, a chord paparazzi sends as a plain key
-  # event for now, so the caret stays put.
-  expect_equal(caret("field", "Control+A", 6), 6)
+test_that("pz_act_press Control+Shift chords extend the selection on Mac", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  # "hello brave new world" is 21 characters; the textarea holds
+  # "first line\nsecond line\nthird line" (33 characters, lines at 0, 11, 23).
+  range <- function(id, press, start, end = start) {
+    place_caret(page, id, start, end)
+    pz_act_press(page, press)
+    state <- selection_state(page, id)
+    c(start = state$start, end = state$end)
+  }
+
+  # The capital and the explicit Shift spell the same chord.
+  expect_equal(range("notes", "Control+A", 15), c(start = 11, end = 15))
+  expect_equal(range("notes", "Control+Shift+a", 15), c(start = 11, end = 15))
+  expect_equal(range("notes", "Control+E", 15), c(start = 15, end = 22))
+  expect_equal(range("field", "Control+B", 6), c(start = 5, end = 6))
+  expect_equal(range("field", "Control+F", 6), c(start = 6, end = 7))
+  # Shift+P and Shift+N keep the column while changing line.
+  expect_equal(range("notes", "Control+P", 15), c(start = 4, end = 15))
+  expect_equal(range("notes", "Control+N", 15), c(start = 15, end = 27))
+})
+
+test_that("pz_act_press Control+Alt chords move by word on Mac", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  caret <- function(press, start) {
+    place_caret(page, "field", start)
+    pz_act_press(page, press)
+    selection_state(page, "field")$start
+  }
+
+  # "hello brave new world": words start at 0, 6, and 12, and end at 5, 11,
+  # and 15. The caret lands at the current word's edge, then walks word by word.
+  expect_equal(caret("Control+Alt+b", 16), 12)
+  expect_equal(caret("Control+Alt+b", 6), 0)
+  expect_equal(caret("Control+Alt+f", 0), 5)
+  expect_equal(caret("Control+Alt+f", 6), 11)
 })
 
 test_that("pz_act_press Control chords delete and transpose like a Mac text field", {

@@ -362,12 +362,39 @@ test_that("Control chords carry the emacs-style editing commands on Mac only", {
     expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
   }
 
-  # Control+A means Control+Shift+A, whose selection-extending command isn't
-  # mapped yet.
-  expect_identical(commands_of("Control+A"), list())
-  expect_identical(commands_of("Control+Shift+a"), list())
+  # Control+A means Control+Shift+A, the selection-extending variant.
+  expected_shift <- c(
+    a = "moveToBeginningOfParagraphAndModifySelection",
+    b = "moveBackwardAndModifySelection",
+    e = "moveToEndOfParagraphAndModifySelection",
+    f = "moveForwardAndModifySelection",
+    n = "moveDownAndModifySelection",
+    p = "moveUpAndModifySelection"
+  )
+  for (letter in names(expected_shift)) {
+    for (spec in c(
+      paste0("Control+", toupper(letter)),
+      paste0("Control+Shift+", letter)
+    )) {
+      expect_identical(
+        commands_of(spec),
+        list(list(expected_shift[[letter]])),
+        label = spec
+      )
+      expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
+    }
+  }
+  # Control plays Meta for word movement with Alt.
+  expect_identical(
+    commands_of("Control+Alt+b"),
+    list(list("moveWordBackward"))
+  )
+  expect_identical(
+    commands_of("Control+Alt+f"),
+    list(list("moveWordForward"))
+  )
   # Chords outside the table stay plain key events.
-  for (spec in c("Control+c", "Control+z", "Control+Alt+b", "Control+Enter")) {
+  for (spec in c("Control+c", "Control+z", "Control+Enter")) {
     expect_identical(commands_of(spec), list(), label = spec)
   }
 

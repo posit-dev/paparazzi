@@ -276,8 +276,7 @@ key_cdp_event <- function(
 # arrows, already work. Keys are modifiers in canonical order plus the key
 # code, and the commands follow Playwright's table for Chromium on macOS,
 # except Meta+Delete, which Playwright omits and Chrome runs as
-# deleteToEndOfLine (observed in headless Chrome on macOS). The Control+Shift
-# selection variants are left out for now.
+# deleteToEndOfLine (observed in headless Chrome on macOS).
 mac_editing_commands <- list(
   "Meta+KeyA" = "selectAll",
   "Meta+KeyC" = "copy",
@@ -310,7 +309,17 @@ mac_editing_commands <- list(
   "Control+KeyF" = "moveForward",
   "Control+KeyT" = "transpose",
   "Control+KeyP" = "moveUp",
-  "Control+KeyN" = "moveDown"
+  "Control+KeyN" = "moveDown",
+  # The same emacs bindings extended by Shift, the selection variants.
+  "Control+Shift+KeyA" = "moveToBeginningOfParagraphAndModifySelection",
+  "Control+Shift+KeyB" = "moveBackwardAndModifySelection",
+  "Control+Shift+KeyE" = "moveToEndOfParagraphAndModifySelection",
+  "Control+Shift+KeyF" = "moveForwardAndModifySelection",
+  "Control+Shift+KeyN" = "moveDownAndModifySelection",
+  "Control+Shift+KeyP" = "moveUpAndModifySelection",
+  # The emacs meta bindings: Control plays Meta for word movement.
+  "Alt+Control+KeyB" = "moveWordBackward",
+  "Alt+Control+KeyF" = "moveWordForward"
 )
 
 key_editing_commands <- function(parsed, mac) {

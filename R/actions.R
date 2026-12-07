@@ -309,9 +309,13 @@ pz_act_type <- function(ctx, text, ..., target = NULL) {
 #' deletes to the paragraph's end, `Control+d` and `Control+h` delete
 #' forward and backward, `Control+b` and `Control+f` move by a character,
 #' `Control+p` and `Control+n` move up and down a line, and `Control+t`
-#' transposes the characters around the caret. So `Control+a` doesn't
-#' select all on Mac; use `Mod+a`. Other chords go through as plain key
-#' events.
+#' transposes the characters around the caret. With Shift added, the same
+#' Control chords extend the selection instead of moving the caret:
+#' `Control+A`/`E` reach the paragraph's start and end, `Control+B`/`F` move
+#' a character, and `Control+P`/`N` a line, whether the key is written
+#' capitalized or as `Control+Shift+a`. `Control+Alt+b` and `Control+Alt+f`
+#' move by a word. So `Control+a` doesn't select all on Mac; use `Mod+a`.
+#' Other chords go through as plain key events.
 #'
 #' Keys only reach focused elements; call [pz_act_click()] or [pz_act_focus()]
 #' first to focus the element you're typing into.
