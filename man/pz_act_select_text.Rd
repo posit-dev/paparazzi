@@ -27,21 +27,20 @@ Typing afterwards replaces the selection -- call \code{\link[=pz_act_type]{pz_ac
 \code{target = NULL}, which inserts into whatever has focus.
 }
 \details{
-paparazzi selects text in three ways, depending on the target:
+paparazzi selects text differently depending on the target:
 \itemize{
-\item \strong{Form values.} For an \verb{<input>} or \verb{<textarea>}, paparazzi finds the
-first occurrence of \code{text} in the control's value, focuses the control,
-and selects that range of the value. The value isn't part of the page's
-DOM text, so this selection is separate from the window selection, and
-a masked password value matches on the real value. A textarea value can
-span lines. Input types that can't hold a selection, such as \code{email} and
-\code{number}, raise an error.
-\item \strong{DOM text.} For other elements, paparazzi finds the substring among
-the element's text nodes and sets the page's real window selection, even
+\item \strong{Form values.} In an \verb{<input>} or \verb{<textarea>}, paparazzi focuses the
+control and selects the first occurrence of \code{text} in its value. The
+value isn't part of the page's DOM text, so this selection is separate
+from the window selection. A masked password value matches on the real
+value, and a textarea value can span lines. Input types that can't hold
+a selection, such as \code{email} and \code{number}, raise an error.
+\item \strong{DOM text.} In other elements, paparazzi finds the substring among the
+element's text nodes and sets the page's real window selection, even
 when the match spans inline tags such as \verb{<em>} and \verb{<strong>}. A static
 target isn't focused.
-\item \strong{Contenteditable text.} This is DOM text in a target that is also
-focused, because that focus is where typing lands.
+\item \strong{Contenteditable text.} This is selected like DOM text, but the target
+is also focused, because that focus is where typing lands.
 }
 
 While recording with a visible cursor, paparazzi animates a drag
