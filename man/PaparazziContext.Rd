@@ -52,6 +52,9 @@ overlay, captions) -- lives on the page.
     \item{\code{child_loop}}{The root page's chromote child loop (read-only).}
 
     \item{\code{default_timeout}}{The root page's default timeout in seconds.}
+
+    \item{\code{app}}{The root page's serving handle (read-only); see
+\code{\link[=pz_serve_shiny]{pz_serve_shiny()}}.}
   }
   \if{html}{\out{</div>}}
 }
@@ -202,9 +205,8 @@ shared handle keeps running. The handle is a \code{PaparazziServe}
 object with \verb{$stop()}, \verb{$logs()}, \verb{$is_running()}, \verb{$url}, and
 \verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}. \verb{$logs()} returns the process's
 stdout and stderr for app and Quarto handles, and \code{character()} for
-a static handle, which captures no logs. The binding lives on the
-root page, so a staged or derived context reaches it as
-\code{ctx$page$app}.}
+a static handle, which captures no logs. Staged or derived
+contexts reach the same handle as \code{ctx$app}.}
   }
   \if{html}{\out{</div>}}
 }

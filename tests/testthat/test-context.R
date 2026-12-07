@@ -131,6 +131,22 @@ test_that("app cannot be replaced through its binding", {
   expect_identical(page$app, app)
 })
 
+test_that("staged contexts delegate app to the root page", {
+  session <- structure(list(), class = "ChromoteSession")
+  # A static handle captures no logs; see pz_serve_static().
+  app <- structure(
+    list(logs = function() character()),
+    class = "PaparazziServe"
+  )
+  page <- PaparazziPage$new(session, shared_app = app)
+  staged <- pz_stage(page, pause = 1)
+
+  expect_identical(staged$app, app)
+  expect_identical(staged$page$app, app)
+  expect_identical(staged$app$logs(), character())
+  expect_error(staged$app <- NULL)
+})
+
 test_that("contexts delegate close(), view(), and is_closed() to the root page", {
   mock <- R6::R6Class(
     "MockRoot",
