@@ -86,6 +86,18 @@ test_that("Mac editing chords act on the focused field", {
   expect_equal(selection_state(page, "field")$start, 21)
   pz_act_press(page, "Control+h")
   expect_equal(pz_get_value(page, target = "#field"), "hello brave new worl")
+
+  # The Shift variants extend the selection instead of moving the caret.
+  place_caret(page, "field", 6)
+  pz_act_press(page, "Control+F")
+  state <- selection_state(page, "field")
+  expect_equal(state$start, 6)
+  expect_equal(state$end, 7)
+
+  # Control plays Meta for word movement with Alt.
+  place_caret(page, "field", 16)
+  pz_act_press(page, "Control+Alt+b")
+  expect_equal(selection_state(page, "field")$start, 12)
 })
 
 test_that("a served Shiny app boots and responds", {
