@@ -27,21 +27,20 @@ Typing afterwards replaces the selection -- call \code{\link[=pz_act_type]{pz_ac
 \code{target = NULL}, which inserts into whatever has focus.
 }
 \details{
-paparazzi selects text in three ways, depending on the target:
+paparazzi selects text differently depending on the target:
 \itemize{
-\item \strong{Form values.} For an \verb{<input>} or \verb{<textarea>}, paparazzi finds the
-first occurrence of \code{text} in the control's value, focuses the control,
-and selects that range of the value. The value isn't part of the page's
-DOM text, so this selection is separate from the window selection, and
-a masked password value matches on the real value. A textarea value can
-span lines. Input types that can't hold a selection, such as \code{email} and
-\code{number}, raise an error.
-\item \strong{DOM text.} For other elements, paparazzi finds the substring among
-the element's text nodes and sets the page's real window selection, even
+\item \strong{Form values.} In an \verb{<input>} or \verb{<textarea>}, paparazzi focuses the
+control and selects the first occurrence of \code{text} in its value. The
+value isn't part of the page's DOM text, so this selection is separate
+from the window selection. A masked password value matches on the real
+value, and a textarea value can span lines. Input types that can't hold
+a selection, such as \code{email} and \code{number}, raise an error.
+\item \strong{DOM text.} In other elements, paparazzi finds the substring among the
+element's text nodes and sets the page's real window selection, even
 when the match spans inline tags such as \verb{<em>} and \verb{<strong>}. A static
 target isn't focused.
-\item \strong{Contenteditable text.} This is DOM text in a target that is also
-focused, because that focus is where typing lands.
+\item \strong{Contenteditable text.} This is selected like DOM text, but the target
+is also focused, because that focus is where typing lands.
 }
 
 While recording with a visible cursor, paparazzi animates a drag
@@ -72,21 +71,21 @@ actions, like \code{\link[=pz_act_press]{pz_act_press()}}, take no target and ac
 instead.
 
 Before a pointer action such as \code{\link[=pz_act_click]{pz_act_click()}} sends input, paparazzi
-waits for its target to be actionable. The target must be stable, with the
-same bounding box in two consecutive animation frames, so a button inside
-a sliding drawer is clicked where the drawer comes to rest. It must also be
-visible with a non-empty box and receive pointer events at its center,
-rather than being covered by another element. paparazzi checks only the
-target's own box, which includes any transforms on its ancestors, so a
-spinner elsewhere on the page or a color animation on the target never
-holds up the action. The wait gives up at the page's timeout with an
-error that says when the target was still moving or which element covered
-it. Chrome pauses animation frames in a background tab or an occluded
-window, so a frame that doesn't arrive within a short interval doesn't
-stall the check: paparazzi compares the box a timer tick apart instead,
-and a target that is still moving then times out with an error that says
-the page isn't producing animation frames. To wait for several elements or
-a whole container to settle, use \code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
+waits for its target to be actionable: holding still, visible with a
+non-empty box, and receiving pointer events at its center instead of being
+covered. Holding still means the same bounding box in two consecutive
+animation frames, so a button inside a sliding drawer is clicked where the
+drawer comes to rest. Animations elsewhere on the page, or a color fade on
+the target, don't delay the action.
+
+If the target isn't actionable by the page's timeout, the error names the
+condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole container
+to settle, use \code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
+
+In a background tab or an occluded window, Chrome pauses animation frames.
+paparazzi compares the box between timer ticks instead, and a timeout for a
+target that is still moving says the page isn't producing animation frames.
 
 While the page is recording, actions are staged as \code{\link[=pz_stage]{pz_stage()}} sets them
 up: the cursor glides to pointer targets, typing is paced, scrolls normally

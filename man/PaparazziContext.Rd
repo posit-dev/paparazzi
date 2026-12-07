@@ -193,18 +193,18 @@ object a scope pinned (read-only; internal).}
     \item{\code{pre_action_loader}}{Main-frame loader ID before the last user
 action, or \code{NULL} (internal).}
 
-    \item{\code{app}}{The serving handle backing this page (read-only): the
-server paparazzi started for this page (an app path, a Quarto
-document, a static page), the shared handle the page was opened
-from, or \code{NULL} when the page opened a URL or a file that needs
-no server. Closing the page stops a server the page owns, while
-a shared handle keeps running after the page closes. The handle
-is a \code{PaparazziServe} object with \verb{$stop()}, \verb{$logs()},
-\verb{$is_running()}, \verb{$url}, and \verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}.
-\verb{$logs()} returns the process's stdout and stderr for app and
-Quarto handles; a static handle captures no logs and returns
-\code{character()}. The binding lives on the root page: a staged or
-derived context reaches it as \code{ctx$page$app}.}
+    \item{\code{app}}{The serving handle behind this page (read-only). It is
+the server paparazzi started for the page (for an app path, a
+Quarto document, or a static page), the shared handle the page was
+opened from, or \code{NULL} when the page opened a URL or a file that
+needs no server. Closing the page stops a server it owns, but a
+shared handle keeps running. The handle is a \code{PaparazziServe}
+object with \verb{$stop()}, \verb{$logs()}, \verb{$is_running()}, \verb{$url}, and
+\verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}. \verb{$logs()} returns the process's
+stdout and stderr for app and Quarto handles, and \code{character()} for
+a static handle, which captures no logs. The binding lives on the
+root page, so a staged or derived context reaches it as
+\code{ctx$page$app}.}
   }
   \if{html}{\out{</div>}}
 }

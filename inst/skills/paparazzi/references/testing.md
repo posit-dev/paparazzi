@@ -160,9 +160,9 @@ recordings included.
 Pointer actions already wait for their own target to stop moving: a click
 waits until the target's bounding box is the same in two consecutive
 animation frames. If the page isn't producing frames, as in a background
-tab, the click compares the box a timer tick apart instead of hanging. When
-the next step depends on several elements or a whole container settling,
-such as a list that reflows after an insert, wait for it with
+tab, the click compares the box between timer ticks instead of hanging.
+When the next step depends on several elements or a whole container
+settling, such as a list that reflows after an insert, wait for it with
 `pz_wait_for_stable(prop = "rect")` first.
 
 ```r

@@ -9,9 +9,9 @@ pz_wait_for_js(ctx, expr, ..., timeout = NULL)
 \arguments{
 \item{ctx}{A paparazzi context.}
 
-\item{expr}{A string of JavaScript, an expression and not a function
-of an element, that evaluates truthy when the condition holds. A
-returned promise is awaited first.}
+\item{expr}{A string of JavaScript that evaluates truthy when the
+condition holds. It is an expression about the page, not a function of
+an element. A returned promise is awaited first.}
 
 \item{...}{Checked empty; reserved for future use.}
 
