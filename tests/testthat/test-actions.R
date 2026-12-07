@@ -834,6 +834,65 @@ test_that("pointer actions on a target that never stops moving time out", {
   )
 })
 
+# Chrome pauses animation frames in a background tab or occluded window.
+# A stub that never calls its callbacks reproduces that stall in headless
+# Chrome; `__pzFrameRequests` proves the probe asked for frames anyway.
+stall_animation_frames <- function(page) {
+  pz_evaluate(
+    page,
+    "window.__pzFrameRequests = 0;
+     window.requestAnimationFrame = () => {
+       window.__pzFrameRequests++;
+       return 0;
+     }"
+  )
+}
+
+test_that("pointer actions on a static target proceed when animation frames stall", {
+  page <- local_actionability_page()
+  stall_animation_frames(page)
+  pz_evaluate(
+    page,
+    "document.getElementById('input-cover').style.pointerEvents = 'none'"
+  )
+  page$default_timeout <- 3
+
+  expect_invisible(pz_act_click(page, "#drawer-btn"))
+  expect_invisible(pz_act_hover(page, "#hit-label"))
+  expect_invisible(pz_act_type(page, "Ada", target = "#hit-input"))
+  expect_invisible(pz_act_drag(page, "#drawer-btn", "#pulsing"))
+
+  expect_length(log_ids(log_entries(page), "drawer-btn", "click"), 1)
+  expect_gt(pz_evaluate(page, "window.__pzFrameRequests"), 0)
+  expect_equal(
+    pz_evaluate(page, "document.getElementById('hit-input').value"),
+    "Ada"
+  )
+})
+
+test_that("a moving target still times out clearly when animation frames stall", {
+  page <- local_actionability_page()
+  stall_animation_frames(page)
+  page$default_timeout <- 1
+
+  actions <- list(
+    click = function() pz_act_click(page, "#run-btn"),
+    drag_destination = function() pz_act_drag(page, "#pulsing", "#run-btn")
+  )
+  for (action in names(actions)) {
+    err <- expect_error(actions[[action]](), class = "paparazzi_error_timeout")
+    msg <- paste(conditionMessage(err), collapse = " ")
+    expect_match(msg, "to be stable", fixed = TRUE, info = action)
+    expect_match(
+      msg,
+      "isn't producing animation frames",
+      fixed = TRUE,
+      info = action
+    )
+  }
+  expect_length(log_entries(page), 0)
+})
+
 test_that("a recorded click re-aims when its target moves during the glide", {
   skip_if_no_av()
   page <- local_actionability_page()
