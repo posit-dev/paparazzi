@@ -66,6 +66,21 @@ test_that("a staged file font loads into document.fonts", {
   ))
 })
 
+test_that("Mac editing chords act on the focused field", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  place_caret(page, "field", 6)
+  pz_act_press(page, "Meta+ArrowLeft")
+  expect_equal(selection_state(page, "field")$start, 0)
+
+  pz_act_press(page, "Meta+a")
+  pz_act_press(page, "Meta+x")
+  expect_equal(pz_get_value(page, target = "#field"), "")
+  pz_act_press(page, "Meta+v")
+  expect_equal(pz_get_value(page, target = "#field"), "hello brave new world")
+})
+
 test_that("a served Shiny app boots and responds", {
   app <- local_shiny_app(shiny_app_fixture_dir())
   page <- local_page(app)
