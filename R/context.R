@@ -129,6 +129,12 @@ PaparazziContext <- R6::R6Class(
       } else {
         self$page$default_timeout <- value
       }
+    },
+
+    #' @field app The root page's serving handle (read-only); see
+    #'   [pz_serve_shiny()].
+    app = function() {
+      self$page$app
     }
   )
 )
@@ -272,9 +278,8 @@ PaparazziPage <- R6::R6Class(
     #'   object with `$stop()`, `$logs()`, `$is_running()`, `$url`, and
     #'   `$port`; see [pz_serve_shiny()]. `$logs()` returns the process's
     #'   stdout and stderr for app and Quarto handles, and `character()` for
-    #'   a static handle, which captures no logs. The binding lives on the
-    #'   root page, so a staged or derived context reaches it as
-    #'   `ctx$page$app`.
+    #'   a static handle, which captures no logs. Staged or derived
+    #'   contexts reach the same handle as `ctx$app`.
     app = function() {
       private$owned_app_ %||% private$shared_app_
     }

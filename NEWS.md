@@ -1,5 +1,10 @@
 # paparazzi 0.0.0.9000
 
+* Every context reaches the serving handle as `ctx$app`, not just the root
+  page (`page$app`). Staging a page with `pz_stage()` used to hide the
+  handle behind `ctx$page$app`; now `ctx$app$logs()` returns the app's
+  stdout and stderr the same way from any context in a chain.
+
 * `pz_get_shiny_value()` reads one input, output, or app-defined test value
   (registered with `session$exportTestValues()`) from the page's Shiny
   session as an ordinary R value, and ends the chain. `pz_expect_shiny_value()`
