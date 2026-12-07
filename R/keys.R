@@ -274,7 +274,9 @@ key_cdp_event <- function(
 # event names the command. Only chords Chrome doesn't already handle from the
 # key event appear here: word movement and deletion with Option, and plain
 # arrows, already work. Keys are modifiers in canonical order plus the key
-# code, and the commands follow Playwright's table for Chromium on macOS.
+# code, and the commands follow Playwright's table for Chromium on macOS,
+# except Meta+Delete, which Playwright omits and Chrome runs as
+# deleteToEndOfLine (observed in headless Chrome on macOS).
 mac_editing_commands <- list(
   "Meta+KeyA" = "selectAll",
   "Meta+KeyC" = "copy",
@@ -292,10 +294,22 @@ mac_editing_commands <- list(
   "Meta+Shift+ArrowDown" = "moveToEndOfDocumentAndModifySelection",
   "Meta+Backspace" = "deleteToBeginningOfLine",
   "Meta+Shift+Backspace" = "deleteToBeginningOfLine",
+  "Meta+Delete" = "deleteToEndOfLine",
   "Alt+ArrowUp" = c("moveBackward", "moveToBeginningOfParagraph"),
   "Alt+ArrowDown" = c("moveForward", "moveToEndOfParagraph"),
   "Alt+Shift+ArrowUp" = "moveParagraphBackwardAndModifySelection",
-  "Alt+Shift+ArrowDown" = "moveParagraphForwardAndModifySelection"
+  "Alt+Shift+ArrowDown" = "moveParagraphForwardAndModifySelection",
+  # The emacs-style bindings of Cocoa text fields.
+  "Control+KeyA" = "moveToBeginningOfParagraph",
+  "Control+KeyE" = "moveToEndOfParagraph",
+  "Control+KeyK" = "deleteToEndOfParagraph",
+  "Control+KeyD" = "deleteForward",
+  "Control+KeyH" = "deleteBackward",
+  "Control+KeyB" = "moveBackward",
+  "Control+KeyF" = "moveForward",
+  "Control+KeyT" = "transpose",
+  "Control+KeyP" = "moveUp",
+  "Control+KeyN" = "moveDown"
 )
 
 key_editing_commands <- function(parsed, mac) {
