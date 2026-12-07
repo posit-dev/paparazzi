@@ -271,13 +271,39 @@ key_cdp_event <- function(
 
 # Chrome on macOS takes editing shortcuts from the platform's command list,
 # not from the key event, so a dispatched Cmd+A selects nothing unless the
-# event names the command. Other platforms handle Ctrl+A themselves.
+# event names the command. Only chords Chrome doesn't already handle from the
+# key event appear here: word movement and deletion with Option, and plain
+# arrows, already work. Keys are modifiers in canonical order plus the key
+# code, and the commands follow Playwright's table for Chromium on macOS.
+mac_editing_commands <- list(
+  "Meta+KeyA" = "selectAll",
+  "Meta+KeyC" = "copy",
+  "Meta+KeyX" = "cut",
+  "Meta+KeyV" = "paste",
+  "Meta+KeyZ" = "undo",
+  "Meta+Shift+KeyZ" = "redo",
+  "Meta+ArrowLeft" = "moveToLeftEndOfLine",
+  "Meta+ArrowRight" = "moveToRightEndOfLine",
+  "Meta+ArrowUp" = "moveToBeginningOfDocument",
+  "Meta+ArrowDown" = "moveToEndOfDocument",
+  "Meta+Shift+ArrowLeft" = "moveToLeftEndOfLineAndModifySelection",
+  "Meta+Shift+ArrowRight" = "moveToRightEndOfLineAndModifySelection",
+  "Meta+Shift+ArrowUp" = "moveToBeginningOfDocumentAndModifySelection",
+  "Meta+Shift+ArrowDown" = "moveToEndOfDocumentAndModifySelection",
+  "Meta+Backspace" = "deleteToBeginningOfLine",
+  "Meta+Shift+Backspace" = "deleteToBeginningOfLine",
+  "Alt+ArrowUp" = c("moveBackward", "moveToBeginningOfParagraph"),
+  "Alt+ArrowDown" = c("moveForward", "moveToEndOfParagraph"),
+  "Alt+Shift+ArrowUp" = "moveParagraphBackwardAndModifySelection",
+  "Alt+Shift+ArrowDown" = "moveParagraphForwardAndModifySelection"
+)
+
 key_editing_commands <- function(parsed, mac) {
-  if (mac && identical(parsed$modifiers, "Meta") && parsed$key$code == "KeyA") {
-    "selectAll"
-  } else {
-    NULL
+  if (!mac) {
+    return(NULL)
   }
+  chord <- paste(c(parsed$modifiers, parsed$key$code), collapse = "+")
+  mac_editing_commands[[chord]]
 }
 
 key_events <- function(parsed, mac = FALSE) {

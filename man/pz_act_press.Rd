@@ -35,9 +35,14 @@ a Mac platform (\code{navigator.userAgentData.platform} or \code{navigator.platf
 and Control otherwise. Following Playwright, an uppercase
 letter or shifted symbol implies Shift: \code{"Control+A"} sends
 Control+Shift+A. Use lowercase \code{"Mod+a"} to select all in the focused
-input, textarea, or editable element; on Mac, paparazzi also sends
-the browser's select-all command, which a Command+A key event alone
-doesn't trigger.
+input, textarea, or editable element.
+
+On Mac, Chrome ignores a Command key event unless it also names the
+editing command, so paparazzi sends the command with these chords:
+\code{Meta+a}, \code{Meta+c}, \code{Meta+x}, \code{Meta+v}, \code{Meta+z}, \code{Meta+Shift+z},
+\code{Meta+Backspace}, the four arrow keys with Meta, and ArrowUp and ArrowDown
+with Alt. Arrow chords also work with Shift added. Other chords go
+through as plain key events.
 
 Keys only reach focused elements; call \code{\link[=pz_act_click]{pz_act_click()}} or \code{\link[=pz_act_focus]{pz_act_focus()}}
 first to focus the element you're typing into.
