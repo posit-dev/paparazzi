@@ -193,7 +193,14 @@ object a scope pinned (read-only; internal).}
     \item{\code{pre_action_loader}}{Main-frame loader ID before the last user
 action, or \code{NULL} (internal).}
 
-    \item{\code{app}}{The owned or shared app handle, or \code{NULL} (read-only; internal).}
+    \item{\code{app}}{The serving handle backing this page (read-only): the
+server paparazzi started for this page (an app path, a Quarto
+document, a static page), the shared handle the page was opened
+from, or \code{NULL} when the page opened a URL or a file that needs
+no server. Closing the page stops a server the page owns, while
+a shared handle keeps running after the page closes. The handle
+is a \code{PaparazziServe} object with \verb{$stop()}, \verb{$logs()},
+\verb{$is_running()}, \verb{$url}, and \verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}.}
   }
   \if{html}{\out{</div>}}
 }
