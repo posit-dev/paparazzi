@@ -73,6 +73,14 @@ pz_get_shiny_value(page, input = "title")
 
 page |> pz_set_shiny_input("title", "Buy milk")
 pz_get_shiny_value(page, input = "title")
+
+# An output holds what the app last sent to the browser
+pz_get_shiny_value(page, output = "summary")
 pz_close(page)
 \dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=pz_expect_shiny_value]{pz_expect_shiny_value()}} to wait for a value to match. To check
+an exact value once, read it with \code{\link[=pz_get_shiny_value]{pz_get_shiny_value()}} and pass it to
+a testthat expectation.
 }
