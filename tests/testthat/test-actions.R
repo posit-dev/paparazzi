@@ -476,6 +476,99 @@ test_that("pz_act_press Meta chords move and select by line and document on Mac"
   expect_equal(pz_get_value(page, target = "#field"), "brave new world")
 })
 
+test_that("pz_act_press Control chords move the caret like a Mac text field", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  # "hello brave new world" is 21 characters; the textarea holds
+  # "first line\nsecond line\nthird line" (33 characters, lines at 0, 11, 23).
+  caret <- function(id, press, start) {
+    place_caret(page, id, start)
+    pz_act_press(page, press)
+    state <- selection_state(page, id)
+    expect_equal(state$start, state$end, label = paste(press, "caret"))
+    state$start
+  }
+
+  # Control+A and Control+E go to the paragraph's edges: the line's here.
+  expect_equal(caret("field", "Control+a", 6), 0)
+  expect_equal(caret("field", "Control+e", 6), 21)
+  expect_equal(caret("notes", "Control+a", 15), 11)
+  expect_equal(caret("notes", "Control+e", 15), 22)
+
+  expect_equal(caret("field", "Control+b", 6), 5)
+  expect_equal(caret("field", "Control+f", 6), 7)
+  # Control+P and Control+N keep the column while changing line.
+  expect_equal(caret("notes", "Control+p", 15), 4)
+  expect_equal(caret("notes", "Control+n", 15), 27)
+
+  # A capital means Control+Shift, a chord paparazzi sends as a plain key
+  # event for now, so the caret stays put.
+  expect_equal(caret("field", "Control+A", 6), 6)
+})
+
+test_that("pz_act_press Control chords delete and transpose like a Mac text field", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  # Each chord starts from the fixture's own text, not the last chord's result.
+  after <- function(id, press, start) {
+    pz_evaluate(
+      page,
+      sprintf(
+        "(el => { el.value = el.defaultValue; })(document.getElementById('%s'))",
+        id
+      )
+    )
+    place_caret(page, id, start)
+    pz_act_press(page, press)
+    list(
+      value = pz_get_value(page, target = paste0("#", id)),
+      caret = selection_state(page, id)$start
+    )
+  }
+
+  expect_equal(
+    after("field", "Control+d", 6),
+    list(value = "hello rave new world", caret = 6)
+  )
+  expect_equal(
+    after("field", "Control+h", 6),
+    list(value = "hellobrave new world", caret = 5)
+  )
+  expect_equal(
+    after("field", "Control+t", 6),
+    list(value = "hellob rave new world", caret = 7)
+  )
+
+  # Control+K kills to the end of the paragraph, so a textarea keeps its
+  # other lines.
+  expect_equal(
+    after("field", "Control+k", 6),
+    list(value = "hello ", caret = 6)
+  )
+  expect_equal(
+    after("notes", "Control+k", 15),
+    list(value = "first line\nseco\nthird line", caret = 15)
+  )
+})
+
+test_that("pz_act_press Meta+Delete deletes forward to the end of the line on Mac", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  place_caret(page, "field", 6)
+  pz_act_press(page, "Meta+Delete")
+  expect_equal(pz_get_value(page, target = "#field"), "hello ")
+
+  place_caret(page, "notes", 15)
+  pz_act_press(page, "Meta+Delete")
+  expect_equal(
+    pz_get_value(page, target = "#notes"),
+    "first line\nseco\nthird line"
+  )
+})
+
 test_that("pz_act_press Meta chords cut, copy, paste, undo, and redo on Mac", {
   page <- local_select_values_page()
   skip_if_not_mac_page(page)

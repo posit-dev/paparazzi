@@ -40,9 +40,17 @@ input, textarea, or editable element.
 On Mac, Chrome ignores a Command key event unless it also names the
 editing command, so paparazzi sends the command with these chords:
 \code{Meta+a}, \code{Meta+c}, \code{Meta+x}, \code{Meta+v}, \code{Meta+z}, \code{Meta+Shift+z},
-\code{Meta+Backspace}, the four arrow keys with Meta, and ArrowUp and ArrowDown
-with Alt. Arrow chords also work with Shift added. Other chords go
-through as plain key events.
+\code{Meta+Backspace}, \code{Meta+Delete}, the four arrow keys with Meta, and
+ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+Control chords get the same treatment, because a Mac user's Control
+keys are text-field bindings rather than shortcuts: \code{Control+a} and
+\code{Control+e} move to the start and end of the paragraph, \code{Control+k}
+deletes to the paragraph's end, \code{Control+d} and \code{Control+h} delete
+forward and backward, \code{Control+b} and \code{Control+f} move by a character,
+\code{Control+p} and \code{Control+n} move up and down a line, and \code{Control+t}
+transposes the characters around the caret. So \code{Control+a} doesn't
+select all on Mac; use \code{Mod+a}. Other chords go through as plain key
+events.
 
 Keys only reach focused elements; call \code{\link[=pz_act_click]{pz_act_click()}} or \code{\link[=pz_act_focus]{pz_act_focus()}}
 first to focus the element you're typing into.

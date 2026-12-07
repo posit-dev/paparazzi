@@ -264,7 +264,6 @@ test_that("Command+A carries the selectAll editing command on Mac only", {
 
   expect_identical(commands_of("Meta+a", mac = TRUE), list(list("selectAll")))
   expect_identical(commands_of("Meta+a", mac = FALSE), list())
-  expect_identical(commands_of("Control+a", mac = TRUE), list())
   # Meta+A means Meta+Shift+A, which is not select-all.
   expect_identical(commands_of("Meta+A", mac = TRUE), list())
   expect_identical(commands_of("Meta+k", mac = TRUE), list())
@@ -317,10 +316,70 @@ test_that("Mac editing chords carry the platform editing commands", {
     list(list("moveParagraphForwardAndModifySelection"))
   )
 
+  # Command+Delete deletes forward to the end of the line.
+  expect_identical(
+    commands_of("Meta+Delete"),
+    list(list("deleteToEndOfLine"))
+  )
+
   # Other platforms handle these chords themselves.
-  for (spec in c("Meta+c", "Meta+Shift+z", "Meta+ArrowLeft", "Alt+ArrowUp")) {
+  for (spec in c(
+    "Meta+c",
+    "Meta+Shift+z",
+    "Meta+ArrowLeft",
+    "Alt+ArrowUp",
+    "Meta+Delete"
+  )) {
     expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
   }
+})
+
+test_that("Control chords carry the emacs-style editing commands on Mac only", {
+  commands_of <- function(spec, mac = TRUE) {
+    events <- key_events(key_parse(spec), mac = mac)
+    Filter(Negate(is.null), lapply(events, function(e) e$commands))
+  }
+
+  expected <- c(
+    a = "moveToBeginningOfParagraph",
+    e = "moveToEndOfParagraph",
+    k = "deleteToEndOfParagraph",
+    d = "deleteForward",
+    h = "deleteBackward",
+    b = "moveBackward",
+    f = "moveForward",
+    t = "transpose",
+    p = "moveUp",
+    n = "moveDown"
+  )
+  for (letter in names(expected)) {
+    spec <- paste0("Control+", letter)
+    expect_identical(
+      commands_of(spec),
+      list(list(expected[[letter]])),
+      label = spec
+    )
+    expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
+  }
+
+  # Control+A means Control+Shift+A, whose selection-extending command isn't
+  # mapped yet.
+  expect_identical(commands_of("Control+A"), list())
+  expect_identical(commands_of("Control+Shift+a"), list())
+  # Chords outside the table stay plain key events.
+  for (spec in c("Control+c", "Control+z", "Control+Alt+b", "Control+Enter")) {
+    expect_identical(commands_of(spec), list(), label = spec)
+  }
+
+  # The command rides on the main key's down event, never the releases or
+  # the Control press itself.
+  events <- key_events(key_parse("Control+k"), mac = TRUE)
+  expect_identical(events[[1]]$key, "Control")
+  expect_null(events[[1]]$commands)
+  expect_identical(events[[2]]$type, "rawKeyDown")
+  expect_identical(events[[2]]$commands, list("deleteToEndOfParagraph"))
+  expect_null(events[[3]]$commands)
+  expect_null(events[[4]]$commands)
 })
 
 test_that("chords Chrome already handles on Mac carry no editing command", {
@@ -341,7 +400,6 @@ test_that("chords Chrome already handles on Mac carry no editing command", {
     "Alt+Backspace",
     "Alt+Delete",
     "Control+ArrowLeft",
-    "Meta+Delete",
     "Meta+Alt+ArrowLeft",
     "Meta+Shift+c"
   )) {

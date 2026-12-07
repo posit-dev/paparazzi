@@ -301,9 +301,17 @@ pz_act_type <- function(ctx, text, ..., target = NULL) {
 #' On Mac, Chrome ignores a Command key event unless it also names the
 #' editing command, so paparazzi sends the command with these chords:
 #' `Meta+a`, `Meta+c`, `Meta+x`, `Meta+v`, `Meta+z`, `Meta+Shift+z`,
-#' `Meta+Backspace`, the four arrow keys with Meta, and ArrowUp and ArrowDown
-#' with Alt. Arrow chords also work with Shift added. Other chords go
-#' through as plain key events.
+#' `Meta+Backspace`, `Meta+Delete`, the four arrow keys with Meta, and
+#' ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+#' Control chords get the same treatment, because a Mac user's Control
+#' keys are text-field bindings rather than shortcuts: `Control+a` and
+#' `Control+e` move to the start and end of the paragraph, `Control+k`
+#' deletes to the paragraph's end, `Control+d` and `Control+h` delete
+#' forward and backward, `Control+b` and `Control+f` move by a character,
+#' `Control+p` and `Control+n` move up and down a line, and `Control+t`
+#' transposes the characters around the caret. So `Control+a` doesn't
+#' select all on Mac; use `Mod+a`. Other chords go through as plain key
+#' events.
 #'
 #' Keys only reach focused elements; call [pz_act_click()] or [pz_act_focus()]
 #' first to focus the element you're typing into.
@@ -353,7 +361,7 @@ pz_act_press <- function(ctx, key, ..., show_keys = NULL) {
   timeout <- ctx$page$default_timeout
   mod <- NULL
   mac <- FALSE
-  if (any(grepl("(^|\\+)(mod|meta|alt)\\+", key, ignore.case = TRUE))) {
+  if (any(grepl("(^|\\+)(mod|meta|alt|control)\\+", key, ignore.case = TRUE))) {
     mac <- isTRUE(pz_evaluate(
       ctx,
       "/^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')"
