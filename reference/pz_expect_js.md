@@ -6,6 +6,14 @@ receiving the element, e.g. `"el => el.scrollTop > 0"`. It's the escape
 hatch for conditions the catalog doesn't cover. A predicate that throws
 is a JavaScript error, not a failed check.
 
+Write `expr` as a synchronous function; paparazzi coerces its result to
+a boolean. A bare expression such as `"document.title === 'Tasks'"` is a
+JavaScript error because there is nothing to call, and an `async`
+function returns a promise, which is always truthy. To wait on a
+JavaScript expression about the whole page rather than a function of an
+element, use
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md).
+
 Outside of testthat, a failure aborts with a classed error of class
 `"paparazzi_expectation_failure"`; inside testthat, the failure is
 reported as a test failure instead. See
@@ -56,6 +64,11 @@ pz_expect_js(ctx, expr, target = NULL, ..., not = FALSE, timeout = NULL)
 ## Value
 
 `ctx`, invisibly.
+
+## See also
+
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
+for a page-level JavaScript expression.
 
 ## Examples
 

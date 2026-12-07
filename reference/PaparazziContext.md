@@ -59,6 +59,11 @@ default timeout, the recorder, and the page's session-bound state
 
   The root page's default timeout in seconds.
 
+- `app`:
+
+  The root page's serving handle (read-only); see
+  [`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md).
+
 ## Methods
 
 ### Public methods
@@ -212,7 +217,18 @@ The objects of this class are cloneable with this method.
 
 - `app`:
 
-  The owned or shared app handle, or `NULL` (read-only; internal).
+  The serving handle behind this page (read-only). It is the server
+  paparazzi started for the page (for an app path, a Quarto document, or
+  a static page), the shared handle the page was opened from, or `NULL`
+  when the page opened a URL or a file that needs no server. Closing the
+  page stops a server it owns, but a shared handle keeps running. The
+  handle is a `PaparazziServe` object with `$stop()`, `$logs()`,
+  `$is_running()`, `$url`, and `$port`; see
+  [`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md).
+  `$logs()` returns the process's stdout and stderr for app and Quarto
+  handles, and [`character()`](https://rdrr.io/r/base/character.html)
+  for a static handle, which captures no logs. Staged or derived
+  contexts reach the same handle as `ctx$app`.
 
 ## Methods
 

@@ -1,17 +1,18 @@
 # Drag an element to another element or by an offset
 
-Auto-waits for the source to be actionable: visible, non-empty, and
-receiving pointer events at its center (not covered by another element).
-With `to`, the destination is checked for visibility and that it
-receives the drop at its center after the source is brought into view.
-It then drags with real mouse input: press at the source's center, move
-to the destination, release. When the source is a real HTML5 drag source
-(`draggable`, including inherited `draggable` or the image/`<a href>`
-defaults), the drag runs through the browser's drag pipeline instead:
-the press and move start a genuine `dragstart` (so `dataTransfer` holds
-whatever the page put there), and the drop is delivered to the
-destination as trusted `dragenter`/`dragover`/`drop` events with that
-payload.
+Auto-waits for the source to be actionable: stable, visible, non-empty,
+and receiving pointer events at its center (not covered by another
+element). With `to`, paparazzi also waits for the destination to be
+actionable, then checks again after bringing the source into view: the
+destination must still be stable, visible, and able to receive the drop
+at its center. It then drags with real mouse input: press at the
+source's center, move to the destination, release. When the source is a
+real HTML5 drag source (`draggable`, including inherited `draggable` or
+the image/`<a href>` defaults), the drag runs through the browser's drag
+pipeline instead: the press and move start a genuine `dragstart` (so
+`dataTransfer` holds whatever the page put there), and the drop is
+delivered to the destination as trusted `dragenter`/`dragover`/`drop`
+events with that payload.
 
 While recording, the staging
 ([`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md))
@@ -139,6 +140,27 @@ Scrolling with `by` or `to` scrolls the scope's container. An explicit
 target is scrolled into view first when needed. A few actions, like
 [`pz_act_press()`](https://posit-dev.github.io/paparazzi/reference/pz_act_press.md),
 take no target and act on the focused element instead.
+
+Before a pointer action such as
+[`pz_act_click()`](https://posit-dev.github.io/paparazzi/reference/pz_act_click.md)
+sends input, paparazzi waits for its target to be actionable: holding
+still, visible with a non-empty box, and receiving pointer events at its
+center instead of being covered. Holding still means the same bounding
+box in two consecutive animation frames, so a button inside a sliding
+drawer is clicked where the drawer comes to rest. Animations elsewhere
+on the page, or a color fade on the target, don't delay the action.
+
+If the target isn't actionable by the page's timeout, the error names
+the condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole
+container to settle, use
+[`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md)
+first.
+
+In a background tab or an occluded window, Chrome pauses animation
+frames. paparazzi compares the box between timer ticks instead, and a
+timeout for a target that is still moving says the page isn't producing
+animation frames.
 
 While the page is recording, actions are staged as
 [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)

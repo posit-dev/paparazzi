@@ -20,7 +20,8 @@ pz_wait_for_js(ctx, expr, ..., timeout = NULL)
 - expr:
 
   A string of JavaScript that evaluates truthy when the condition holds.
-  A returned promise is awaited first.
+  It is an expression about the page, not a function of an element. A
+  returned promise is awaited first.
 
 - ...:
 
@@ -36,6 +37,13 @@ pz_wait_for_js(ctx, expr, ..., timeout = NULL)
 
 ## Details
 
+`expr` is an expression about the whole page, not a function of an
+element: it has no `el` and no `target`. A function such as
+`"el => el.disabled"` is itself truthy, so the wait passes at the first
+poll without calling it. To check a predicate on selected elements, use
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md),
+which takes a function.
+
 There is deliberately no element-state wait
 (`pz_wait_for(target, state =)`):
 [`pz_expect_visible()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_visible.md),
@@ -46,6 +54,7 @@ with `not = TRUE` already retry, so they wait.
 
 ## See also
 
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md),
 [`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md),
 [`pz_wait_for_navigation()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_navigation.md)
 

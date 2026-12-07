@@ -13,11 +13,12 @@ reported as a test failure instead. See pz_expect_exists() for the
 retry, timeout, and bridge behavior shared by all expectations.
 A name that isn't present never matches, and an attempt that finds it
 absent is retried. That includes not = TRUE: it requires the name to
-be present and negates only the comparison. A present value of NULL
-is not absent, so value = NULL matches a registered NULL export. At
-the timeout, the failure names the kind and name and shows either the
-last value read with the comparator's description of the difference, or
-that the name never appeared.
+be present and negates only the comparison, so it can't check that a
+name is absent. A present value of NULL is not absent, so
+value = NULL matches a registered NULL export. At the timeout, the
+failure names the kind and name and shows either the last value read
+with the comparator's description of the difference, or that the name
+never appeared.
 A page that has loaded but whose session hasn't connected yet, as
 after a reload that waited only for the page to load, is also retried
 until the timeout. After a reload that waited for nothing, call
@@ -39,11 +40,12 @@ reported as a test failure instead. See pz_expect_exists() for the
 retry, timeout, and bridge behavior shared by all expectations.
 A name that isn't present never matches, and an attempt that finds it
 absent is retried. That includes not = TRUE: it requires the name to
-be present and negates only the comparison. A present value of NULL
-is not absent, so value = NULL matches a registered NULL export. At
-the timeout, the failure names the kind and name and shows either the
-last value read with the comparator's description of the difference, or
-that the name never appeared.
+be present and negates only the comparison, so it can't check that a
+name is absent. A present value of NULL is not absent, so
+value = NULL matches a registered NULL export. At the timeout, the
+failure names the kind and name and shows either the last value read
+with the comparator's description of the difference, or that the name
+never appeared.
 A page that has loaded but whose session hasn't connected yet, as
 after a reload that waited only for the page to load, is also retried
 until the timeout. After a reload that waited for nothing, call
@@ -114,11 +116,12 @@ reported as a test failure instead. See <code><a href="pz_expect_exists.html">pz
 retry, timeout, and bridge behavior shared by all expectations.</p>
 <p>A name that isn't present never matches, and an attempt that finds it
 absent is retried. That includes <code>not = TRUE</code>: it requires the name to
-be present and negates only the comparison. A present value of <code>NULL</code>
-is not absent, so <code>value = NULL</code> matches a registered <code>NULL</code> export. At
-the timeout, the failure names the kind and name and shows either the
-last value read with the comparator's description of the difference, or
-that the name never appeared.</p>
+be present and negates only the comparison, so it can't check that a
+name is absent. A present value of <code>NULL</code> is not absent, so
+<code>value = NULL</code> matches a registered <code>NULL</code> export. At the timeout, the
+failure names the kind and name and shows either the last value read
+with the comparator's description of the difference, or that the name
+never appeared.</p>
 <p>A page that has loaded but whose session hasn't connected yet, as
 after a reload that waited only for the page to load, is also retried
 until the timeout. After a reload that waited for nothing, call
@@ -172,10 +175,14 @@ exactly one of the three.</p></dd>
 <code>actual</code> is the value read and <code>expected</code> is <code>value</code>. It returns
 <code>TRUE</code> or <code>FALSE</code>, or a character vector of differences where an
 empty vector means equal. That covers <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>, the default,
-which tolerates numeric differences below <code>1.5e-8</code>, <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>,
-and <code><a href="https://waldo.r-lib.org/reference/compare.html" class="external-link">waldo::compare()</a></code>. Any other return value, or an error from
-<code>compare</code>, fails immediately rather than retrying. The differences
-appear in the failure message.</p></dd>
+which tolerates numeric differences below <code>1.5e-8</code>; <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>,
+which requires the same type (<code>3L</code> doesn't match <code>3</code>); and
+<code><a href="https://waldo.r-lib.org/reference/compare.html" class="external-link">waldo::compare()</a></code>. A function you write must return one <code>TRUE</code> or
+<code>FALSE</code>, or a character vector, so wrap a vectorised test such as
+<code><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl()</a></code> in <code><a href="https://rdrr.io/r/base/all.html" class="external-link">all()</a></code>. Differences appear in the failure message, while
+<code>TRUE</code> or <code>FALSE</code> leaves only "compare() returned FALSE". Any other
+return value, or an error from <code>compare</code>, fails immediately rather
+than retrying.</p></dd>
 
 
 <dt id="arg-not">not<a class="anchor" aria-label="anchor" href="#arg-not"></a></dt>
@@ -191,6 +198,29 @@ appear in the failure message.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>ctx</code>, invisibly.</p>
     </div>
+    <div class="section level2">
+    <h2 id="polling-and-one-shot-checks">Polling and one-shot checks<a class="anchor" aria-label="anchor" href="#polling-and-one-shot-checks"></a></h2>
+
+
+<p>An expectation passes at the first read that matches, which suits a value
+you're waiting for: a render that lands, an export the app registers
+late, or the value a click is about to set. Poll for the positive
+condition you expect, such as <code>"3 tasks"</code>, rather than for what it
+replaces.</p>
+<p>Passing once doesn't show that the value has stopped changing. For a
+counter that reaches <code>2</code> by way of <code>1</code>, an expectation for <code>1</code> can pass
+on the way to <code>2</code>. When a test needs an exact count, first wait for
+something that happens after the last change, such as the text the page
+shows (<code><a href="pz_expect_text.html">pz_expect_text()</a></code>) or <code><a href="pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle()</a></code>. Idle only means
+Shiny's busy signal has cleared, so prefer content you can see. Then
+check once, either with <code>timeout = 0</code>, or by reading the value with
+<code><a href="pz_get_shiny_value.html">pz_get_shiny_value()</a></code> and comparing it with a testthat expectation such
+as <code><a href="https://testthat.r-lib.org/reference/equality-expectations.html" class="external-link">testthat::expect_identical()</a></code>.</p>
+<p>With <code>not = TRUE</code>, an expectation passes at the first read of a present
+value that differs, which can be a value on its way to the one you
+want. To check that a name is absent, read it once after the app has
+settled and expect <code><a href="pz_get_shiny_value.html">pz_get_shiny_value()</a></code> to fail, as in the examples.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -205,7 +235,55 @@ appear in the failure message.</p></dd>
 <span class="r-in"><span><span class="co"># Compare with identical() for an exact match</span></span></span>
 <span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">pz_expect_shiny_value</span><span class="op">(</span><span class="st">"Buy milk"</span>, input <span class="op">=</span> <span class="st">"title"</span>, compare <span class="op">=</span> <span class="va">identical</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># An output: wait for the server to render the new summary</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_set_value.html">pz_set_value</a></span><span class="op">(</span><span class="st">"Renew library card"</span>, target <span class="op">=</span> <span class="st">"#title"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">pz_expect_shiny_value</span><span class="op">(</span><span class="st">"3 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Your own comparator returns character() when equal, or describes the</span></span></span>
+<span class="r-in"><span><span class="co"># differences, which the failure message shows</span></span></span>
+<span class="r-in"><span><span class="va">matches</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">actual</span>, <span class="va">expected</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="va">expected</span>, <span class="va">actual</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">}</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"\""</span>, <span class="va">actual</span>, <span class="st">"\" doesn't match /"</span>, <span class="va">expected</span>, <span class="st">"/"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">pz_expect_shiny_value</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"^[0-9]+ tasks$"</span>,</span></span>
+<span class="r-in"><span>    output <span class="op">=</span> <span class="st">"summary"</span>,</span></span>
+<span class="r-in"><span>    compare <span class="op">=</span> <span class="va">matches</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># One check, without retrying</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">pz_expect_shiny_value</span><span class="op">(</span><span class="st">"3 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span>, timeout <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># With not = TRUE the name must still be present</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">pz_expect_shiny_value</span><span class="op">(</span><span class="st">"2 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span>, not <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, input <span class="op">=</span> <span class="st">"no_such_input"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># Against an app that registers test values in its server with</span></span></span>
+<span class="r-in"><span><span class="co"># session$exportTestValues(provider_calls = provider_calls(), nothing = NULL)</span></span></span>
+<span class="r-in"><span><span class="co"># A registered NULL is present, so it matches NULL</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu">pz_expect_shiny_value</span><span class="op">(</span><span class="cn">NULL</span>, export <span class="op">=</span> <span class="st">"nothing"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># For an exact count, wait for what the page shows after the last call,</span></span></span>
+<span class="r-in"><span><span class="co"># then check once</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#call_provider"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#call_provider"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_expect_count.html">pz_expect_count</a></span><span class="op">(</span><span class="fl">2</span>, target <span class="op">=</span> <span class="st">".reply"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html" class="external-link">expect_identical</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, export <span class="op">=</span> <span class="st">"provider_calls"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fl">2L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>
     </div>

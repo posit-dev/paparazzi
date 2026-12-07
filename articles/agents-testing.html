@@ -224,7 +224,12 @@ a render to land:</p>
 <span>    <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"3 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>See Shiny for the three kinds of values, test mode, and what an app
+<p>An expectation passes at the first matching read, so it can pass on
+the way to a final value. For an exact count, wait for something the
+page shows after the last change, then read once with
+<code><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value()</a></code> and compare with testthat, or pass
+<code>timeout = 0</code>. See Shiny for the three kinds of values,
+comparators, <code>not = TRUE</code>, test mode, and what an app
 registers with <code>exportTestValues()</code>.</p>
 </div>
 <div class="section level2">
@@ -287,9 +292,16 @@ when an earlier step already waited.</p>
 <p>When there’s no particular value to expect, wait on a condition
 instead: <code><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle()</a></code> for reactive work,
 <code><a href="../reference/pz_wait_for_stable.html">pz_wait_for_stable()</a></code> for settled layout or text, or
-<code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> for a JavaScript predicate.
+<code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> for a page-level JavaScript expression.
 <code><a href="../reference/pz_wait.html">pz_wait()</a></code> is a fixed wait that keeps the browser running,
 recordings included.</p>
+<p>Pointer actions already wait for their own target to stop moving: a
+click waits until the target’s bounding box is the same in two
+consecutive animation frames. If the page isn’t producing frames, as in
+a background tab, the click compares the box between timer ticks instead
+of hanging. When the next step depends on several elements or a whole
+container settling, such as a list that reflows after an insert, wait
+for it with <code>pz_wait_for_stable(prop = "rect")</code> first.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
@@ -352,14 +364,29 @@ without opening a viewer, and the chain continues.</p>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <p>For checks no built-in expectation covers,
 <code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> takes a JavaScript function that receives
-each matched element and returns <code>true</code> or
-<code>false</code>. At the root, the target defaults to the page body.
-To read a value rather than check one, <code><a href="../reference/pz_evaluate.html">pz_evaluate()</a></code>
-evaluates JavaScript in the page and returns the result; it ends the
-chain, so assign it instead of piping it.</p>
+each matched element; the check passes when every match returns a truthy
+value. At the root, the target defaults to the page body. To read a
+value rather than check one, <code><a href="../reference/pz_evaluate.html">pz_evaluate()</a></code> evaluates
+JavaScript in the page and returns the result; it ends the chain, so
+assign it instead of piping it.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_expect_js.html">pz_expect_js</a></span><span class="op">(</span><span class="st">"el =&gt; el.querySelectorAll('.task').length === 7"</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> takes different JavaScript: an
+expression about the whole page, with no <code>el</code> and no
+<code>target</code>, polled until it’s truthy. Don’t swap the two. A
+function given to <code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> is truthy, so the wait
+passes at once without calling it; a bare expression given to
+<code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> fails with a JavaScript error. Keep the
+<code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> function synchronous, since an
+<code>async</code> function returns a promise that is always truthy. See
+the Shiny reference for the two side by side.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_wait_for_js.html">pz_wait_for_js</a></span><span class="op">(</span><span class="st">"document.querySelectorAll('.task').length === 7"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_expect_js.html">pz_expect_js</a></span><span class="op">(</span><span class="st">"el =&gt; el.querySelectorAll('.task').length === 7"</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <p>Browser tests need Chrome or Chromium where chromote can find it.

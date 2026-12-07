@@ -76,6 +76,12 @@ every read evaluates the app's exported expressions in the live session,
 so exports must be free of side effects. It belongs in tests, not
 production apps. Reading a value needs shiny 1.0.4 or later installed.
 
+## See also
+
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+to wait for a value to match. To check an exact value once, read it with
+`pz_get_shiny_value()` and pass it to a testthat expectation.
+
 ## Examples
 
 ``` r
@@ -85,6 +91,9 @@ pz_get_shiny_value(page, input = "title")
 
 page |> pz_set_shiny_input("title", "Buy milk")
 pz_get_shiny_value(page, input = "title")
+
+# An output holds what the app last sent to the browser
+pz_get_shiny_value(page, output = "summary")
 pz_close(page)
 }
 ```

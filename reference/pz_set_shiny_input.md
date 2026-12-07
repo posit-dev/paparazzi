@@ -4,7 +4,11 @@ Uses the input's registered Shiny binding to update the visible control
 and notify the server. The `id` is the complete DOM ID, including any
 module prefix (for example, `"mod-text"`); it is searched only in the
 current scope, including the scope element itself. This does not set
-unbound inputs, action buttons, or file inputs.
+unbound inputs, action buttons, or file inputs. To send a value for an
+input with no control on the page, call `Shiny.setInputValue()` with
+[`pz_evaluate()`](https://posit-dev.github.io/paparazzi/reference/pz_evaluate.md)
+and check it with
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md).
 
 ## Usage
 

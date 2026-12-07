@@ -120,6 +120,10 @@ default.</p></dd>
 samples within a second, separate <code>timeout</code> budget of its own: a
 target that appears near the locator deadline still gets its full
 <code>for_ms</code> window.</p>
+<p>Pointer actions such as <code><a href="pz_act_click.html">pz_act_click()</a></code> already wait for their own
+target's bounding box to hold still between two animation frames. Use
+<code>pz_wait_for_stable()</code> when a step depends on more than that: several
+elements, a whole container, or text that is still arriving.</p>
 <p>There is deliberately no element-state wait: <code><a href="pz_expect_visible.html">pz_expect_visible()</a></code>,
 <code><a href="pz_expect_visible.html">pz_expect_hidden()</a></code>, and <code><a href="pz_expect_exists.html">pz_expect_exists()</a></code> with <code>not = TRUE</code> already
 retry, so they wait.</p>

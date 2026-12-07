@@ -121,9 +121,9 @@ page |>
 ```
 
 Before an action clicks or types, paparazzi waits for its element to be
-ready: on the page, not hidden, and not covered by anything else. The
-element doesn’t need to be on screen yet: if it’s scrolled out of view,
-paparazzi scrolls to it, then clicks or types.
+ready: on the page, not hidden, not moving, and not covered by anything
+else. The element doesn’t need to be on screen yet: if it’s scrolled out
+of view, paparazzi scrolls to it, then clicks or types.
 
 Let’s check that the new task arrived. Some elements are easy to target:
 the page has only one `#task_title` input and one `#add_task` button.

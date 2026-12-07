@@ -276,13 +276,56 @@ the priority and expect the server to have it:</p>
 <p>The expectation passed, so the chunk prints nothing.</p>
 <p>By default, <code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> compares the two
 values with <code><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal()</a></code>, which tolerates small numeric
-differences. To compare them another way, pass a function as
-<code>compare</code>. paparazzi calls it with the value it read and the
-value you expect. <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> requires an exact match, and
-<code><a href="https://waldo.r-lib.org/reference/compare.html" class="external-link">waldo::compare()</a></code> describes the differences between
-structured values in the failure message. With <code>not = TRUE</code>,
-the expectation passes when the values don’t match, but the name must
-still be present.</p>
+differences and treats <code>2</code> and <code>2L</code> as equal. To
+compare them another way, pass a function as <code>compare</code>.
+paparazzi calls it with the value it read and the value you expect.
+<code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> requires an exact match, including the type, so
+an integer count needs <code>2L</code>. The summary is text, so an exact
+check here looks like this:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"4 tasks"</span>, output <span class="op">=</span> <span class="st">"summary"</span>, compare <span class="op">=</span> <span class="va">identical</span><span class="op">)</span></span></code></pre></div>
+<p><code>compare</code> can also be a function you write, for matching a
+pattern or part of a structured value. It returns <code>TRUE</code> or
+<code>FALSE</code>, or a character vector that describes the
+differences, where an empty vector means the values are equal. Returning
+the differences lets the failure message say what didn’t match, while a
+bare <code>TRUE</code> or <code>FALSE</code> leaves it with only
+“compare() returned FALSE”. Here <code>matches()</code> treats the
+expected value as a regular expression:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">matches</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">actual</span>, <span class="va">expected</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="va">expected</span>, <span class="va">actual</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"\""</span>, <span class="va">actual</span>, <span class="st">"\" doesn't match /"</span>, <span class="va">expected</span>, <span class="st">"/"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"^[0-9]+ tasks$"</span>, output <span class="op">=</span> <span class="st">"summary"</span>, compare <span class="op">=</span> <span class="va">matches</span><span class="op">)</span></span></code></pre></div>
+<p>When the pattern doesn’t match, the failure message shows the last
+value paparazzi read and the differences that <code>matches()</code>
+returned:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span></span>
+<span>    <span class="st">"^[0-9]+ items$"</span>,</span>
+<span>    output <span class="op">=</span> <span class="st">"summary"</span>,</span>
+<span>    compare <span class="op">=</span> <span class="va">matches</span>,</span>
+<span>    timeout <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `pz_expect_shiny_value()`:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Expected Shiny output "summary" to match "^[0-9]+ items$"</span></span>
+<span><span class="co">#&gt; Target: the page's Shiny session</span></span>
+<span><span class="co">#&gt; Last seen: "4 tasks" (differences: "4 tasks" doesn't match /^[0-9]+ items$/)</span></span>
+<span><span class="co">#&gt; Waited 1s.</span></span></code></pre></div>
+<p><code>compare</code> must return one <code>TRUE</code> or
+<code>FALSE</code>, or a character vector, so a test that works on every
+element of a vector, like <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl()</a></code> on a value with several
+elements, needs <code><a href="https://rdrr.io/r/base/all.html" class="external-link">all()</a></code> around it. If <code>compare</code>
+returns anything else or fails with an error, the expectation fails at
+once instead of retrying, because retrying wouldn’t change the
+answer.</p>
 <p>Test mode exposes the app’s server state to anyone who can reach the
 app, so use it for test apps rather than production ones. To start an
 app with paparazzi but without test mode, pass
@@ -302,6 +345,70 @@ whether the app has written anything to disk or to any other store
 outside the session.</p>
 </div>
 <div class="section level2">
+<h2 id="poll-for-a-value-or-check-it-once">Poll for a value or check it once<a class="anchor" aria-label="anchor" href="#poll-for-a-value-or-check-it-once"></a>
+</h2>
+<p><code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> polls: it passes at the first
+read that matches. That’s what you want when a value is on its way, such
+as the summary after a click or an export the app registers late. Poll
+for the positive condition you expect, like <code>"4 tasks"</code>,
+rather than for the old value to go away, and the expectation also waits
+for the app to catch up.</p>
+<p>Passing at the first match has a cost. The expectation shows that the
+value matched once, not that it has stopped changing. Suppose each click
+in an app makes two provider calls, one after the other, and we expect
+the export to reach <code>1</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># This can pass between the first call and the second</span></span>
+<span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#ask"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="fl">1L</span>, export <span class="op">=</span> <span class="st">"provider_calls"</span><span class="op">)</span></span></code></pre></div>
+<p>The count passes through <code>1</code> on its way to <code>2</code>,
+so the expectation can pass while the second call is still running. A
+passing poll like this doesn’t show that the app made exactly one
+call.</p>
+<p>For an exact count, we wait for something that only happens after the
+last change and then check the value once. A reply that the page shows
+is the best signal, because the page shows what a person using the app
+sees. <code><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle()</a></code> also works, but idle only
+means Shiny’s busy signal has cleared. Once the app has settled, read
+the value with <code><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value()</a></code> and compare it with an
+ordinary testthat expectation:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#ask"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_count.html">pz_expect_count</a></span><span class="op">(</span><span class="fl">2</span>, target <span class="op">=</span> <span class="st">".reply"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html" class="external-link">expect_identical</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, export <span class="op">=</span> <span class="st">"provider_calls"</span><span class="op">)</span>,</span>
+<span>  <span class="fl">2L</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>To keep paparazzi’s failure message, call
+<code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> with <code>timeout = 0</code>
+instead. It reads the value once and fails at once if the value doesn’t
+match:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, <span class="fl">2L</span>, export <span class="op">=</span> <span class="st">"provider_calls"</span>, timeout <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+<p>A value of <code>NULL</code> is still a value. An export that the app
+registers as <code>NULL</code>, for example a <code>last_error</code>
+that starts empty, is present, so
+<code>pz_expect_shiny_value(page, NULL, export = "last_error")</code>
+passes. A name the app hasn’t registered is absent, and absence never
+matches, not even <code>NULL</code>: the expectation retries until the
+timeout and then reports that the name never appeared.</p>
+<p><code>not = TRUE</code> also needs the name to be present, and it
+negates only the comparison. It passes at the first read of a present
+value that differs, which may be a value on its way to the one you want,
+so it can’t wait for a name to disappear. To check that a name isn’t
+there, read it once after the app has settled and expect the read to
+fail. Here we confirm that the app never registers a
+<code>retry_count</code>:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/expect_error.html" class="external-link">expect_error</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/pz_get_shiny_value.html">pz_get_shiny_value</a></span><span class="op">(</span><span class="va">page</span>, export <span class="op">=</span> <span class="st">"retry_count"</span><span class="op">)</span>,</span>
+<span>  <span class="st">"not present"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="share-one-app-across-pages">Share one app across pages<a class="anchor" aria-label="anchor" href="#share-one-app-across-pages"></a>
 </h2>
 <p>Each time you give <code><a href="../reference/pz_open.html">pz_open()</a></code> an app path, paparazzi
@@ -312,17 +419,17 @@ desktop window and a phone-sized one, start the app once with
 <code><a href="../reference/pz_serve_shiny.html">pz_serve_shiny()</a></code> and pass the handle it returns to each
 <code><a href="../reference/pz_open.html">pz_open()</a></code> call. Printing the handle shows the app’s URL and
 whether it’s running:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_serve_shiny.html">pz_serve_shiny</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">app</span></span>
-<span><span class="co">#&gt; &lt;paparazzi app&gt; http://127.0.0.1:5048/ -- running (pid 13000)</span></span>
+<span><span class="co">#&gt; &lt;paparazzi app&gt; http://127.0.0.1:5048/ -- running (pid 13024)</span></span>
 <span></span>
 <span><span class="va">desktop</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_open.html">pz_open</a></span><span class="op">(</span><span class="va">app</span>, width <span class="op">=</span> <span class="fl">1024</span>, height <span class="op">=</span> <span class="fl">640</span><span class="op">)</span></span>
 <span><span class="va">phone</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_open.html">pz_open</a></span><span class="op">(</span><span class="va">app</span>, width <span class="op">=</span> <span class="fl">390</span>, height <span class="op">=</span> <span class="fl">640</span>, mobile <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Each page gets its own Shiny session and its own task list. When we
 add a task on the desktop page, the phone page still shows the two tasks
 the app starts with:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">desktop</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/pz_set_value.html">pz_set_value</a></span><span class="op">(</span><span class="st">"Buy milk"</span>, target <span class="op">=</span> <span class="st">"#title"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -332,9 +439,9 @@ the app starts with:</p>
 <span><span class="co">#&gt; [1] "2 tasks"</span></span></code></pre></div>
 <p>Closing a page opened from a handle leaves the app running, and you
 stop the app yourself when you’re done. Before stopping it,
-<code>app$logs()</code> returns what the app printed, which helps when
-an app fails to start or errors partway through:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code>app$logs()</code> returns the app’s stdout and stderr, which helps
+when an app fails to start or errors partway through:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">desktop</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">phone</span><span class="op">)</span></span>
 <span></span>
@@ -354,7 +461,7 @@ a testthat expectation, and a failed one fails the test.
 <code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> opens a page and closes it when the test
 ends. Given an app path, it also starts the app and stops it when the
 test ends. Here’s the “Buy milk” step from earlier as a test:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">test_that</span><span class="op">(</span><span class="st">"adding a task updates the summary"</span>, <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -363,6 +470,12 @@ test ends. Here’s the “Buy milk” step from earlier as a test:</p>
 <span>    <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/pz_expect_text.html">pz_expect_text</a></span><span class="op">(</span><span class="st">"3 tasks"</span>, target <span class="op">=</span> <span class="st">"#summary"</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>A page opened from an app path owns the app paparazzi started for it,
+and <code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> stops that app when the test ends.
+While the test runs, the handle is reachable as <code>page$app</code>:
+<code>page$app$logs()</code> returns the app’s stdout and stderr, which
+helps when a test fails for a reason the page doesn’t show, such as an
+error inside the server.</p>
 <p>For your own app, give <code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> the path to the
 app’s directory. To share one running app across tests, start it with
 <code><a href="../reference/pz_serve_shiny.html">pz_serve_shiny()</a></code> in a setup file and pass the handle to
@@ -393,7 +506,7 @@ variable. Put this bootstrap at the top of <code>app.R</code>, before
 <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(mypackage)</a></code> and other package-dependent code. If
 <code>global.R</code> or <code>R/</code> helpers use the package, put
 the bootstrap at the start of <code>global.R</code> instead:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"MYPACKAGE_DEV_ROOT"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">pkgload</span><span class="fu">::</span><span class="fu"><a href="https://pkgload.r-lib.org/reference/load_all.html" class="external-link">load_all</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"MYPACKAGE_DEV_ROOT"</span><span class="op">)</span>,</span>
@@ -410,7 +523,7 @@ in <code>Suggests</code>.</p>
 <p>Your test passes the package root, or an empty string during R CMD
 check, when the version to test is the installed package that the check
 built:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dev_root</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/is_testing.html" class="external-link">is_checking</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="st">""</span></span>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
@@ -433,6 +546,190 @@ doesn’t source the package’s <code>R/</code> files a second time as app
 helpers after <code>load_all()</code> has loaded them.</p>
 </div>
 <div class="section level2">
+<h2 id="test-startup-and-protocol-behavior">Test startup and protocol behavior<a class="anchor" aria-label="anchor" href="#test-startup-and-protocol-behavior"></a>
+</h2>
+<p>Actions like <code><a href="../reference/pz_act_click.html">pz_act_click()</a></code> and
+<code><a href="../reference/pz_act_type.html">pz_act_type()</a></code> do what a person using the app can do once
+the page is interactive. Some behavior is out of that person’s
+reach:</p>
+<ul>
+<li>what the page does before its Shiny connection is ready</li>
+<li>a message box that the app keeps locked until the server
+answers</li>
+<li>a connection that a test needs to hold open</li>
+<li>a packet that a real server would never send</li>
+<li>an input that has no control on the page</li>
+</ul>
+<p>For these, the test sets up the state through Shiny’s protocol
+instead. That doesn’t replace the actions: once the state exists, the
+test goes back to expectations about what the page shows.</p>
+<p>An input with no control is the simplest case.
+<code><a href="../reference/pz_set_shiny_input.html">pz_set_shiny_input()</a></code> sets an input through its binding, so
+for a name that no control on the page has bound, it fails with an error
+of class <code>paparazzi_error_binding</code>:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_set_shiny_input.html">pz_set_shiny_input</a></span><span class="op">(</span><span class="st">"probe"</span>, <span class="st">"hi"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `pz_set_shiny_input()`:</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Input <span style="color: #0000BB;">"probe"</span> in scope <span style="color: #0000BB;">"document"</span> has no bound Shiny input binding.</span></span></code></pre></div>
+<p>The page still has Shiny’s own JavaScript API.
+<code>Shiny.setInputValue()</code> sends a value for any input name,
+bound or not. <code><a href="../reference/pz_evaluate.html">pz_evaluate()</a></code> runs that call in the page. It
+returns the value of the JavaScript instead of the context, so we wrap
+it in <code><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible()</a></code> and start a new chain to check the
+result. The server’s side is what <code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code>
+reads:</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_evaluate.html">pz_evaluate</a></span><span class="op">(</span><span class="va">page</span>, <span class="st">"Shiny.setInputValue('probe', 'hi')"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"hi"</span>, input <span class="op">=</span> <span class="st">"probe"</span><span class="op">)</span></span></code></pre></div>
+<p>Instrumenting the page before the app starts needs one more tool. The
+Shiny client opens its WebSocket while the page loads, so a script added
+after <code><a href="../reference/pz_open.html">pz_open()</a></code> returns runs too late.
+<code><a href="../reference/pz_chromote.html">pz_chromote()</a></code> gives you the page’s Chrome session, and
+Chrome can register a script to run in every new document before the
+page’s own scripts. We use that to hold the server’s messages in the
+browser until the test lets them through.</p>
+<p>Our example is an app with a Send button that starts out disabled.
+The server enables it when it first answers:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># In the app</span></span>
+<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu">fluidPage</span><span class="op">(</span></span>
+<span>  <span class="fu">textInput</span><span class="op">(</span><span class="st">"message"</span>, <span class="st">"Message"</span><span class="op">)</span>,</span>
+<span>  <span class="fu">actionButton</span><span class="op">(</span><span class="st">"send"</span>, <span class="st">"Send"</span>, disabled <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">updateActionButton</span><span class="op">(</span><span class="va">session</span>, <span class="st">"send"</span>, disabled <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>By the time <code><a href="../reference/pz_open.html">pz_open()</a></code> returns, the button is already
+enabled. To see it locked, the test has to stop the enabling message
+from reaching the page, then let it through:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">hold_server_messages</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
+<span><span class="st">(() =&gt; {</span></span>
+<span><span class="st">  const queue = [];</span></span>
+<span><span class="st">  window.__hold = {</span></span>
+<span><span class="st">    held: true,</span></span>
+<span><span class="st">    release() {</span></span>
+<span><span class="st">      this.held = false;</span></span>
+<span><span class="st">      queue.splice(0).forEach((deliver) =&gt; deliver());</span></span>
+<span><span class="st">    }</span></span>
+<span><span class="st">  };</span></span>
+<span><span class="st">  window.WebSocket = class extends WebSocket {</span></span>
+<span><span class="st">    set onmessage(handler) {</span></span>
+<span><span class="st">      super.onmessage = (event) =&gt;</span></span>
+<span><span class="st">        window.__hold.held ? queue.push(() =&gt; handler(event)) : handler(event);</span></span>
+<span><span class="st">    }</span></span>
+<span><span class="st">  };</span></span>
+<span><span class="st">})()</span></span>
+<span><span class="st">"</span></span>
+<span></span>
+<span><span class="fu">test_that</span><span class="op">(</span><span class="st">"Send stays locked until the server's first message arrives"</span>, <span class="op">{</span></span>
+<span>  <span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_serve_shiny.html">pz_serve_shiny</a></span><span class="op">(</span><span class="fu">test_path</span><span class="op">(</span><span class="st">"apps/chat"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">withr</span><span class="fu">::</span><span class="fu"><a href="https://withr.r-lib.org/reference/defer.html" class="external-link">defer</a></span><span class="op">(</span><span class="va">app</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># [1] Install the hold before the app's page exists</span></span>
+<span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="st">"about:blank"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/pz_chromote.html">pz_chromote</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span><span class="op">$</span><span class="va">Page</span><span class="op">$</span><span class="fu">addScriptToEvaluateOnNewDocument</span><span class="op">(</span></span>
+<span>    source <span class="op">=</span> <span class="va">hold_server_messages</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># [2] Load the app and check the locked state</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_nav_goto.html">pz_nav_goto</a></span><span class="op">(</span><span class="va">app</span><span class="op">$</span><span class="va">url</span>, wait <span class="op">=</span> <span class="st">"load"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_expect_enabled.html">pz_expect_enabled</a></span><span class="op">(</span>target <span class="op">=</span> <span class="st">"#send"</span>, not <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># [3] Release the messages and check the unlocked state</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_evaluate.html">pz_evaluate</a></span><span class="op">(</span><span class="va">page</span>, <span class="st">"window.__hold.release()"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/pz_expect_enabled.html">pz_expect_enabled</a></span><span class="op">(</span>target <span class="op">=</span> <span class="st">"#send"</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Install the hold before the app’s page exists.</strong> The
+test opens a blank page, which owns no app, and asks Chrome to run
+<code>hold_server_messages</code> in every document the page loads from
+then on. The script replaces <code>WebSocket</code> with a subclass that
+queues each message the client’s <code>onmessage</code> handler would
+receive until <code>window.__hold.release()</code> runs.</li>
+<li>
+<strong>Load the app and check the locked state.</strong>
+<code><a href="../reference/pz_nav_goto.html">pz_nav_goto()</a></code> with <code>wait = "load"</code> returns when
+the document has loaded, without waiting for Shiny to go idle. The
+server’s message is waiting in the queue, so Send is still
+disabled.</li>
+<li>
+<strong>Release the messages and check the unlocked state.</strong>
+Releasing delivers the queue in order.
+<code><a href="../reference/pz_wait_for_shiny_idle.html">pz_wait_for_shiny_idle()</a></code> lets the page settle, and the
+expectation checks the result a person using the app would see: an
+enabled button.</li>
+</ol>
+<p>Because <code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> opened the blank page, closing
+it doesn’t stop the app, so the test stops the app itself with
+<code>withr::defer(app$stop())</code>.</p>
+<p>The hold relies on the Shiny client assigning <code>onmessage</code>
+on its WebSocket, which is how the client works today. If a later
+version of Shiny changes that, update the hold; the rest of the test
+stays the same. A held connection or a malformed message delivered to
+the app works the same way: a script that runs before the document sets
+up the state, written against the Shiny client you test. Keep the script
+to that setup, and write the expectations in terms of what the page
+shows.</p>
+</div>
+<div class="section level2">
+<h2 id="check-a-javascript-condition">Check a JavaScript condition<a class="anchor" aria-label="anchor" href="#check-a-javascript-condition"></a>
+</h2>
+<p><code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> and <code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> both
+run JavaScript you write, but they take different JavaScript, which
+makes them easy to mix up.</p>
+<p><code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> is an expectation about elements. Its
+<code>expr</code> is a function that receives one element, and
+<code>target</code> says which elements. The expectation needs at least
+one match, and the function must be true for every match. It retries
+until the function holds or the timeout runs out, and
+<code>not = TRUE</code> inverts the check. Here every task in the list
+carries one of the three priorities:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_expect_js.html">pz_expect_js</a></span><span class="op">(</span></span>
+<span>    <span class="st">"el =&gt; ['low', 'normal', 'high'].includes(el.dataset.priority)"</span>,</span>
+<span>    target <span class="op">=</span> <span class="st">".task"</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> is a wait on the page. Its
+<code>expr</code> is an expression, not a function. The expression has
+no <code>el</code> and no <code>target</code>, so it can look at
+anything on the page. paparazzi evaluates it again and again until the
+result is truthy, and it awaits a promise that the expression returns,
+so a condition can be asynchronous. When the timeout runs out first, it
+throws an error. Here we wait until the list shows at least two
+tasks:</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">page</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/pz_wait_for_js.html">pz_wait_for_js</a></span><span class="op">(</span><span class="st">"document.querySelectorAll('.task').length &gt;= 2"</span><span class="op">)</span></span></code></pre></div>
+<p>Passing each function the other’s kind of JavaScript fails in
+different ways. <code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> with a bare expression has
+nothing to call, so it fails with a JavaScript error
+(<code>predicate is not a function</code>).
+<code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> with a function raises no error at all. A
+function is truthy, so the wait passes at its first poll and never calls
+the function:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Passes at once, without checking any priority</span></span>
+<span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_wait_for_js.html">pz_wait_for_js</a></span><span class="op">(</span><span class="st">"el =&gt; el.dataset.priority === 'nope'"</span><span class="op">)</span></span></code></pre></div>
+<p>For the same reason, the function that <code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code>
+calls must be synchronous. An <code>async</code> function returns a
+promise, which is also truthy, so the expectation passes whatever the
+promise would have resolved to. Put a condition that needs
+<code>await</code> in <code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code>.</p>
+<p>Reach for <code><a href="../reference/pz_expect_js.html">pz_expect_js()</a></code> when the check is a property of
+selected elements that the built-in expectations don’t cover, and for
+<code><a href="../reference/pz_wait_for_js.html">pz_wait_for_js()</a></code> when you’re waiting on a condition that
+belongs to the page as a whole. To wait on a value in the Shiny server
+rather than on the page, use <code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code>.</p>
+</div>
+<div class="section level2">
 <h2 id="record-a-demo">Record a demo<a class="anchor" aria-label="anchor" href="#record-a-demo"></a>
 </h2>
 <p>You record a Shiny app the same way as any other page. Here, we’ll
@@ -440,7 +737,7 @@ stage the page so the cursor glides in from the left and each step
 pauses for 0.4 seconds, then wrap the steps in <code><a href="../reference/pz_record.html">pz_record()</a></code>.
 We assign the staged page back to <code>page</code> so that the staged
 settings also apply to the steps inside <code><a href="../reference/pz_record.html">pz_record()</a></code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_stage.html">pz_stage</a></span><span class="op">(</span>enter <span class="op">=</span> <span class="st">"left"</span>, pause <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span></span>
@@ -455,7 +752,7 @@ settings also apply to the steps inside <code><a href="../reference/pz_record.ht
 <span>    format <span class="op">=</span> <span class="st">"gif"</span>,</span>
 <span>    scale <span class="op">=</span> <span class="fl">0.6</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
-<p><img src="shiny_files/figure-html/unnamed-chunk-11-1.gif" class="r-plt" alt="A cursor glides to the title input, types Water the plants, and clicks Add. The task count changes from 4 to 5 and the new task appears at the end of the list."></p>
+<p><img src="shiny_files/figure-html/unnamed-chunk-18-1.gif" class="r-plt" alt="A cursor glides to the title input, types Water the plants, and clicks Add. The task count changes from 4 to 5 and the new task appears at the end of the list."></p>
 <p>The video shows the new task at the end of the list because
 <code><a href="../reference/pz_expect_text.html">pz_expect_text()</a></code> waits for the server to add it before the
 recording ends.</p>

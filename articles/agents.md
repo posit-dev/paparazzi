@@ -156,7 +156,8 @@ Read the reference that matches the task.
   captions.
 - [Shiny](https://posit-dev.github.io/paparazzi/articles/agents-shiny.md):
   app processes, Shiny readiness, setting bound inputs, reading and
-  expecting Shiny values, module IDs and sharing one app across pages.
+  expecting Shiny values, module IDs, sharing one app across pages,
+  protocol-level test setup and JavaScript conditions.
 
 ## Installing this skill
 

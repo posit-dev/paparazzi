@@ -78,7 +78,8 @@ failed poll.</p>
 
 <dt id="arg-expr">expr<a class="anchor" aria-label="anchor" href="#arg-expr"></a></dt>
 <dd><p>A string of JavaScript that evaluates truthy when the
-condition holds. A returned promise is awaited first.</p></dd>
+condition holds. It is an expression about the page, not a function of
+an element. A returned promise is awaited first.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -96,12 +97,18 @@ default.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>There is deliberately no element-state wait (<code>pz_wait_for(target, state =)</code>): <code><a href="pz_expect_visible.html">pz_expect_visible()</a></code>, <code><a href="pz_expect_visible.html">pz_expect_hidden()</a></code>, and
+    <p><code>expr</code> is an expression about the whole page, not a function of an
+element: it has no <code>el</code> and no <code>target</code>. A function such as
+<code>"el =&gt; el.disabled"</code> is itself truthy, so the wait passes at the
+first poll without calling it. To check a predicate on selected
+elements, use <code><a href="pz_expect_js.html">pz_expect_js()</a></code>, which takes a function.</p>
+<p>There is deliberately no element-state wait (<code>pz_wait_for(target, state =)</code>): <code><a href="pz_expect_visible.html">pz_expect_visible()</a></code>, <code><a href="pz_expect_visible.html">pz_expect_hidden()</a></code>, and
 <code><a href="pz_expect_exists.html">pz_expect_exists()</a></code> with <code>not = TRUE</code> already retry, so they wait.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="pz_wait_for_stable.html">pz_wait_for_stable()</a></code>, <code><a href="pz_wait_for_navigation.html">pz_wait_for_navigation()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="pz_expect_js.html">pz_expect_js()</a></code>, <code><a href="pz_wait_for_stable.html">pz_wait_for_stable()</a></code>,
+<code><a href="pz_wait_for_navigation.html">pz_wait_for_navigation()</a></code></p></div>
     </div>
 
     <div class="section level2">

@@ -9,7 +9,26 @@ a single printable character. Mod resolves to Meta on browsers reporting
 a Mac platform (navigator.userAgentData.platform or navigator.platform),
 and Control otherwise. Following Playwright, an uppercase
 letter or shifted symbol implies Shift: &quot;Control+A&quot; sends
-Control+Shift+A.
+Control+Shift+A. Use lowercase &quot;Mod+a&quot; to select all in the focused
+input, textarea, or editable element.
+On Mac, Chrome ignores a Command key event unless it also names the
+editing command, so paparazzi sends the command with these chords:
+Meta+a, Meta+c, Meta+x, Meta+v, Meta+z, Meta+Shift+z,
+Meta+Backspace, Meta+Delete, the four arrow keys with Meta, and
+ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+Control chords get the same treatment, because a Mac user's Control
+keys are text-field bindings rather than shortcuts: Control+a and
+Control+e move to the start and end of the paragraph, Control+k
+deletes to the paragraph's end, Control+d and Control+h delete
+forward and backward, Control+b and Control+f move by a character,
+Control+p and Control+n move up and down a line, and Control+t
+transposes the characters around the caret. With Shift added, the same
+Control chords extend the selection instead of moving the caret:
+Control+A/E reach the paragraph's start and end, Control+B/F move
+a character, and Control+P/N a line, whether the key is written
+capitalized or as Control+Shift+a. Control+Alt+b and Control+Alt+f
+move by a word. So Control+a doesn't select all on Mac; use Mod+a.
+Other chords go through as plain key events.
 Keys only reach focused elements; call pz_act_click() or pz_act_focus()
 first to focus the element you're typing into."><meta property="og:description" content="Presses one or more key combinations against whatever the page
 currently has focused, e.g. &quot;Enter&quot;, &quot;Control+A&quot;,
@@ -21,7 +40,26 @@ a single printable character. Mod resolves to Meta on browsers reporting
 a Mac platform (navigator.userAgentData.platform or navigator.platform),
 and Control otherwise. Following Playwright, an uppercase
 letter or shifted symbol implies Shift: &quot;Control+A&quot; sends
-Control+Shift+A.
+Control+Shift+A. Use lowercase &quot;Mod+a&quot; to select all in the focused
+input, textarea, or editable element.
+On Mac, Chrome ignores a Command key event unless it also names the
+editing command, so paparazzi sends the command with these chords:
+Meta+a, Meta+c, Meta+x, Meta+v, Meta+z, Meta+Shift+z,
+Meta+Backspace, Meta+Delete, the four arrow keys with Meta, and
+ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+Control chords get the same treatment, because a Mac user's Control
+keys are text-field bindings rather than shortcuts: Control+a and
+Control+e move to the start and end of the paragraph, Control+k
+deletes to the paragraph's end, Control+d and Control+h delete
+forward and backward, Control+b and Control+f move by a character,
+Control+p and Control+n move up and down a line, and Control+t
+transposes the characters around the caret. With Shift added, the same
+Control chords extend the selection instead of moving the caret:
+Control+A/E reach the paragraph's start and end, Control+B/F move
+a character, and Control+P/N a line, whether the key is written
+capitalized or as Control+Shift+a. Control+Alt+b and Control+Alt+f
+move by a word. So Control+a doesn't select all on Mac; use Mod+a.
+Other chords go through as plain key events.
 Keys only reach focused elements; call pz_act_click() or pz_act_focus()
 first to focus the element you're typing into."><meta property="og:image" content="https://posit-dev.github.io/paparazzi/logo.png"><script defer src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js" data-max-height="43" data-light-bg="#666f76" data-light-fg="#f9f9f9"></script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -82,7 +120,26 @@ a single printable character. <code>Mod</code> resolves to Meta on browsers repo
 a Mac platform (<code>navigator.userAgentData.platform</code> or <code>navigator.platform</code>),
 and Control otherwise. Following Playwright, an uppercase
 letter or shifted symbol implies Shift: <code>"Control+A"</code> sends
-Control+Shift+A.</p>
+Control+Shift+A. Use lowercase <code>"Mod+a"</code> to select all in the focused
+input, textarea, or editable element.</p>
+<p>On Mac, Chrome ignores a Command key event unless it also names the
+editing command, so paparazzi sends the command with these chords:
+<code>Meta+a</code>, <code>Meta+c</code>, <code>Meta+x</code>, <code>Meta+v</code>, <code>Meta+z</code>, <code>Meta+Shift+z</code>,
+<code>Meta+Backspace</code>, <code>Meta+Delete</code>, the four arrow keys with Meta, and
+ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+Control chords get the same treatment, because a Mac user's Control
+keys are text-field bindings rather than shortcuts: <code>Control+a</code> and
+<code>Control+e</code> move to the start and end of the paragraph, <code>Control+k</code>
+deletes to the paragraph's end, <code>Control+d</code> and <code>Control+h</code> delete
+forward and backward, <code>Control+b</code> and <code>Control+f</code> move by a character,
+<code>Control+p</code> and <code>Control+n</code> move up and down a line, and <code>Control+t</code>
+transposes the characters around the caret. With Shift added, the same
+Control chords extend the selection instead of moving the caret:
+<code>Control+A</code>/<code>E</code> reach the paragraph's start and end, <code>Control+B</code>/<code>F</code> move
+a character, and <code>Control+P</code>/<code>N</code> a line, whether the key is written
+capitalized or as <code>Control+Shift+a</code>. <code>Control+Alt+b</code> and <code>Control+Alt+f</code>
+move by a word. So <code>Control+a</code> doesn't select all on Mac; use <code>Mod+a</code>.
+Other chords go through as plain key events.</p>
 <p>Keys only reach focused elements; call <code><a href="pz_act_click.html">pz_act_click()</a></code> or <code><a href="pz_act_focus.html">pz_act_focus()</a></code>
 first to focus the element you're typing into.</p>
     </div>
@@ -136,6 +193,20 @@ focused editable descendant. Scrolling with <code>by</code> or <code>to</code> s
 container. An explicit target is scrolled into view first when needed. A few
 actions, like <code>pz_act_press()</code>, take no target and act on the focused element
 instead.</p>
+<p>Before a pointer action such as <code><a href="pz_act_click.html">pz_act_click()</a></code> sends input, paparazzi
+waits for its target to be actionable: holding still, visible with a
+non-empty box, and receiving pointer events at its center instead of being
+covered. Holding still means the same bounding box in two consecutive
+animation frames, so a button inside a sliding drawer is clicked where the
+drawer comes to rest. Animations elsewhere on the page, or a color fade on
+the target, don't delay the action.</p>
+<p>If the target isn't actionable by the page's timeout, the error names the
+condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole container
+to settle, use <code><a href="pz_wait_for_stable.html">pz_wait_for_stable()</a></code> first.</p>
+<p>In a background tab or an occluded window, Chrome pauses animation frames.
+paparazzi compares the box between timer ticks instead, and a timeout for a
+target that is still moving says the page isn't producing animation frames.</p>
 <p>While the page is recording, actions are staged as <code><a href="pz_stage.html">pz_stage()</a></code> sets them
 up: the cursor glides to pointer targets, typing is paced, scrolls normally
 use the mouse wheel, and the page holds for the staged <code>pause</code> afterward.

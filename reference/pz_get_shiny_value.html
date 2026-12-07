@@ -123,6 +123,12 @@ expressions in the live session, so exports must be free of side
 effects. It belongs in tests, not production apps. Reading a value
 needs shiny 1.0.4 or later installed.</p>
     </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code> to wait for a value to match. To check
+an exact value once, read it with <code>pz_get_shiny_value()</code> and pass it to
+a testthat expectation.</p></div>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -132,6 +138,9 @@ needs shiny 1.0.4 or later installed.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="pz_set_shiny_input.html">pz_set_shiny_input</a></span><span class="op">(</span><span class="st">"title"</span>, <span class="st">"Buy milk"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pz_get_shiny_value</span><span class="op">(</span><span class="va">page</span>, input <span class="op">=</span> <span class="st">"title"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># An output holds what the app last sent to the browser</span></span></span>
+<span class="r-in"><span><span class="fu">pz_get_shiny_value</span><span class="op">(</span><span class="va">page</span>, output <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>

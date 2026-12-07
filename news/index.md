@@ -2,6 +2,45 @@
 
 ## paparazzi 0.0.0.9000
 
+- Every context reaches the serving handle as `ctx$app`, not just the
+  root page (`page$app`). Staging a page with
+  [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)
+  used to hide the handle behind `ctx$page$app`; now `ctx$app$logs()`
+  returns the app’s stdout and stderr the same way from any context in a
+  chain.
+
+- [`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+  reads one input, output, or app-defined test value (registered with
+  `session$exportTestValues()`) from the page’s Shiny session as an
+  ordinary R value, and ends the chain.
+  [`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md)
+  waits for such a value to match what you expect, so a test can assert
+  on app state without scraping the DOM. Names inside modules are the
+  fully qualified ones, such as `"editor-priority"`.
+
+- [`pz_serve_shiny()`](https://posit-dev.github.io/paparazzi/reference/pz_serve_shiny.md),
+  [`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md),
+  and
+  [`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+  now launch every Shiny app with `test.mode = TRUE`, which the Shiny
+  value functions need, unless `shiny_options` sets `test.mode` itself.
+  To run an app without it, pass
+  `shiny_options = list(test.mode = FALSE)`. Test mode exposes server
+  state to anyone who can reach the app, so it suits test apps rather
+  than production ones.
+
+- Pointer actions now wait for the target to stop moving before they
+  send input: its bounding box must be the same in two consecutive
+  animation frames. A target that never settles, such as one sliding
+  forever, times out with an error that says it was still moving,
+  instead of receiving the click wherever it happens to be. If the page
+  isn’t producing animation frames, as in a background tab, paparazzi
+  compares the box between timer ticks instead of waiting out the
+  timeout. To wait for several elements or a whole container to settle,
+  use
+  [`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md)
+  first.
+
 - Caption text is now optically centered in its pill on Chromium 133 and
   newer via `text-box: trim-both cap alphabetic`; older browsers keep
   the previous em-box-centered rendering. Caption padding is now
@@ -47,6 +86,42 @@
   [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)’s
   `match`, or `pz_get_text(raw = TRUE)`, for whitespace-sensitive
   checks.
+
+- [`pz_act_select_text()`](https://posit-dev.github.io/paparazzi/reference/pz_act_select_text.md)
+  now selects text in `<input>` and `<textarea>` values. paparazzi finds
+  the first occurrence of `text` in the control’s value, focuses the
+  control, and selects that range, so a following
+  [`pz_act_type()`](https://posit-dev.github.io/paparazzi/reference/pz_act_type.md)
+  replaces it. A recording moves the cursor to the control without
+  animating a drag, since a value has no text geometry. Input types that
+  can’t hold a selection, such as `email`, raise an error. Selection of
+  DOM text and contenteditable text works as before.
+
+- `pz_act_press("Mod+a")` now selects everything in the focused input,
+  textarea, or contenteditable element on Mac. Chrome on macOS takes
+  editing shortcuts from the platform command list, so paparazzi sends
+  the `selectAll` command with a bare Meta+A when the page reports a Mac
+  platform. The same fix now covers the other Command chords that did
+  nothing: `Meta+c`, `Meta+x`, `Meta+v`, `Meta+z`, `Meta+Shift+z`,
+  `Meta+Backspace`, and Meta with the arrow keys (with or without
+  Shift), plus Alt with ArrowUp and ArrowDown (with or without Shift).
+  `Meta+Delete` now deletes forward to the end of the line. Control
+  chords carry their commands too, since on a Mac they are the
+  emacs-style text-field bindings: `Control+a`/`e` (start and end of the
+  paragraph), `k` (delete to the end of the paragraph), `d`/`h` (delete
+  forward and backward), `b`/`f` (move a character), `p`/`n` (move up
+  and down a line), and `t` (transpose). The same Control chords with
+  Shift extend the selection instead: `Control+A`/`E` (to the
+  paragraph’s start and end), `Control+B`/`F` (a character back and
+  forward), and `Control+P`/`N` (a line up and down), whether the key is
+  written capitalized or as `Control+Shift+a`. With Alt,
+  `Control+Alt+b`/`f` move by a word. `Control+a` therefore no longer
+  leaves the caret where it was on a Mac; use `Mod+a` to select
+  everything.
+
+- [`pz_act_type()`](https://posit-dev.github.io/paparazzi/reference/pz_act_type.md)
+  with `target = NULL` now also preserves a held selection in a focused
+  `<input>` or `<textarea>` within the current scope.
 
 - [`pz_act_type()`](https://posit-dev.github.io/paparazzi/reference/pz_act_type.md)
   with `target = NULL` now preserves a held selection in an

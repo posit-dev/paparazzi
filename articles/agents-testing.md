@@ -99,8 +99,13 @@ testthat::test_that("adding a task updates the summary", {
 })
 ```
 
-See Shiny for the three kinds of values, test mode, and what an app
-registers with `exportTestValues()`.
+An expectation passes at the first matching read, so it can pass on the
+way to a final value. For an exact count, wait for something the page
+shows after the last change, then read once with
+[`pz_get_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_get_shiny_value.md)
+and compare with testthat, or pass `timeout = 0`. See Shiny for the
+three kinds of values, comparators, `not = TRUE`, test mode, and what an
+app registers with `exportTestValues()`.
 
 ## Match text and values
 
@@ -183,9 +188,17 @@ for reactive work,
 [`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md)
 for settled layout or text, or
 [`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
-for a JavaScript predicate.
+for a page-level JavaScript expression.
 [`pz_wait()`](https://posit-dev.github.io/paparazzi/reference/pz_wait.md)
 is a fixed wait that keeps the browser running, recordings included.
+
+Pointer actions already wait for their own target to stop moving: a
+click waits until the target’s bounding box is the same in two
+consecutive animation frames. If the page isn’t producing frames, as in
+a background tab, the click compares the box between timer ticks instead
+of hanging. When the next step depends on several elements or a whole
+container settling, such as a list that reflows after an insert, wait
+for it with `pz_wait_for_stable(prop = "rect")` first.
 
 ``` r
 
@@ -259,9 +272,9 @@ pz_with_page(pz_example("tasks"), function(page) {
 
 For checks no built-in expectation covers,
 [`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
-takes a JavaScript function that receives each matched element and
-returns `true` or `false`. At the root, the target defaults to the page
-body. To read a value rather than check one,
+takes a JavaScript function that receives each matched element; the
+check passes when every match returns a truthy value. At the root, the
+target defaults to the page body. To read a value rather than check one,
 [`pz_evaluate()`](https://posit-dev.github.io/paparazzi/reference/pz_evaluate.md)
 evaluates JavaScript in the page and returns the result; it ends the
 chain, so assign it instead of piping it.
@@ -270,6 +283,28 @@ chain, so assign it instead of piping it.
 
 pz_with_page(pz_example("tasks"), function(page) {
   page |>
+    pz_expect_js("el => el.querySelectorAll('.task').length === 7")
+})
+```
+
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
+takes different JavaScript: an expression about the whole page, with no
+`el` and no `target`, polled until it’s truthy. Don’t swap the two. A
+function given to
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
+is truthy, so the wait passes at once without calling it; a bare
+expression given to
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
+fails with a JavaScript error. Keep the
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
+function synchronous, since an `async` function returns a promise that
+is always truthy. See the Shiny reference for the two side by side.
+
+``` r
+
+pz_with_page(pz_example("tasks"), function(page) {
+  page |>
+    pz_wait_for_js("document.querySelectorAll('.task').length === 7") |>
     pz_expect_js("el => el.querySelectorAll('.task').length === 7")
 })
 ```

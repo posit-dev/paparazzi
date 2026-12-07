@@ -9,7 +9,28 @@ Escape, Backspace, arrows, F1-F12, ...) or a single printable character.
 `Mod` resolves to Meta on browsers reporting a Mac platform
 (`navigator.userAgentData.platform` or `navigator.platform`), and
 Control otherwise. Following Playwright, an uppercase letter or shifted
-symbol implies Shift: `"Control+A"` sends Control+Shift+A.
+symbol implies Shift: `"Control+A"` sends Control+Shift+A. Use lowercase
+`"Mod+a"` to select all in the focused input, textarea, or editable
+element.
+
+On Mac, Chrome ignores a Command key event unless it also names the
+editing command, so paparazzi sends the command with these chords:
+`Meta+a`, `Meta+c`, `Meta+x`, `Meta+v`, `Meta+z`, `Meta+Shift+z`,
+`Meta+Backspace`, `Meta+Delete`, the four arrow keys with Meta, and
+ArrowUp and ArrowDown with Alt. Arrow chords also work with Shift added.
+Control chords get the same treatment, because a Mac user's Control keys
+are text-field bindings rather than shortcuts: `Control+a` and
+`Control+e` move to the start and end of the paragraph, `Control+k`
+deletes to the paragraph's end, `Control+d` and `Control+h` delete
+forward and backward, `Control+b` and `Control+f` move by a character,
+`Control+p` and `Control+n` move up and down a line, and `Control+t`
+transposes the characters around the caret. With Shift added, the same
+Control chords extend the selection instead of moving the caret:
+`Control+A`/`E` reach the paragraph's start and end, `Control+B`/`F`
+move a character, and `Control+P`/`N` a line, whether the key is written
+capitalized or as `Control+Shift+a`. `Control+Alt+b` and `Control+Alt+f`
+move by a word. So `Control+a` doesn't select all on Mac; use `Mod+a`.
+Other chords go through as plain key events.
 
 Keys only reach focused elements; call
 [`pz_act_click()`](https://posit-dev.github.io/paparazzi/reference/pz_act_click.md)
@@ -66,6 +87,27 @@ can instead preserve a held selection in a focused editable descendant.
 Scrolling with `by` or `to` scrolls the scope's container. An explicit
 target is scrolled into view first when needed. A few actions, like
 `pz_act_press()`, take no target and act on the focused element instead.
+
+Before a pointer action such as
+[`pz_act_click()`](https://posit-dev.github.io/paparazzi/reference/pz_act_click.md)
+sends input, paparazzi waits for its target to be actionable: holding
+still, visible with a non-empty box, and receiving pointer events at its
+center instead of being covered. Holding still means the same bounding
+box in two consecutive animation frames, so a button inside a sliding
+drawer is clicked where the drawer comes to rest. Animations elsewhere
+on the page, or a color fade on the target, don't delay the action.
+
+If the target isn't actionable by the page's timeout, the error names
+the condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole
+container to settle, use
+[`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md)
+first.
+
+In a background tab or an occluded window, Chrome pauses animation
+frames. paparazzi compares the box between timer ticks instead, and a
+timeout for a target that is still moving says the page isn't producing
+animation frames.
 
 While the page is recording, actions are staged as
 [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)

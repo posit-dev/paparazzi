@@ -1,9 +1,7 @@
 # Select text inside an element
 
 Auto-waits for a match, then highlights the exact `text` inside it.
-paparazzi finds the substring among the element's text nodes and sets
-the page's real window selection, even when the match spans inline tags
-such as `<em>` and `<strong>`. Typing afterwards replaces it – call
+Typing afterwards replaces the selection – call
 [`pz_act_type()`](https://posit-dev.github.io/paparazzi/reference/pz_act_type.md)
 with `target = NULL`, which inserts into whatever has focus.
 
@@ -41,16 +39,35 @@ pz_act_select_text(ctx, text, ..., target = NULL)
 
 ## Details
 
-While recording with a visible cursor, paparazzi animates a drag across
-the text, then sets the exact selection with the browser's Range API.
-The drag sends real mouse-move events, which can trigger page hover
-effects such as tooltips or hover menus. Outside a recording, selection
-is instant and leaves the cursor where it was, without sending
-mouse-move events.
+paparazzi selects text differently depending on the target:
 
-A contenteditable target is focused too (dragging across editable text
-focuses it, and that focus is where the typing lands); a static target
-is not.
+- **Form values.** In an `<input>` or `<textarea>`, paparazzi focuses
+  the control and selects the first occurrence of `text` in its value.
+  The value isn't part of the page's DOM text, so this selection is
+  separate from the window selection. A masked password value matches on
+  the real value, and a textarea value can span lines. Input types that
+  can't hold a selection, such as `email` and `number`, raise an error.
+
+- **DOM text.** In other elements, paparazzi finds the substring among
+  the element's text nodes and sets the page's real window selection,
+  even when the match spans inline tags such as `<em>` and `<strong>`. A
+  static target isn't focused.
+
+- **Contenteditable text.** This is selected like DOM text, but the
+  target is also focused, because that focus is where typing lands.
+
+While recording with a visible cursor, paparazzi animates a drag across
+DOM or contenteditable text, then sets the exact selection with the
+browser's Range API. The drag sends real mouse-move events, which can
+trigger page hover effects such as tooltips or hover menus. A form value
+has no text geometry to drag across, so paparazzi moves the cursor to
+the control and selects the text there without a drag. Outside a
+recording, selection is instant and leaves the cursor where it was,
+without sending mouse-move events.
+
+To select a control's entire value, press `Mod+a` with
+[`pz_act_press()`](https://posit-dev.github.io/paparazzi/reference/pz_act_press.md)
+after focusing it.
 
 ## Acting on the page
 
@@ -68,6 +85,27 @@ Scrolling with `by` or `to` scrolls the scope's container. An explicit
 target is scrolled into view first when needed. A few actions, like
 [`pz_act_press()`](https://posit-dev.github.io/paparazzi/reference/pz_act_press.md),
 take no target and act on the focused element instead.
+
+Before a pointer action such as
+[`pz_act_click()`](https://posit-dev.github.io/paparazzi/reference/pz_act_click.md)
+sends input, paparazzi waits for its target to be actionable: holding
+still, visible with a non-empty box, and receiving pointer events at its
+center instead of being covered. Holding still means the same bounding
+box in two consecutive animation frames, so a button inside a sliding
+drawer is clicked where the drawer comes to rest. Animations elsewhere
+on the page, or a color fade on the target, don't delay the action.
+
+If the target isn't actionable by the page's timeout, the error names
+the condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole
+container to settle, use
+[`pz_wait_for_stable()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_stable.md)
+first.
+
+In a background tab or an occluded window, Chrome pauses animation
+frames. paparazzi compares the box between timer ticks instead, and a
+timeout for a target that is still moving says the page isn't producing
+animation frames.
 
 While the page is recording, actions are staged as
 [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)

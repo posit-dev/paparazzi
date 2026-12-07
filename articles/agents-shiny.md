@@ -193,9 +193,9 @@ its module prefix: `"editor-priority"` for an input or output, and
 `"editor-provider_calls"` for an export registered from the session of
 `moduleServer("editor", ...)`. Nested modules concatenate their
 prefixes. A name that isn’t present is an error naming the kind and
-name: an input before the browser has sent its first value, or an export
-before the app registers it. A registered value of `NULL` is present and
-comes back as `NULL`.
+name: an input before the browser has sent its first value, an output
+before its first render, or an export before the app registers it. A
+registered value of `NULL` is present and comes back as `NULL`.
 
 To wait for a value instead of reading once, expect it. The expectation
 retries until the value matches or the timeout elapses, and it retries
@@ -211,14 +211,85 @@ page |>
 
 The default comparison is
 [`all.equal()`](https://rdrr.io/r/base/all.equal.html), which tolerates
-small numeric differences. Pass a function of the read value and the
-expected value as `compare`:
-[`identical()`](https://rdrr.io/r/base/identical.html) for an exact
-match, or
+small numeric differences and accepts `2` for the integer `2L`. To
+compare another way, pass `compare`, a function of the read value and
+the expected value (`compare(actual, expected)`): `identical` for an
+exact, typed match, or
 [`waldo::compare()`](https://waldo.r-lib.org/reference/compare.html) to
 have structured values’ differences described in the failure message.
-`not = TRUE` still requires the name to be present and negates only the
-comparison.
+
+A function you write returns one `TRUE` or `FALSE`, or a character
+vector of differences where an empty vector means equal. The differences
+appear in the failure message, while a bare `FALSE` leaves only
+“compare() returned FALSE”. Wrap a vectorised test such as
+[`grepl()`](https://rdrr.io/r/base/grep.html) in
+[`all()`](https://rdrr.io/r/base/all.html). Any other return value, or
+an error, fails at once without retrying.
+
+``` r
+
+page |>
+  pz_expect_shiny_value("6 tasks", output = "summary", compare = identical)
+
+matches <- function(actual, expected) {
+  if (grepl(expected, actual)) {
+    return(character())
+  }
+  paste0("\"", actual, "\" doesn't match /", expected, "/")
+}
+page |>
+  pz_expect_shiny_value("^[0-9]+ tasks$", output = "summary", compare = matches)
+```
+
+## Poll or check once
+
+An expectation passes at the first read that matches. Poll when a value
+is on its way, such as a render that lands or an export registered late,
+and poll for the positive condition you expect (`"6 tasks"`), not for
+the old value to go away.
+
+Passing once doesn’t show that a value has stopped changing. An
+expectation for a counter of `1` can pass on the way to `2`, so it can’t
+prove the app made exactly one call. For an exact count, wait for
+something that happens after the last change, preferably content on the
+page, then read once and compare with testthat.
+[`pz_wait_for_shiny_idle()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_shiny_idle.md)
+also works, but idle only means Shiny’s busy signal has cleared.
+`timeout = 0` is the one-shot form of the expectation, and keeps
+paparazzi’s failure message.
+
+Suppose each click on `#ask` makes two provider calls, one after the
+other. Wait for the second reply, then read the count once:
+
+``` r
+
+page |>
+  pz_act_click("#ask") |>
+  pz_expect_count(2, target = ".reply")
+
+testthat::expect_identical(
+  pz_get_shiny_value(page, export = "provider_calls"),
+  2L
+)
+# or: pz_expect_shiny_value(page, 2L, export = "provider_calls", timeout = 0)
+```
+
+`value = NULL` matches an export the app registered as `NULL`. An absent
+name never matches, not even `NULL`.
+
+`not = TRUE` requires the name to be present and negates only the
+comparison. It passes at the first present value that differs, possibly
+one on its way to the value you want, and it can’t wait for a name to be
+absent. To check that a name isn’t there, settle the app and expect the
+read to fail:
+
+``` r
+
+testthat::expect_error(
+  pz_get_shiny_value(page, export = "retry_count"),
+  "not present"
+)
+```
 
 Reading relies on Shiny’s test mode. Apps paparazzi launches run with
 `test.mode = TRUE` unless `shiny_options` sets `test.mode` itself. For
@@ -310,6 +381,10 @@ testthat::test_that("a high-priority task is shown in the list", {
 })
 ```
 
+A page opened from an app path owns its app. Reach the handle as
+`page$app`; `page$app$logs()` returns the app’s stdout and stderr, which
+helps when a test fails for a reason the page doesn’t show.
+
 `pz_open(timeout = )` sets the page’s default timeout, which every later
 wait and expectation inherits; pass a per-call `timeout` only to
 override it for one step.
@@ -382,6 +457,143 @@ A package with several test apps can put the bootstrap in a shared
 helper. If the app directory is the package root, add
 `R/_disable_autoload.r` so Shiny does not source the package’s `R/`
 files again as app helpers; `load_all()` already loaded them.
+
+## Instrument the protocol when a user can’t
+
+`pz_act_*()` actions model what a user can do once the page is
+interactive. Some behavior is out of a user’s reach: startup before the
+Shiny connection is ready, a message box the app locks until the server
+answers, a connection a test holds open, a message a real server would
+never send, or an input with no control. For these, set up the state
+through the protocol, then go back to expectations about what the page
+shows. Keep the instrumentation to the setup; it doesn’t replace user
+actions.
+
+An input with no bound control is the simplest case.
+[`pz_set_shiny_input()`](https://posit-dev.github.io/paparazzi/reference/pz_set_shiny_input.md)
+sets inputs through their bindings, so an unbound name fails with an
+error of class `paparazzi_error_binding`. Send the value with Shiny’s
+own JavaScript API through
+[`pz_evaluate()`](https://posit-dev.github.io/paparazzi/reference/pz_evaluate.md),
+which returns the JavaScript’s value instead of the context, so wrap it
+in [`invisible()`](https://rdrr.io/r/base/invisible.html) and start a
+new chain. Check what the server received with
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md):
+
+``` r
+
+invisible(pz_evaluate(page, "Shiny.setInputValue('probe', 'hi')"))
+page |> pz_expect_shiny_value("hi", input = "probe")
+```
+
+Startup needs a script that runs before the page’s own scripts, because
+the Shiny client opens its WebSocket while the page loads.
+`pz_chromote(page)` returns the page’s Chrome session, and
+`Page$addScriptToEvaluateOnNewDocument()` registers such a script. Open
+a blank page, register the script, then navigate to the app with
+`pz_nav_goto(app$url, wait = "load")`, which doesn’t wait for Shiny to
+go idle.
+
+This recipe holds the server’s messages in the browser, so a Send button
+that the app’s first server message enables stays locked until the test
+releases them. The app is generic:
+`actionButton("send", "Send", disabled = TRUE)` in the UI and
+`updateActionButton(session, "send", disabled = FALSE)` in the server.
+
+``` r
+
+hold_server_messages <- "
+(() => {
+  const queue = [];
+  window.__hold = {
+    held: true,
+    release() {
+      this.held = false;
+      queue.splice(0).forEach((deliver) => deliver());
+    }
+  };
+  window.WebSocket = class extends WebSocket {
+    set onmessage(handler) {
+      super.onmessage = (event) =>
+        window.__hold.held ? queue.push(() => handler(event)) : handler(event);
+    }
+  };
+})()
+"
+
+testthat::test_that("Send stays locked until the server's first message arrives", {
+  app <- pz_serve_shiny(testthat::test_path("apps/chat"))
+  withr::defer(app$stop())
+
+  page <- pz_local_page("about:blank")
+  pz_chromote(page)$Page$addScriptToEvaluateOnNewDocument(
+    source = hold_server_messages
+  )
+
+  page |>
+    pz_nav_goto(app$url, wait = "load") |>
+    pz_expect_enabled(target = "#send", not = TRUE)
+
+  invisible(pz_evaluate(page, "window.__hold.release()"))
+  page |>
+    pz_wait_for_shiny_idle() |>
+    pz_expect_enabled(target = "#send")
+})
+```
+
+Without the hold,
+[`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
+returns after the first message and Send is already enabled. A page
+opened from a blank page owns no app, so the test stops the app itself.
+
+The hold relies on the Shiny client assigning `socket.onmessage`; if a
+Shiny version changes that, update the script. A held connection or a
+malformed message works the same way: a pre-document script sets up the
+state, written against the Shiny client you test.
+
+## Choose the JavaScript condition
+
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
+and
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
+take different JavaScript. Don’t swap them.
+
+`pz_expect_js(ctx, expr, target)` is an expectation about elements.
+`expr` is a function that receives one element. It needs at least one
+match, the function must be truthy for every match, it retries until the
+timeout, and `not = TRUE` inverts it. `pz_wait_for_js(ctx, expr)` is a
+wait on the page. `expr` is an expression with no `el` and no `target`;
+paparazzi polls it until it’s truthy, awaits a returned promise, and
+throws if the timeout elapses first.
+
+``` r
+
+# Element predicate: a function of el, true for every .task
+page |>
+  pz_expect_js(
+    "el => ['low', 'normal', 'high'].includes(el.dataset.priority)",
+    target = ".task"
+  )
+
+# Page-level expression: no function, no el
+page |>
+  pz_wait_for_js("document.querySelectorAll('.task').length >= 2")
+```
+
+The mix-ups fail differently.
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
+with a bare expression has nothing to call and fails with a JavaScript
+error.
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md)
+with a function raises no error: a function is truthy, so the wait
+passes at its first poll without calling it. An `async` function given
+to
+[`pz_expect_js()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_js.md)
+also passes whatever it resolves to, because the promise is truthy; put
+a condition that needs `await` in
+[`pz_wait_for_js()`](https://posit-dev.github.io/paparazzi/reference/pz_wait_for_js.md).
+To wait on a value in the Shiny server, use
+[`pz_expect_shiny_value()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_shiny_value.md).
 
 ## Turn a tested script into a demo
 

@@ -143,6 +143,11 @@ overlay, captions) – lives on the page.</p>
 <dd><p>The root page's default timeout in seconds.</p></dd>
 
 
+    <dt><code>app</code></dt>
+<dd><p>The root page's serving handle (read-only); see
+<code><a href="pz_serve_shiny.html">pz_serve_shiny()</a></code>.</p></dd>
+
+
 </dl><p></p></div>
     </div>
     <div class="section level2">
@@ -287,7 +292,17 @@ action, or <code>NULL</code> (internal).</p></dd>
 
 
     <dt><code>app</code></dt>
-<dd><p>The owned or shared app handle, or <code>NULL</code> (read-only; internal).</p></dd>
+<dd><p>The serving handle behind this page (read-only). It is
+the server paparazzi started for the page (for an app path, a
+Quarto document, or a static page), the shared handle the page was
+opened from, or <code>NULL</code> when the page opened a URL or a file that
+needs no server. Closing the page stops a server it owns, but a
+shared handle keeps running. The handle is a <code>PaparazziServe</code>
+object with <code>$stop()</code>, <code>$logs()</code>, <code>$is_running()</code>, <code>$url</code>, and
+<code>$port</code>; see <code><a href="pz_serve_shiny.html">pz_serve_shiny()</a></code>. <code>$logs()</code> returns the process's
+stdout and stderr for app and Quarto handles, and <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code> for
+a static handle, which captures no logs. Staged or derived
+contexts reach the same handle as <code>ctx$app</code>.</p></dd>
 
 
 </dl><p></p></div>
