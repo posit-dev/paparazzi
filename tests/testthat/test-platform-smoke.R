@@ -79,6 +79,13 @@ test_that("Mac editing chords act on the focused field", {
   expect_equal(pz_get_value(page, target = "#field"), "")
   pz_act_press(page, "Meta+v")
   expect_equal(pz_get_value(page, target = "#field"), "hello brave new world")
+
+  # Control chords are the Mac text field's emacs bindings.
+  place_caret(page, "field", 6)
+  pz_act_press(page, "Control+e")
+  expect_equal(selection_state(page, "field")$start, 21)
+  pz_act_press(page, "Control+h")
+  expect_equal(pz_get_value(page, target = "#field"), "hello brave new worl")
 })
 
 test_that("a served Shiny app boots and responds", {
