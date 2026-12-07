@@ -153,9 +153,9 @@ page's default, set with `pz_open(timeout = )` or through `pz_local_page()`.
 
 When there's no particular value to expect, wait on a condition instead:
 `pz_wait_for_shiny_idle()` for reactive work, `pz_wait_for_stable()` for
-settled layout or text, or `pz_wait_for_js()` for a JavaScript predicate.
-`pz_wait()` is a fixed wait that keeps the browser running, recordings
-included.
+settled layout or text, or `pz_wait_for_js()` for a page-level JavaScript
+expression. `pz_wait()` is a fixed wait that keeps the browser running,
+recordings included.
 
 ```r
 pz_with_page(pz_example("tasks"), function(page) {
@@ -224,14 +224,31 @@ pz_with_page(pz_example("tasks"), function(page) {
 ```
 
 For checks no built-in expectation covers, `pz_expect_js()` takes a
-JavaScript function that receives each matched element and returns `true` or
-`false`. At the root, the target defaults to the page body. To read a value
-rather than check one, `pz_evaluate()` evaluates JavaScript in the page and
-returns the result; it ends the chain, so assign it instead of piping it.
+JavaScript function that receives each matched element; the check passes when
+every match returns a truthy value. At the root, the target defaults to the
+page body. To read a value rather than check one, `pz_evaluate()` evaluates
+JavaScript in the page and returns the result; it ends the chain, so assign
+it instead of piping it.
 
 ```r
 pz_with_page(pz_example("tasks"), function(page) {
   page |>
+    pz_expect_js("el => el.querySelectorAll('.task').length === 7")
+})
+```
+
+`pz_wait_for_js()` takes different JavaScript: an expression about the whole
+page, with no `el` and no `target`, polled until it's truthy. Don't swap the
+two. A function given to `pz_wait_for_js()` is truthy, so the wait passes at
+once without calling it; a bare expression given to `pz_expect_js()` fails
+with a JavaScript error. Keep the `pz_expect_js()` function synchronous, since
+an `async` function returns a promise that is always truthy. See the Shiny
+reference for the two side by side.
+
+```r
+pz_with_page(pz_example("tasks"), function(page) {
+  page |>
+    pz_wait_for_js("document.querySelectorAll('.task').length === 7") |>
     pz_expect_js("el => el.querySelectorAll('.task').length === 7")
 })
 ```
