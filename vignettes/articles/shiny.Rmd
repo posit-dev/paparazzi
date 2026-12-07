@@ -237,7 +237,7 @@ desktop |>
 pz_get_text(phone, target = "#summary")
 ```
 
-Closing a page opened from a handle leaves the app running, and you stop the app yourself when you're done. Before stopping it, `app$logs()` returns what the app printed, which helps when an app fails to start or errors partway through:
+Closing a page opened from a handle leaves the app running, and you stop the app yourself when you're done. Before stopping it, `app$logs()` returns the app's stdout and stderr, which helps when an app fails to start or errors partway through:
 
 ```{r}
 pz_close(desktop)
@@ -263,6 +263,8 @@ test_that("adding a task updates the summary", {
     pz_expect_text("3 tasks", target = "#summary")
 })
 ```
+
+A page opened from an app path owns the app paparazzi started for it, and `pz_local_page()` stops that app when the test ends. While the test runs, the handle is reachable as `page$app`: `page$app$logs()` returns the app's stdout and stderr, which helps when a test fails for a reason the page doesn't show, such as an error inside the server.
 
 For your own app, give `pz_local_page()` the path to the app's directory. To share one running app across tests, start it with `pz_serve_shiny()` in a setup file and pass the handle to `pz_local_page()` instead. Then you stop the app yourself, for example with `withr::defer(app$stop(), testthat::teardown_env())` in the same setup file.
 

@@ -263,7 +263,18 @@ PaparazziPage <- R6::R6Class(
       }
     },
 
-    #' @field app The owned or shared app handle, or `NULL` (read-only; internal).
+    #' @field app The serving handle backing this page (read-only): the
+    #'   server paparazzi started for this page (an app path, a Quarto
+    #'   document, a static page), the shared handle the page was opened
+    #'   from, or `NULL` when the page opened a URL or a file that needs
+    #'   no server. Closing the page stops a server the page owns, while
+    #'   a shared handle keeps running after the page closes. The handle
+    #'   is a `PaparazziServe` object with `$stop()`, `$logs()`,
+    #'   `$is_running()`, `$url`, and `$port`; see [pz_serve_shiny()].
+    #'   `$logs()` returns the process's stdout and stderr for app and
+    #'   Quarto handles; a static handle captures no logs and returns
+    #'   `character()`. The binding lives on the root page: a staged or
+    #'   derived context reaches it as `ctx$page$app`.
     app = function() {
       private$owned_app_ %||% private$shared_app_
     }

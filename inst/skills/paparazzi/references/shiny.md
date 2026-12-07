@@ -329,6 +329,10 @@ testthat::test_that("a high-priority task is shown in the list", {
 })
 ```
 
+A page opened from an app path owns its app. Reach the handle as
+`page$app`; `page$app$logs()` returns the app's stdout and stderr, which
+helps when a test fails for a reason the page doesn't show.
+
 `pz_open(timeout = )` sets the page's default timeout, which every later
 wait and expectation inherits; pass a per-call `timeout` only to override
 it for one step.
