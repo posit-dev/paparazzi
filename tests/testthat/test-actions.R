@@ -877,7 +877,7 @@ test_that("a moving target still times out clearly when animation frames stall",
 
   actions <- list(
     click = function() pz_act_click(page, "#run-btn"),
-    drag_destination = function() pz_act_drag(page, "#pulsing", "#run-btn")
+    drag_source = function() pz_act_drag(page, "#run-btn", by = c(20, 0))
   )
   for (action in names(actions)) {
     err <- expect_error(actions[[action]](), class = "paparazzi_error_timeout")
