@@ -401,11 +401,11 @@ already loaded them.
 
 `pz_act_*()` actions model what a user can do once the page is interactive.
 Some behavior is out of a user's reach: startup before the Shiny connection
-is ready, a composer the app locks until the server answers, a connection a
-test holds open, a message a real server would never send, or an input with
+is ready, a message box the app locks until the server answers, a connection
+a test holds open, a message a real server would never send, or an input with
 no control. For these, set up the state through the protocol, then go back to
-expectations about what the page shows. Raw instrumentation is the honest
-mechanism here, not a shortcut around user actions; keep it to the setup.
+expectations about what the page shows. Keep the instrumentation to the
+setup; it doesn't replace user actions.
 
 An input with no bound control is the simplest case. `pz_set_shiny_input()`
 sets inputs through their bindings, so an unbound name fails with an error of
@@ -474,11 +474,12 @@ testthat::test_that("Send stays locked until the server's first message arrives"
 
 Without the hold, `pz_open()` returns after the first message and Send is
 already enabled. A page opened from a blank page owns no app, so the test
-stops the app itself. The hold relies on the Shiny client assigning
-`socket.onmessage`; if a Shiny version changes that, update the script. The
-other cases work the same way: a pre-document script sets up the state, such
-as a held connection or a malformed message, and you write it against the
-Shiny client you test.
+stops the app itself.
+
+The hold relies on the Shiny client assigning `socket.onmessage`; if a Shiny
+version changes that, update the script. A held connection or a malformed
+message works the same way: a pre-document script sets up the state, written
+against the Shiny client you test.
 
 ## Choose the JavaScript condition
 

@@ -151,9 +151,9 @@ pz_wait_for_shiny_idle <- function(ctx, ..., timeout = NULL) {
 #' [pz_expect_exists()] with `not = TRUE` already retry, so they wait.
 #'
 #' @inheritParams pz_act_click
-#' @param expr A string of JavaScript, an expression and not a function
-#'   of an element, that evaluates truthy when the condition holds. A
-#'   returned promise is awaited first.
+#' @param expr A string of JavaScript that evaluates truthy when the
+#'   condition holds. It is an expression about the page, not a function of
+#'   an element. A returned promise is awaited first.
 #' @param timeout Seconds before giving up; `NULL` uses the session
 #'   default.
 #'

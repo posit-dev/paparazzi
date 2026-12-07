@@ -703,12 +703,12 @@ pz_expect_class <- function(
 #' escape hatch for conditions the catalog doesn't cover. A predicate
 #' that throws is a JavaScript error, not a failed check.
 #'
-#' `expr` must be a synchronous function, and its result is coerced to
-#' a boolean. A bare expression such as `"document.title === 'Tasks'"`
-#' is a JavaScript error because there is nothing to call, and an
-#' `async` function returns a promise, which is always truthy. To wait
-#' on a JavaScript expression about the whole page, which is not a
-#' function of an element, use [pz_wait_for_js()].
+#' Write `expr` as a synchronous function; paparazzi coerces its result to
+#' a boolean. A bare expression such as `"document.title === 'Tasks'"` is
+#' a JavaScript error because there is nothing to call, and an `async`
+#' function returns a promise, which is always truthy. To wait on a
+#' JavaScript expression about the whole page rather than a function of an
+#' element, use [pz_wait_for_js()].
 #'
 #' Outside of testthat, a failure aborts with a classed error of class
 #' `"paparazzi_expectation_failure"`; inside testthat, the failure is

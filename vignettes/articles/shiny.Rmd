@@ -309,7 +309,15 @@ If the app directory is also the package root, add `R/_disable_autoload.r`. With
 
 ## Test startup and protocol behavior
 
-Actions like `pz_act_click()` and `pz_act_type()` model what a person using the app can do once the page is interactive. Some behavior is out of that person's reach: what the page does before its Shiny connection is ready, a message box that the app keeps locked until the server answers, a connection that a test needs to hold open, a packet that a real server would never send, or an input that has no control on the page. There, the test has to set up the state through Shiny's protocol, and instrumenting the protocol directly is the honest way to do it. It doesn't replace the actions. Once the state exists, the test goes back to expectations about what the page shows.
+Actions like `pz_act_click()` and `pz_act_type()` do what a person using the app can do once the page is interactive. Some behavior is out of that person's reach:
+
+* what the page does before its Shiny connection is ready
+* a message box that the app keeps locked until the server answers
+* a connection that a test needs to hold open
+* a packet that a real server would never send
+* an input that has no control on the page
+
+For these, the test sets up the state through Shiny's protocol instead. That doesn't replace the actions: once the state exists, the test goes back to expectations about what the page shows.
 
 An input with no control is the simplest case. `pz_set_shiny_input()` sets an input through its binding, so for a name that no control on the page has bound, it fails with an error of class `paparazzi_error_binding`:
 
@@ -392,11 +400,11 @@ test_that("Send stays locked until the server's first message arrives", {
 
 Because `pz_local_page()` opened the blank page, closing it doesn't stop the app, so the test stops the app itself with `withr::defer(app$stop())`.
 
-The hold relies on the Shiny client assigning `onmessage` on its WebSocket, which is how the client works today. If a later version of Shiny changes that, the hold is the only part of the test to update. The other cases above work the same way: a script that runs before the document sets up the state, such as a connection held open or a malformed message delivered to the app, and you write it against the Shiny client you test. Keep the script to the setup, and write the expectations in terms of what the page shows.
+The hold relies on the Shiny client assigning `onmessage` on its WebSocket, which is how the client works today. If a later version of Shiny changes that, update the hold; the rest of the test stays the same. A held connection or a malformed message delivered to the app works the same way: a script that runs before the document sets up the state, written against the Shiny client you test. Keep the script to that setup, and write the expectations in terms of what the page shows.
 
 ## Check a JavaScript condition
 
-`pz_expect_js()` and `pz_wait_for_js()` both run JavaScript you write, and they take different JavaScript. This makes them easy to mix up.
+`pz_expect_js()` and `pz_wait_for_js()` both run JavaScript you write, but they take different JavaScript, which makes them easy to mix up.
 
 `pz_expect_js()` is an expectation about elements. Its `expr` is a function that receives one element, and `target` says which elements. The expectation needs at least one match, and the function must be true for every match. It retries until the function holds or the timeout runs out, and `not = TRUE` inverts the check. Here every task in the list carries one of the three priorities:
 
