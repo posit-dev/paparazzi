@@ -277,6 +277,78 @@ test_that("Command+A carries the selectAll editing command on Mac only", {
   expect_null(events[[3]]$commands)
 })
 
+test_that("Mac editing chords carry the platform editing commands", {
+  commands_of <- function(spec, mac = TRUE) {
+    events <- key_events(key_parse(spec), mac = mac)
+    Filter(Negate(is.null), lapply(events, function(e) e$commands))
+  }
+
+  expect_identical(commands_of("Meta+c"), list(list("copy")))
+  expect_identical(commands_of("Meta+x"), list(list("cut")))
+  expect_identical(commands_of("Meta+v"), list(list("paste")))
+  expect_identical(commands_of("Meta+z"), list(list("undo")))
+  # Meta+Shift+z and Meta+Z are the same chord.
+  expect_identical(commands_of("Meta+Shift+z"), list(list("redo")))
+  expect_identical(commands_of("Meta+Z"), list(list("redo")))
+
+  expect_identical(
+    commands_of("Meta+ArrowLeft"),
+    list(list("moveToLeftEndOfLine"))
+  )
+  expect_identical(
+    commands_of("Meta+ArrowDown"),
+    list(list("moveToEndOfDocument"))
+  )
+  expect_identical(
+    commands_of("Meta+Shift+ArrowRight"),
+    list(list("moveToRightEndOfLineAndModifySelection"))
+  )
+  expect_identical(
+    commands_of("Meta+Backspace"),
+    list(list("deleteToBeginningOfLine"))
+  )
+  # Option+Up/Down take two commands: step back, then go to the paragraph edge.
+  expect_identical(
+    commands_of("Alt+ArrowUp"),
+    list(list("moveBackward", "moveToBeginningOfParagraph"))
+  )
+  expect_identical(
+    commands_of("Alt+Shift+ArrowDown"),
+    list(list("moveParagraphForwardAndModifySelection"))
+  )
+
+  # Other platforms handle these chords themselves.
+  for (spec in c("Meta+c", "Meta+Shift+z", "Meta+ArrowLeft", "Alt+ArrowUp")) {
+    expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
+  }
+})
+
+test_that("chords Chrome already handles on Mac carry no editing command", {
+  commands_of <- function(spec) {
+    events <- key_events(key_parse(spec), mac = TRUE)
+    Filter(Negate(is.null), lapply(events, function(e) e$commands))
+  }
+
+  for (spec in c(
+    "ArrowLeft",
+    "Shift+ArrowLeft",
+    "Backspace",
+    "Home",
+    "End",
+    "Alt+ArrowLeft",
+    "Alt+ArrowRight",
+    "Alt+Shift+ArrowLeft",
+    "Alt+Backspace",
+    "Alt+Delete",
+    "Control+ArrowLeft",
+    "Meta+Delete",
+    "Meta+Alt+ArrowLeft",
+    "Meta+Shift+c"
+  )) {
+    expect_identical(commands_of(spec), list(), label = spec)
+  }
+})
+
 test_that("the text field is present only for text-producing keys", {
   expect_identical(key_parse("a")$key$text, "a")
   expect_identical(key_parse("A")$key$text, "A")
