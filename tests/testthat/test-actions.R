@@ -772,6 +772,100 @@ test_that("the hit test runs after scrolling a target under a fixed cover", {
   expect_length(hit_pointer_log(page), 0)
 })
 
+test_that("a click waits for a sliding drawer's button to settle", {
+  page <- local_actionability_page()
+
+  # The drawer slides its button through an ancestor transform. Start
+  # the click only once the button is visibly moving, so the click has
+  # to wait out the rest of the slide.
+  start <- element_center(page, "#drawer-btn")[[1]]
+  pz_evaluate(page, "window.__pzSlideDrawer()")
+  expect_retry(
+    function() {
+      list(pass = element_center(page, "#drawer-btn")[[1]] > start)
+    },
+    timeout = 2,
+    loop = page$child_loop
+  )
+  expect_invisible(pz_act_click(page, "#drawer-btn"))
+
+  presses <- pz_evaluate(page, "window.__pzDrawerLog")
+  expect_length(presses, 1)
+  expect_false(presses[[1]]$moving)
+  expect_equal(presses[[1]]$left, start - 60 + 240)
+  expect_length(log_ids(log_entries(page), "drawer-btn", "click"), 1)
+})
+
+test_that("animations that don't move the target don't delay pointer actions", {
+  page <- local_actionability_page()
+
+  # #pulsing animates its color and #spinner rotates, both forever.
+  expect_invisible(pz_act_click(page, "#pulsing"))
+  expect_invisible(pz_act_hover(page, "#hit-label"))
+  clicks <- log_ids(log_entries(page), "pulsing", "click")
+  expect_length(clicks, 1)
+  expect_true(clicks[[1]]$isTrusted)
+})
+
+test_that("pointer actions on a target that never stops moving time out", {
+  page <- local_actionability_page()
+  page$default_timeout <- 0.3
+
+  actions <- list(
+    click = function() pz_act_click(page, "#run-btn"),
+    hover = function() pz_act_hover(page, "#run-btn"),
+    type = function() pz_act_type(page, "Ada", target = "#run-input"),
+    drag_source = function() pz_act_drag(page, "#run-btn", by = c(20, 0)),
+    drag_destination = function() pz_act_drag(page, "#pulsing", "#run-btn")
+  )
+  for (action in names(actions)) {
+    err <- expect_error(actions[[action]](), class = "paparazzi_error_timeout")
+    expect_false(inherits(err, "paparazzi_error_obstructed"))
+    msg <- paste(conditionMessage(err), collapse = " ")
+    expect_match(msg, "to be stable", fixed = TRUE, info = action)
+    expect_match(msg, "still moving", fixed = TRUE, info = action)
+  }
+
+  expect_length(hit_pointer_log(page), 0)
+  expect_length(log_entries(page), 0)
+  expect_equal(
+    pz_evaluate(page, "document.getElementById('run-input').value"),
+    ""
+  )
+})
+
+test_that("a recorded click re-aims when its target moves during the glide", {
+  skip_if_no_av()
+  page <- local_actionability_page()
+  page <- page |> pz_stage(pause = 0)
+  page |>
+    pz_record_start(
+      withr::local_tempfile(fileext = ".mp4"),
+      fps = 10,
+      hold = c(0, 0)
+    )
+  defer_record_stop(page)
+
+  # The lure jumps 300px right as the cursor starts gliding toward the
+  # point the first probe found, so the press must follow it there.
+  page |> pz_cursor_move("#hit-label", duration = 0)
+  pz_evaluate(page, "window.__pzLureOnGlide()")
+  start <- element_center(page, "#lure")
+  pz_act_click(page, "#lure")
+
+  lure <- element_center(page, "#lure")
+  expect_equal(lure[[1]], start[[1]] + 300)
+  clicks <- log_ids(log_entries(page), "lure", "click")
+  expect_length(clicks, 1)
+  expect_true(clicks[[1]]$isTrusted)
+  expect_length(log_entries(page), 1)
+
+  state <- cursor_overlay_state(page)
+  expect_lt(abs(state[[2]] - lure[[1]]), 2)
+  expect_lt(abs(state[[3]] - lure[[2]]), 2)
+  pz_record_stop(page)
+})
+
 # The form fixture (form.html) exercises value setting end to end: a
 # form with every control pz_set_value() covers, a framework-style
 # controlled input whose instance-level value SETTER is trapped

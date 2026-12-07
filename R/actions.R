@@ -1017,7 +1017,24 @@ pz_act_drag <- function(
 drag_destination_points <- function(ctx, source, dest, call = caller_env()) {
   el_actionable_point(ctx, dest, call = call)
   from <- el_pointer_point(ctx, source, call = call)
-  probe <- els_values(dest, dest_point_js, call = call)
+  probe <- NULL
+  pz_poll(
+    fn = function() {
+      probe <<- els_values(dest, dest_point_js, await = TRUE, call = call)
+      isTRUE(probe$stable)
+    },
+    timeout = ctx$page$default_timeout,
+    loop = ctx$page$child_loop,
+    what = paste0(
+      "the drag destination ",
+      dest$description,
+      " to be stable after bringing the source into view"
+    ),
+    detail = function() {
+      "Its bounding box was still moving between animation frames."
+    },
+    call = call
+  )
   if (isTRUE(probe$visible) && probe$width > 0 && probe$height > 0) {
     drop <- c(
       x = probe$x + probe$width / 2,
@@ -1107,13 +1124,28 @@ pointer_blocker_js <- "const pointerBlocker = (target, x, y) => {
   } : { tag: '', id: '', classes: [] };
 };"
 
+# Stable means the same bounding box in two consecutive animation frames,
+# Playwright's definition; the box includes ancestor transforms.
+stable_rect_js <- "const stableRect = async (el) => {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  await frame();
+  const a = el.getBoundingClientRect();
+  await frame();
+  const r = el.getBoundingClientRect();
+  const stable = a.x === r.x && a.y === r.y &&
+    a.width === r.width && a.height === r.height;
+  return { r, stable };
+};"
+
 pointer_actionable_js <- paste0(
-  "function() {\n",
+  "async function() {\n",
   pointer_blocker_js,
+  stable_rect_js,
   "
   if (!this.length) return { status: 'unavailable' };
   const el = this[0];
-  const r = el.getBoundingClientRect();
+  const { r, stable } = await stableRect(el);
+  if (!stable) return { status: 'unstable' };
   if (!el.checkVisibility({ checkVisibilityCSS: true }) ||
       r.width <= 0 || r.height <= 0) return { status: 'unavailable' };
   const x = r.x + r.width / 2;
@@ -1136,11 +1168,17 @@ format_pointer_blocker <- function(blocker) {
 }
 
 el_pointer_point <- function(ctx, els, call = caller_env()) {
-  point <- el_actionable_point(ctx, els, call = call)
-  attr(point, "rect") <- action_target_rect(els, call = call)
-  attr(point, "camera_follow") <- TRUE
-  stage_move_cursor(ctx, point)
-  point
+  el_actionable_point(
+    ctx,
+    els,
+    stage = function(point) {
+      attr(point, "rect") <- action_target_rect(els, call = call)
+      attr(point, "camera_follow") <- TRUE
+      stage_move_cursor(ctx, point)
+      point
+    },
+    call = call
+  )
 }
 
 action_target_rect <- function(els, call = caller_env()) {
@@ -1235,32 +1273,53 @@ select_text_drag <- function(ctx, els, text, range) {
   ctx_return(ctx)
 }
 
-el_actionable_point <- function(ctx, els, call = caller_env()) {
+# `stage` moves the cursor (and camera) to the actionable point and returns
+# the point it staged. Staging can glide for a while when recording, so the
+# target is probed again after it; a point that moved in the meantime
+# retries within the same timeout.
+el_actionable_point <- function(ctx, els, stage = NULL, call = caller_env()) {
   point <- NULL
   blocker <- NULL
+  unstable <- FALSE
   timeout <- ctx$page$default_timeout
+  probe_point <- function() {
+    probe <- els_values(els, pointer_actionable_js, await = TRUE, call = call)
+    blocker <<- if (identical(probe$status, "blocked")) probe$blocker
+    unstable <<- identical(probe$status, "unstable")
+    if (!identical(probe$status, "ok")) {
+      return(NULL)
+    }
+    c(x = probe$x, y = probe$y)
+  }
   tryCatch(
     pz_poll(
       fn = function() {
-        blocker <<- NULL
         stage_scroll_into_view(ctx, els, call = call)
-        probe <- els_values(els, pointer_actionable_js, call = call)
-        if (identical(probe$status, "blocked")) {
-          blocker <<- probe$blocker
+        found <- probe_point()
+        if (is.null(found)) {
           return(FALSE)
         }
-        if (!identical(probe$status, "ok")) {
-          return(FALSE)
+        if (!is.null(stage)) {
+          staged <- stage(found)
+          if (recorder_active(ctx$page) && !identical(probe_point(), found)) {
+            return(FALSE)
+          }
+          found <- staged
         }
-        point <<- c(x = probe$x, y = probe$y)
+        point <<- found
         TRUE
       },
       timeout = timeout,
       loop = ctx$page$child_loop,
       what = paste0(
         els$description,
-        " to become visible with a non-empty box and receive pointer events"
+        " to be stable, visible with a non-empty box, and receive pointer events"
       ),
+      detail = function() {
+        if (unstable) {
+          "Its bounding box was still moving between animation frames."
+        }
+      },
       call = call
     ),
     paparazzi_error_timeout = function(e) {
@@ -1719,14 +1778,16 @@ scroll_arg_json <- function(by = NULL, to = NULL) {
 }
 
 dest_point_js <- paste0(
-  "function() {\n",
+  "async function() {\n",
   pointer_blocker_js,
+  stable_rect_js,
   "
   const el = this[0];
-  const r = el.getBoundingClientRect();
+  const { r, stable } = await stableRect(el);
+  if (!stable) return { stable };
   const visible = el.checkVisibility({ checkVisibilityCSS: true });
   return {
-    visible, x: r.x, y: r.y, width: r.width, height: r.height,
+    stable, visible, x: r.x, y: r.y, width: r.width, height: r.height,
     viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
     blocker: visible && r.width > 0 && r.height > 0
       ? pointerBlocker(el, r.x + r.width / 2, r.y + r.height / 2)
