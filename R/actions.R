@@ -25,6 +25,19 @@
 #' actions, like [pz_act_press()], take no target and act on the focused element
 #' instead.
 #'
+#' Before a pointer action such as [pz_act_click()] sends input, paparazzi
+#' waits for its target to be actionable. The target must be stable, with the
+#' same bounding box in two consecutive animation frames, so a button inside
+#' a sliding drawer is clicked where the drawer comes to rest. It must also be
+#' visible with a non-empty box and receive pointer events at its center,
+#' rather than being covered by another element. paparazzi checks only the
+#' target's own box, which includes any transforms on its ancestors, so a
+#' spinner elsewhere on the page or a color animation on the target never
+#' holds up the action. The wait gives up at the page's timeout with an
+#' error that says when the target was still moving or which element covered
+#' it. To wait for several elements or a whole container to settle, use
+#' [pz_wait_for_stable()] first.
+#'
 #' While the page is recording, actions are staged as [pz_stage()] sets them
 #' up: the cursor glides to pointer targets, typing is paced, scrolls normally
 #' use the mouse wheel, and the page holds for the staged `pause` afterward.
@@ -38,7 +51,8 @@ NULL
 
 #' Click an element
 #'
-#' Auto-waits for the element to be actionable -- visible with a
+#' Auto-waits for the element to be actionable -- stable (the same
+#' bounding box in two consecutive animation frames), visible with a
 #' non-empty box, the same "visible" [pz_expect_visible()] uses, and
 #' receiving pointer events at its center (not covered by another
 #' element) -- then scrolls it into view and clicks the center of it
@@ -115,8 +129,8 @@ pz_act_click <- function(
 
 #' Hover the pointer over an element
 #'
-#' Auto-waits for the element to be actionable -- visible with a
-#' non-empty box and receiving pointer events at its center (not covered
+#' Auto-waits for the element to be actionable -- stable, visible with a
+#' non-empty box, and receiving pointer events at its center (not covered
 #' by another element) -- then scrolls it into view and moves the
 #' pointer to the center of it with a real `mousemove` event, without
 #' pressing any button. This is what drives `:hover` styles and
@@ -165,7 +179,7 @@ pz_act_hover <- function(ctx, target = NULL, ...) {
 #'
 #' @description
 #' With a `target`, auto-waits for the element to be actionable --
-#' visible with a non-empty box and receiving pointer events at its center
+#' stable, visible with a non-empty box, and receiving pointer events at its center
 #' (not covered by another element) -- then scrolls it into view, clicks
 #' the center of it (real mouse events, so the element genuinely gains
 #' focus), and inserts `text` at the caret -- the caret lands where the
@@ -859,10 +873,12 @@ pz_act_scroll <- function(
 #' Drag an element to another element or by an offset
 #'
 #' @description
-#' Auto-waits for the source to be actionable: visible, non-empty, and
-#' receiving pointer events at its center (not covered by another element).
-#' With `to`, the destination is checked for visibility and that it receives
-#' the drop at its center after the source is brought into view.
+#' Auto-waits for the source to be actionable: stable, visible, non-empty,
+#' and receiving pointer events at its center (not covered by another
+#' element). With `to`, paparazzi also waits for the destination to be
+#' actionable, then checks again after bringing the source into view: the
+#' destination must still be stable, visible, and able to receive the drop at
+#' its center.
 #' It then drags with real mouse input: press at the source's center,
 #' move to the destination, release. When the source is a
 #' real HTML5 drag source (`draggable`, including inherited

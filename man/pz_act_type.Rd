@@ -22,7 +22,7 @@ scope or, at the root context, the focused element.}
 }
 \description{
 With a \code{target}, auto-waits for the element to be actionable --
-visible with a non-empty box and receiving pointer events at its center
+stable, visible with a non-empty box, and receiving pointer events at its center
 (not covered by another element) -- then scrolls it into view, clicks
 the center of it (real mouse events, so the element genuinely gains
 focus), and inserts \code{text} at the caret -- the caret lands where the
@@ -66,6 +66,19 @@ focused editable descendant. Scrolling with \code{by} or \code{to} scrolls the s
 container. An explicit target is scrolled into view first when needed. A few
 actions, like \code{\link[=pz_act_press]{pz_act_press()}}, take no target and act on the focused element
 instead.
+
+Before a pointer action such as \code{\link[=pz_act_click]{pz_act_click()}} sends input, paparazzi
+waits for its target to be actionable. The target must be stable, with the
+same bounding box in two consecutive animation frames, so a button inside
+a sliding drawer is clicked where the drawer comes to rest. It must also be
+visible with a non-empty box and receive pointer events at its center,
+rather than being covered by another element. paparazzi checks only the
+target's own box, which includes any transforms on its ancestors, so a
+spinner elsewhere on the page or a color animation on the target never
+holds up the action. The wait gives up at the page's timeout with an
+error that says when the target was still moving or which element covered
+it. To wait for several elements or a whole container to settle, use
+\code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
 
 While the page is recording, actions are staged as \code{\link[=pz_stage]{pz_stage()}} sets them
 up: the cursor glides to pointer targets, typing is paced, scrolls normally

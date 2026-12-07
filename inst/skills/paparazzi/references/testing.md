@@ -157,6 +157,12 @@ settled layout or text, or `pz_wait_for_js()` for a JavaScript predicate.
 `pz_wait()` is a fixed wait that keeps the browser running, recordings
 included.
 
+Pointer actions already wait for their own target to stop moving: a click
+waits until the target's bounding box is the same in two consecutive
+animation frames. When the next step depends on several elements or a whole
+container settling, such as a list that reflows after an insert, wait for it
+with `pz_wait_for_stable(prop = "rect")` first.
+
 ```r
 pz_with_page(pz_example("tasks"), function(page) {
   page |>
