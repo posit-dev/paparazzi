@@ -200,7 +200,11 @@ from, or \code{NULL} when the page opened a URL or a file that needs
 no server. Closing the page stops a server the page owns, while
 a shared handle keeps running after the page closes. The handle
 is a \code{PaparazziServe} object with \verb{$stop()}, \verb{$logs()},
-\verb{$is_running()}, \verb{$url}, and \verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}.}
+\verb{$is_running()}, \verb{$url}, and \verb{$port}; see \code{\link[=pz_serve_shiny]{pz_serve_shiny()}}.
+\verb{$logs()} returns the process's stdout and stderr for app and
+Quarto handles; a static handle captures no logs and returns
+\code{character()}. The binding lives on the root page: a staged or
+derived context reaches it as \code{ctx$page$app}.}
   }
   \if{html}{\out{</div>}}
 }
