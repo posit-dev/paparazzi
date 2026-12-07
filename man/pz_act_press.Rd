@@ -58,23 +58,21 @@ actions, like \code{\link[=pz_act_press]{pz_act_press()}}, take no target and ac
 instead.
 
 Before a pointer action such as \code{\link[=pz_act_click]{pz_act_click()}} sends input, paparazzi
-waits for its target to be actionable: not moving, visible with a non-empty
-box, and receiving pointer events at its center instead of being covered by
-another element. A target that isn't moving has the same bounding box in
-two consecutive animation frames, so a button inside a sliding drawer is
-clicked where the drawer comes to rest. paparazzi watches only the target's
-own box, so animations elsewhere on the page, or a color fade on the
-target, don't delay the action.
+waits for its target to be actionable: holding still, visible with a
+non-empty box, and receiving pointer events at its center instead of being
+covered. Holding still means the same bounding box in two consecutive
+animation frames, so a button inside a sliding drawer is clicked where the
+drawer comes to rest. Animations elsewhere on the page, or a color fade on
+the target, don't delay the action.
 
-If the target isn't actionable by the page's timeout, the error names what
-paparazzi was waiting for and says whether the target was still moving or
-which element covered it. To wait for several elements or a whole container
+If the target isn't actionable by the page's timeout, the error names the
+condition it was waiting for, such as the target still moving or the
+element that covered it. To wait for several elements or a whole container
 to settle, use \code{\link[=pz_wait_for_stable]{pz_wait_for_stable()}} first.
 
 In a background tab or an occluded window, Chrome pauses animation frames.
-paparazzi then compares the box between timer ticks instead, and the error
-for a target that is still moving says the page isn't producing animation
-frames.
+paparazzi compares the box between timer ticks instead, and a timeout for a
+target that is still moving says the page isn't producing animation frames.
 
 While the page is recording, actions are staged as \code{\link[=pz_stage]{pz_stage()}} sets them
 up: the cursor glides to pointer targets, typing is paced, scrolls normally
