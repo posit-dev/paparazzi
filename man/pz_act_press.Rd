@@ -52,7 +52,7 @@ transposes the characters around the caret. With Shift added, the same
 Control chords extend the selection instead of moving the caret:
 \code{Control+A}/\code{E} reach the paragraph's start and end, \code{Control+B}/\code{F} move
 a character, and \code{Control+P}/\code{N} a line, whether the key is written
-capitalized or as \code{Control+Shift+a}. \code{Control+Alt+B} and \code{Control+Alt+F}
+capitalized or as \code{Control+Shift+a}. \code{Control+Alt+b} and \code{Control+Alt+f}
 move by a word. So \code{Control+a} doesn't select all on Mac; use \code{Mod+a}.
 Other chords go through as plain key events.
 

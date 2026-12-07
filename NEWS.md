@@ -87,7 +87,7 @@
   instead: `Control+A`/`E` (to the paragraph's start and end), `Control+B`/`F`
   (a character back and forward), and `Control+P`/`N` (a line up and down),
   whether the key is written capitalized or as `Control+Shift+a`. With Alt,
-  `Control+Alt+B`/`F` move by a word. `Control+a` therefore no longer leaves
+  `Control+Alt+b`/`f` move by a word. `Control+a` therefore no longer leaves
   the caret where it was on a Mac; use `Mod+a` to select everything.
 
 * `pz_act_type()` with `target = NULL` now also preserves a held selection in
