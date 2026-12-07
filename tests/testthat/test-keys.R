@@ -362,7 +362,8 @@ test_that("Control chords carry the emacs-style editing commands on Mac only", {
     expect_identical(commands_of(spec, mac = FALSE), list(), label = spec)
   }
 
-  # Control+A means Control+Shift+A, which is not a Cocoa binding here.
+  # Control+A means Control+Shift+A, whose selection-extending command isn't
+  # mapped yet.
   expect_identical(commands_of("Control+A"), list())
   expect_identical(commands_of("Control+Shift+a"), list())
   # Chords outside the table stay plain key events.

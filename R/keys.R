@@ -276,7 +276,8 @@ key_cdp_event <- function(
 # arrows, already work. Keys are modifiers in canonical order plus the key
 # code, and the commands follow Playwright's table for Chromium on macOS,
 # except Meta+Delete, which Playwright omits and Chrome runs as
-# deleteToEndOfLine (observed in headless Chrome on macOS).
+# deleteToEndOfLine (observed in headless Chrome on macOS). The Control+Shift
+# selection variants are left out for now.
 mac_editing_commands <- list(
   "Meta+KeyA" = "selectAll",
   "Meta+KeyC" = "copy",

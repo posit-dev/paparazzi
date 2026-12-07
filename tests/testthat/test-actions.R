@@ -502,8 +502,8 @@ test_that("pz_act_press Control chords move the caret like a Mac text field", {
   expect_equal(caret("notes", "Control+p", 15), 4)
   expect_equal(caret("notes", "Control+n", 15), 27)
 
-  # The same chords with the key's capital mean Control+Shift, which Mac
-  # text fields don't bind, so the caret stays put.
+  # A capital means Control+Shift, a chord paparazzi sends as a plain key
+  # event for now, so the caret stays put.
   expect_equal(caret("field", "Control+A", 6), 6)
 })
 
