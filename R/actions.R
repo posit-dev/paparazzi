@@ -676,6 +676,15 @@ pz_act_select_text <- function(ctx, text, ..., target = NULL) {
     args = list(list(value = text), list(value = !staged)),
     doing = "working with"
   )
+  if (identical(res$status, "unsupported")) {
+    cli::cli_abort(
+      c(
+        "Can't select text in {els$description}.",
+        i = "Its type, {.val {res$type}}, doesn't support text selection."
+      ),
+      class = "paparazzi_error_text"
+    )
+  }
   if (!identical(res$status, "ok")) {
     cli::cli_abort(
       c(
@@ -1151,6 +1160,18 @@ select_text_drag <- function(ctx, els, text, range) {
     }
   })
   rect <- action_target_rect(els)
+  if (isTRUE(range$form)) {
+    # A form value has no text geometry to drag across; the cursor rests on
+    # the control and the deferred call sets the selection.
+    center <- c(
+      x = rect[["x"]] + rect[["width"]] / 2,
+      y = rect[["y"]] + rect[["height"]] / 2
+    )
+    attr(center, "rect") <- rect
+    attr(center, "camera_follow") <- TRUE
+    stage_move_cursor(ctx, center)
+    return(ctx_return(ctx))
+  }
   stage_follow_without_glide(ctx, rect)
   if (is.null(range$from) || is.null(range$to)) {
     return(ctx_return(ctx))
@@ -1379,6 +1400,12 @@ focus_held_selection_js <- "function() {
   if (!el) {
     return false;
   }
+  // A selected form value isn't a window selection, so ask the control.
+  const field = document.activeElement;
+  if (field && (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') &&
+      el.contains(field) && field.selectionStart !== field.selectionEnd) {
+    return true;
+  }
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
     return false;
@@ -1564,6 +1591,21 @@ select_text_js <- "function(text, install = true) {
   const el = this[0];
   if (!el || !el.isConnected) {
     return { status: 'detached' };
+  }
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+    // A form value is not in the DOM tree: select by value offsets.
+    if (el.selectionStart === null) {
+      return { status: 'unsupported', type: el.type };
+    }
+    const at = el.value.indexOf(text);
+    if (at === -1) {
+      return { status: 'notfound' };
+    }
+    if (install) {
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(at, at + text.length, 'forward');
+    }
+    return { status: 'ok', form: true };
   }
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
