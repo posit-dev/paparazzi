@@ -430,6 +430,82 @@ test_that("pz_act_press Mod+a selects everything in the focused field", {
   expect_equal(pz_get_value(page, target = "#field"), "replaced")
 })
 
+test_that("pz_act_press Meta chords move and select by line and document on Mac", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  # "hello brave new world" is 21 characters; the textarea holds
+  # "first line\nsecond line\nthird line" (33 characters, lines at 0, 11, 23).
+  caret <- function(id, press, start, end = start) {
+    place_caret(page, id, start, end)
+    pz_act_press(page, press)
+    state <- selection_state(page, id)
+    c(start = state$start, end = state$end)
+  }
+
+  expect_equal(caret("field", "Meta+ArrowLeft", 6), c(start = 0, end = 0))
+  expect_equal(caret("field", "Meta+ArrowRight", 6), c(start = 21, end = 21))
+  expect_equal(caret("notes", "Meta+ArrowUp", 15), c(start = 0, end = 0))
+  expect_equal(caret("notes", "Meta+ArrowDown", 15), c(start = 33, end = 33))
+
+  # Shift extends the selection from the caret instead of moving it.
+  expect_equal(caret("field", "Meta+Shift+ArrowLeft", 6), c(start = 0, end = 6))
+  expect_equal(
+    caret("field", "Meta+Shift+ArrowRight", 6),
+    c(start = 6, end = 21)
+  )
+  expect_equal(caret("notes", "Meta+Shift+ArrowUp", 15), c(start = 0, end = 15))
+  expect_equal(
+    caret("notes", "Meta+Shift+ArrowDown", 15),
+    c(start = 15, end = 33)
+  )
+
+  # Option+Up/Down jump to the paragraph's edge rather than one line.
+  expect_equal(caret("notes", "Alt+ArrowUp", 15), c(start = 11, end = 11))
+  expect_equal(caret("notes", "Alt+ArrowDown", 15), c(start = 22, end = 22))
+  up <- caret("notes", "Alt+Shift+ArrowUp", 15)
+  expect_lt(up[["start"]], 15)
+  expect_equal(up[["end"]], 15)
+  down <- caret("notes", "Alt+Shift+ArrowDown", 15)
+  expect_equal(down[["start"]], 15)
+  expect_gt(down[["end"]], 15)
+
+  # Command+Backspace deletes back to the start of the line.
+  place_caret(page, "field", 6)
+  pz_act_press(page, "Meta+Backspace")
+  expect_equal(pz_get_value(page, target = "#field"), "brave new world")
+})
+
+test_that("pz_act_press Meta chords cut, copy, paste, undo, and redo on Mac", {
+  page <- local_select_values_page()
+  skip_if_not_mac_page(page)
+
+  value <- function() pz_get_value(page, target = "#field")
+
+  place_caret(page, "field", 0, 21)
+  pz_act_press(page, "Meta+x")
+  expect_equal(value(), "")
+  pz_act_press(page, "Meta+v")
+  expect_equal(value(), "hello brave new world")
+
+  # Undo and redo walk back and forward through the paste.
+  pz_act_press(page, "Meta+z")
+  expect_equal(value(), "")
+  pz_act_press(page, "Meta+Shift+z")
+  expect_equal(value(), "hello brave new world")
+  pz_act_press(page, "Meta+z")
+  pz_act_press(page, "Meta+Z")
+  expect_equal(value(), "hello brave new world")
+
+  # Copy leaves the field alone and fills the clipboard for the next paste.
+  place_caret(page, "field", 0, 5)
+  pz_act_press(page, "Meta+c")
+  expect_equal(value(), "hello brave new world")
+  place_caret(page, "field", 21)
+  pz_act_press(page, "Meta+v")
+  expect_equal(value(), "hello brave new worldhello")
+})
+
 test_that("pz_act_press implies Shift for uppercase keys", {
   page <- local_actions_page()
 

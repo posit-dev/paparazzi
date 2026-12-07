@@ -52,3 +52,32 @@ selection_state <- function(page, id) {
     )
   )
 }
+
+# These chords only need paparazzi's editing commands on a Mac browser;
+# elsewhere Chrome handles them from the key event alone.
+skip_if_not_mac_page <- function(page) {
+  mac <- pz_evaluate(
+    page,
+    "/^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')"
+  )
+  testthat::skip_if_not(isTRUE(mac), "The page doesn't report a Mac platform.")
+}
+
+# Focus a form control and put its caret (or a range) at fixed offsets, so
+# a chord's effect doesn't depend on where a click happened to land.
+place_caret <- function(page, id, start, end = start) {
+  pz_evaluate(
+    page,
+    sprintf(
+      "(() => {
+        const el = document.getElementById('%s');
+        el.focus();
+        el.setSelectionRange(%d, %d);
+      })()",
+      id,
+      start,
+      end
+    )
+  )
+  invisible(page)
+}
