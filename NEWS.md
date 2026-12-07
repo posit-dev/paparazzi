@@ -69,7 +69,10 @@
   textarea, or contenteditable element on Mac. Chrome on macOS takes editing
   shortcuts from the platform command list, so paparazzi sends the
   `selectAll` command with a bare Meta+A when the page reports a Mac
-  platform.
+  platform. The same fix now covers the other Command chords that did
+  nothing: `Meta+c`, `Meta+x`, `Meta+v`, `Meta+z`, `Meta+Shift+z`,
+  `Meta+Backspace`, and Meta with the arrow keys (with or without Shift),
+  plus Alt with ArrowUp and ArrowDown (with or without Shift).
 
 * `pz_act_type()` with `target = NULL` now also preserves a held selection in
   a focused `<input>` or `<textarea>` within the current scope.
