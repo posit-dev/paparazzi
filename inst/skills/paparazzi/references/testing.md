@@ -87,8 +87,12 @@ testthat::test_that("adding a task updates the summary", {
 })
 ```
 
-See Shiny for the three kinds of values, test mode, and what an app
-registers with `exportTestValues()`.
+An expectation passes at the first matching read, so it can pass on the way
+to a final value. For an exact count, wait for something the page shows after
+the last change, then read once with `pz_get_shiny_value()` and compare with
+testthat, or pass `timeout = 0`. See Shiny for the three kinds of values,
+comparators, `not = TRUE`, test mode, and what an app registers with
+`exportTestValues()`.
 
 ## Match text and values
 

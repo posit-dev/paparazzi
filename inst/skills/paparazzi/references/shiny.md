@@ -165,9 +165,9 @@ its module prefix: `"editor-priority"` for an input or output, and
 `"editor-provider_calls"` for an export registered from the session of
 `moduleServer("editor", ...)`. Nested modules concatenate their prefixes.
 A name that isn't present is an error naming the kind and name: an input
-before the browser has sent its first value, or an export before the app
-registers it. A registered value of `NULL` is present and comes back as
-`NULL`.
+before the browser has sent its first value, an output before its first
+render, or an export before the app registers it. A registered value of
+`NULL` is present and comes back as `NULL`.
 
 To wait for a value instead of reading once, expect it. The expectation
 retries until the value matches or the timeout elapses, and it retries an
@@ -181,11 +181,71 @@ page |>
 ```
 
 The default comparison is `all.equal()`, which tolerates small numeric
-differences. Pass a function of the read value and the expected value as
-`compare`: `identical()` for an exact match, or `waldo::compare()` to
-have structured values' differences described in the failure message.
-`not = TRUE` still requires the name to be present and negates only the
-comparison.
+differences and accepts `2` for the integer `2L`. `compare` takes a function
+of the read value and the expected value (`compare(actual, expected)`). Pass
+`identical` for an exact, typed match, or `waldo::compare()` to have
+structured values' differences described in the failure message. A function
+you write returns one `TRUE` or `FALSE`, or a character vector of
+differences where an empty vector means equal; the differences appear in
+the failure message, and a bare `FALSE` leaves only "compare() returned
+FALSE". Wrap a vectorised test such as `grepl()` in `all()`. Any other
+return value, or an error, fails at once without retrying.
+
+```r
+page |>
+  pz_expect_shiny_value("6 tasks", output = "summary", compare = identical)
+
+matches <- function(actual, expected) {
+  if (grepl(expected, actual)) {
+    return(character())
+  }
+  paste0("\"", actual, "\" doesn't match /", expected, "/")
+}
+page |>
+  pz_expect_shiny_value("^[0-9]+ tasks$", output = "summary", compare = matches)
+```
+
+## Poll or check once
+
+An expectation passes at the first read that matches. Poll when a value is
+on its way, such as a render that lands or an export registered late, and
+poll for the positive condition you expect (`"6 tasks"`), not for the old
+value to go away.
+
+Passing once doesn't show that a value has stopped changing. An expectation
+for a counter of `1` can pass on the way to `2`, so it can't prove the app
+made exactly one call. For an exact count, wait for something that happens
+after the last change, preferably content on the page, then read once and
+compare with testthat. `pz_wait_for_shiny_idle()` also works, but idle only
+means Shiny's busy signal has cleared. `timeout = 0` is the one-shot form of
+the expectation, and keeps paparazzi's failure message.
+
+```r
+page |>
+  pz_act_click("#ask") |>
+  pz_expect_count(2, target = ".reply")
+
+testthat::expect_identical(
+  pz_get_shiny_value(page, export = "provider_calls"),
+  2L
+)
+# or: pz_expect_shiny_value(page, 2L, export = "provider_calls", timeout = 0)
+```
+
+`value = NULL` matches an export the app registered as `NULL`. An absent name
+never matches, not even `NULL`.
+
+`not = TRUE` requires the name to be present and negates only the comparison.
+It passes at the first present value that differs, possibly one on its way
+to the value you want, and it can't wait for a name to be absent. To check
+that a name isn't there, settle the app and expect the read to fail:
+
+```r
+testthat::expect_error(
+  pz_get_shiny_value(page, export = "retry_count"),
+  "not present"
+)
+```
 
 Reading relies on Shiny's test mode. Apps paparazzi launches run with
 `test.mode = TRUE` unless `shiny_options` sets `test.mode` itself. For an
