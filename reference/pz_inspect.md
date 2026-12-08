@@ -120,6 +120,6 @@ page |>
 #>   7  <button type="button" class="task-done btn btn-sm btn-outli…
 #>      visible · enabled · at 760,552 · 55 × 31
 #> Recording  off · cursor hidden
-#> Annotated screenshot: /tmp/Rtmpe64QTA/inspect.png
+#> Annotated screenshot: /tmp/RtmpY9gttj/inspect.png
 pz_close(page)
 ```
