@@ -74,7 +74,7 @@ server <- pz_serve_command(
   file.path(R.home("bin"), "Rscript"),
   c(
     "-e",
-    "httpuv::runServer('127.0.0.1', {port}, list(call = function(req) list(status = 200L, body = 'served by a command')))"
+    "httpuv::runServer('127.0.0.1', {port}, function(req) list(status = 200L, body = 'ok'))"
   )
 )
 page <- pz_open(server)
