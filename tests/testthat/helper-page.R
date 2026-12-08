@@ -119,6 +119,13 @@ local_screenshot_page <- function(.env = parent.frame()) {
   local_page(screenshot_fixture_file(), .env = .env)
 }
 
+# Zero-event assertions flatten the entries so a failure shows which
+# event leaked: expect_equal(log, list()) stops at "`actual[[1]]` is a
+# list" without naming the event.
+expect_no_events <- function(log) {
+  expect_equal(unlist(log), NULL)
+}
+
 # PNG pixel dimensions parsed straight from the IHDR chunk (the png
 # package isn't available): the first 24 bytes are the 8-byte
 # signature, the 4-byte chunk length, "IHDR" (bytes 13-16), then
