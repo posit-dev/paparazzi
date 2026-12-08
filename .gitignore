@@ -7,6 +7,9 @@ inst/doc
 .pi-loop.json
 /node_modules/
 
+# Python bytecode caches from fixture apps.
+__pycache__/
+
 # Local plans; active work and status live in kata.
 .agents/plans/
 
