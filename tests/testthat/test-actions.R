@@ -878,6 +878,13 @@ hit_pointer_log <- function(page) {
   pz_evaluate(page, "window.__pzPointerLog")
 }
 
+# Zero-event assertions flatten the entries so a failure shows which
+# event leaked: expect_equal(log, list()) stops at "`actual[[1]]` is a
+# list" without naming the event.
+expect_no_events <- function(log) {
+  expect_equal(unlist(log), NULL)
+}
+
 test_that("obscured click and hover wait without dispatching to the cover", {
   page <- local_actionability_page()
   page$default_timeout <- 0.3
@@ -893,7 +900,7 @@ test_that("obscured click and hover wait without dispatching to the cover", {
   }
 
   expect_length(log_entries(page), 0)
-  expect_length(hit_pointer_log(page), 0)
+  expect_no_events(hit_pointer_log(page))
 })
 
 test_that("the obstruction description omits a class suffix when none exists", {
@@ -907,7 +914,7 @@ test_that("the obstruction description omits a class suffix when none exists", {
   )
   expect_match(conditionMessage(err), "blocked by div#hit-cover.", fixed = TRUE)
   expect_false(grepl("div#hit-cover..", conditionMessage(err), fixed = TRUE))
-  expect_length(hit_pointer_log(page), 0)
+  expect_no_events(hit_pointer_log(page))
 })
 
 test_that("click retries the blocked center until the cover disappears", {
@@ -941,7 +948,7 @@ test_that("targeted type and drag refuse a covered source", {
     pz_act_drag(page, "#hit-target", by = c(20, 0)),
     class = "paparazzi_error_obstructed"
   )
-  expect_length(hit_pointer_log(page), 0)
+  expect_no_events(hit_pointer_log(page))
 })
 
 test_that("shadow children, pointer-transparent overlays and labels receive events", {
@@ -976,7 +983,7 @@ test_that("the hit test runs after scrolling a target under a fixed cover", {
   )
   expect_match(conditionMessage(err), "div#fixed-cover.scrim", fixed = TRUE)
   expect_length(log_entries(page), 0)
-  expect_length(hit_pointer_log(page), 0)
+  expect_no_events(hit_pointer_log(page))
 })
 
 test_that("a click waits for a sliding drawer's button to settle", {
@@ -1033,7 +1040,7 @@ test_that("pointer actions on a target that never stops moving time out", {
     expect_match(msg, "still moving", fixed = TRUE, info = action)
   }
 
-  expect_length(hit_pointer_log(page), 0)
+  expect_no_events(hit_pointer_log(page))
   expect_length(log_entries(page), 0)
   expect_equal(
     pz_evaluate(page, "document.getElementById('run-input').value"),
@@ -1721,7 +1728,7 @@ test_that("recorded selection respects disabled and explicitly hidden cursors", 
   pz_act_select_text(page, "otters", target = "#editor")
   expect_equal(cursor_overlay_state(page), before)
   expect_equal(pz_evaluate(page, "window.getSelection().toString()"), "otters")
-  expect_length(adv_log(page), 0)
+  expect_no_events(adv_log(page))
 })
 
 test_that("a range without client rects keeps selection instant while recording", {
