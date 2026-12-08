@@ -826,7 +826,7 @@ test_that("pz_act_click on an element that never becomes visible times out", {
   )
   expect_match(paste(conditionMessage(err), collapse = " "), "#never")
   # No dispatch ever happened, at (0, 0) or anywhere else.
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
 })
 
 test_that("pz_act_click refuses a zero-sized element", {
@@ -837,7 +837,7 @@ test_that("pz_act_click refuses a zero-sized element", {
   # point is not a place on the element; the click must time out
   # without dispatching into whatever sits at that point.
   expect_error(pz_act_click(page, "#zero"), class = "paparazzi_error_timeout")
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
 })
 
 test_that("pz_act_hover on a hidden element times out", {
@@ -871,19 +871,13 @@ test_that("pz_act_type with a hidden target times out before typing", {
     pz_act_type(page, "Ada", target = "#never"),
     class = "paparazzi_error_timeout"
   )
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
 })
 
 hit_pointer_log <- function(page) {
   pz_evaluate(page, "window.__pzPointerLog")
 }
 
-# Zero-event assertions flatten the entries so a failure shows which
-# event leaked: expect_equal(log, list()) stops at "`actual[[1]]` is a
-# list" without naming the event.
-expect_no_events <- function(log) {
-  expect_equal(unlist(log), NULL)
-}
 
 test_that("obscured click and hover wait without dispatching to the cover", {
   page <- local_actionability_page()
@@ -899,7 +893,7 @@ test_that("obscured click and hover wait without dispatching to the cover", {
     expect_match(conditionMessage(err), "div#hit-cover.scrim", fixed = TRUE)
   }
 
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
   expect_no_events(hit_pointer_log(page))
 })
 
@@ -982,7 +976,7 @@ test_that("the hit test runs after scrolling a target under a fixed cover", {
     class = "paparazzi_error_obstructed"
   )
   expect_match(conditionMessage(err), "div#fixed-cover.scrim", fixed = TRUE)
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
   expect_no_events(hit_pointer_log(page))
 })
 
@@ -1041,7 +1035,7 @@ test_that("pointer actions on a target that never stops moving time out", {
   }
 
   expect_no_events(hit_pointer_log(page))
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
   expect_equal(
     pz_evaluate(page, "document.getElementById('run-input').value"),
     ""
@@ -1104,7 +1098,7 @@ test_that("a moving target still times out clearly when animation frames stall",
       info = action
     )
   }
-  expect_length(log_entries(page), 0)
+  expect_no_events(log_entries(page))
 })
 
 test_that("a recorded click re-aims when its target moves during the glide", {
@@ -1751,7 +1745,7 @@ test_that("a range without client rects keeps selection instant while recording"
     pz_evaluate(page, "window.getSelection().getRangeAt(0).toString()"),
     "galapagos penguins"
   )
-  expect_length(adv_log(page), 0)
+  expect_no_events(adv_log(page))
 })
 
 test_that("a failed selection carry releases the overlay press", {
