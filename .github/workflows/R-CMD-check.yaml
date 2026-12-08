@@ -69,6 +69,10 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      - uses: rstudio/chromote/setup-chromote@v1
+        # as-cran jobs skip browser tests, so they don't need a browser.
+        if: ${{ !matrix.config.cran }}
+
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
