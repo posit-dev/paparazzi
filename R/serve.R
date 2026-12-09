@@ -215,6 +215,24 @@ pz_serve_static <- function(path, ..., root = NULL) {
 #'   pages leaves it running. `$stop()` is idempotent; use
 #'   `withr::defer(server$stop())` for cleanup. A finalizer stops the
 #'   preview as a last resort.
+#'
+#' @examplesIf paparazzi:::examples_run() && paparazzi:::has_quarto_cli()
+#' # Write a small Quarto document to serve
+#' qmd <- file.path(tempdir(), "hello.qmd")
+#' writeLines(c("---", "title: Hello", "---", "", "Hi!"), qmd)
+#'
+#' server <- pz_serve_quarto(qmd)
+#' withr::defer(server$stop())
+#' server$url
+#'
+#' # A handle is shared across pages; closing the page leaves it running
+#' page <- pz_open(server)
+#' pz_get_url(page)
+#' pz_close(page)
+#'
+#' # stop() is idempotent
+#' server$stop()
+#' server$is_running()
 #' @export
 pz_serve_quarto <- function(path, ..., render = FALSE) {
   check_dots_empty()
@@ -457,12 +475,24 @@ serve_static <- function(x, root = NULL, call = caller_env()) {
   )
 }
 
-quarto_cli <- function() {
+quarto_cli_path <- function() {
   path <- Sys.getenv("QUARTO_PATH", unset = "")
   if (!nzchar(path)) {
     path <- unname(Sys.which("quarto"))
   }
   if (!nzchar(path) || !file.exists(path) || dir.exists(path)) {
+    return(NULL)
+  }
+  path
+}
+
+has_quarto_cli <- function() {
+  !is.null(quarto_cli_path())
+}
+
+quarto_cli <- function() {
+  path <- quarto_cli_path()
+  if (is.null(path)) {
     cli::cli_abort(
       c(
         "The Quarto CLI could not be found.",

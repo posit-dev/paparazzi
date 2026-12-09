@@ -38,3 +38,23 @@ still reload pages after resource changes, such as CSS edits; keep
 those resources unchanged during a capture. Interactive documents
 (\code{runtime: shiny} or \code{server: shiny}) are not supported.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run() && paparazzi:::has_quarto_cli()) withAutoprint(\{ # examplesIf}
+# Write a small Quarto document to serve
+qmd <- file.path(tempdir(), "hello.qmd")
+writeLines(c("---", "title: Hello", "---", "", "Hi!"), qmd)
+
+server <- pz_serve_quarto(qmd)
+withr::defer(server$stop())
+server$url
+
+# A handle is shared across pages; closing the page leaves it running
+page <- pz_open(server)
+pz_get_url(page)
+pz_close(page)
+
+# stop() is idempotent
+server$stop()
+server$is_running()
+\dontshow{\}) # examplesIf}
+}
