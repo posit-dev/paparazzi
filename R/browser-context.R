@@ -119,17 +119,37 @@ check_chromote <- function(browser, call = caller_env()) {
 # ordinary pages.
 open_context_session <- function(context) {
   chromote <- context$chromote
-  target <- chromote$Target$createTarget(
+  target_id <- chromote$Target$createTarget(
     url = "about:blank",
     browserContextId = context$id,
     wait_ = TRUE
+  )$targetId
+  # The page and its pz_open() rollback don't exist yet, so a failed attach
+  # or viewport setup must close what this helper created: the attached
+  # session, or the bare target. Otherwise the about:blank target stays
+  # orphaned in the context until the whole context is closed.
+  session <- NULL
+  tryCatch(
+    {
+      session <- chromote::ChromoteSession$new(
+        targetId = target_id,
+        parent = chromote
+      )
+      session$set_viewport_size(992, 1323)
+      session
+    },
+    error = function(cnd) {
+      if (is.null(session)) {
+        try(
+          chromote$Target$closeTarget(targetId = target_id, wait_ = TRUE),
+          silent = TRUE
+        )
+      } else {
+        try(session$close(), silent = TRUE)
+      }
+      stop(cnd)
+    }
   )
-  session <- chromote::ChromoteSession$new(
-    targetId = target$targetId,
-    parent = chromote
-  )
-  session$set_viewport_size(992, 1323)
-  session
 }
 
 # A browser context is a browser-state container, deliberately not a

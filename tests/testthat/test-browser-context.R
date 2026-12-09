@@ -209,3 +209,37 @@ test_that("context-created pages match ordinary pages' initial viewport", {
   sized <- local_context_page(browser_context = context, width = 390)
   expect_equal(pz_evaluate(sized, "window.innerWidth"), 390)
 })
+
+test_that("a failed attach leaves no orphan target in the context", {
+  skip_if_no_chrome()
+  context <- local_context()
+
+  local_mocked_bindings(
+    ChromoteSession = list(new = function(...) stop("attach failed")),
+    .package = "chromote"
+  )
+  expect_error(
+    pz_open(context_fixture_file(), browser_context = context),
+    "attach failed"
+  )
+
+  targets <- context$chromote$Target$getTargets()$targetInfos
+  # The context also collects Chrome's own service workers and browser_ui
+  # targets, so assert on page targets only; the target list can lag the
+  # closeTarget response, so poll rather than sample once.
+  pages_in_context <- function() {
+    remaining <- Filter(
+      function(info) {
+        identical(info$type, "page") &&
+          identical(info$browserContextId, context$id)
+      },
+      context$chromote$Target$getTargets()$targetInfos
+    )
+    list(pass = length(remaining) == 0, remaining = remaining)
+  }
+  expect_retry(
+    pages_in_context,
+    timeout = 2,
+    loop = context$chromote$get_child_loop()
+  )
+})
