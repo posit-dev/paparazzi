@@ -120,10 +120,9 @@ check_chromote <- function(
     )
   }
   if (!inherits(browser, "Chromote")) {
-    stop_input_type(
-      browser,
-      "a chromote::Chromote browser",
-      arg = arg,
+    cli::cli_abort(
+      "{.arg {arg}} must be a {.cls Chromote} browser, not {.obj_type_friendly {browser}}.",
+      class = "paparazzi_error_input",
       call = call
     )
   }
@@ -139,10 +138,9 @@ check_browser_context <- function(
     return(invisible(NULL))
   }
   if (!inherits(browser_context, "PaparazziBrowserContext")) {
-    stop_input_type(
-      browser_context,
-      "a browser context from pz_browser_context()",
-      arg = arg,
+    cli::cli_abort(
+      "{.arg {arg}} must be a browser context from {.fn pz_browser_context}, not {.obj_type_friendly {browser_context}}.",
+      class = "paparazzi_error_input",
       call = call
     )
   }

@@ -138,23 +138,106 @@ test_that("closing a browser context repeatedly is safe", {
   expect_true(page$is_closed())
 })
 
-test_that("pz_open rejects a closed browser context", {
+test_that("pz_open rejects a closed browser context before creating a target", {
   skip_if_no_chrome()
   context <- pz_browser_context()
   pz_close(context)
 
-  expect_error(
+  local_mocked_bindings(
+    open_context_session = function(context) {
+      stop("open_context_session ran for a closed context")
+    }
+  )
+  error <- expect_error(
     local_context_page(browser_context = context),
     "already been closed",
+    class = "paparazzi_error_closed"
+  )
+  expect_match(conditionMessage(error), "pz_browser_context", fixed = TRUE)
+})
+
+# Browser-free validation matrix: the checkers run before any browser or
+# target work, so wrong types fail without starting Chrome.
+test_that("pz_browser_context() rejects invalid browsers without starting one", {
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  ctx <- structure(list(page = page), class = "PaparazziContext")
+
+  for (bad in list(session, page, ctx, "ctx-id", 1, list())) {
+    error <- expect_error(
+      pz_browser_context(bad),
+      class = "paparazzi_error_input"
+    )
+    expect_match(conditionMessage(error), "browser")
+    expect_identical(conditionCall(error), quote(pz_browser_context(bad)))
+  }
+})
+
+test_that("pz_local_browser_context() and pz_with_browser_context() reject invalid browsers", {
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+
+  error <- expect_error(
+    pz_local_browser_context(browser = session),
+    "ChromoteSession",
     class = "paparazzi_error_input"
+  )
+  expect_identical(
+    conditionCall(error),
+    quote(pz_local_browser_context(browser = session))
+  )
+
+  error <- expect_error(
+    pz_with_browser_context(function(ctx) NULL, browser = "ctx-id"),
+    class = "paparazzi_error_input"
+  )
+  expect_match(conditionMessage(error), "browser")
+  expect_identical(
+    conditionCall(error),
+    quote(pz_with_browser_context(function(ctx) NULL, browser = "ctx-id"))
   )
 })
 
-test_that("pz_open validates the browser_context argument", {
-  expect_error(
-    pz_open(context_fixture_file(), browser_context = "context"),
-    "must be a browser context"
+test_that("pz_open validates the browser_context argument before opening anything", {
+  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  ctx <- structure(list(page = page), class = "PaparazziContext")
+
+  for (bad in list("ctx-id", 1, page, ctx, list())) {
+    error <- expect_error(
+      pz_open("about:blank", browser_context = bad),
+      class = "paparazzi_error_input"
+    )
+    expect_match(conditionMessage(error), "browser context")
+    expect_identical(
+      conditionCall(error),
+      quote(pz_open("about:blank", browser_context = bad))
+    )
+  }
+})
+
+test_that("pz_close rejects inputs that are neither pages nor browser contexts", {
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+  for (bad in list("ctx-id", 1, session, list())) {
+    error <- expect_error(pz_close(bad), class = "paparazzi_error_input")
+    expect_identical(conditionCall(error), quote(pz_close(bad)))
+  }
+})
+
+test_that("pz_open rejects browser_context with a ChromoteSession before opening", {
+  # A PaparazziBrowserContext-shaped object stands in for a real context so
+  # the session-combination rule is proven without Chrome; the live test
+  # below covers the real handle.
+  context <- structure(
+    list(is_closed = function() FALSE),
+    class = "PaparazziBrowserContext"
   )
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+
+  error <- expect_error(
+    pz_open(session, browser_context = context),
+    "can't be combined",
+    class = "paparazzi_error_input"
+  )
+  expect_identical(conditionCall(error)[[1]], quote(pz_open))
 })
 
 test_that("pz_open rejects browser_context with an existing ChromoteSession", {
@@ -168,6 +251,54 @@ test_that("pz_open rejects browser_context with an existing ChromoteSession", {
     "can't be combined",
     class = "paparazzi_error_input"
   )
+})
+
+test_that("pz_browser_context(browser = NULL) starts the default browser and uses it", {
+  skip_if_no_chrome()
+  # A default must exist so the test can restore it after swapping in the
+  # browser the mocked start installs.
+  baseline <- pz_browser_context()
+  withr::defer(pz_close(baseline))
+  default_before <- chromote::default_chromote_object()
+
+  browser <- chromote::Chromote$new()
+  withr::defer(browser$close())
+  started <- FALSE
+  local_mocked_bindings(
+    open_default_browser = function() {
+      started <<- TRUE
+      chromote::set_default_chromote_object(browser)
+    }
+  )
+
+  context <- pz_browser_context()
+  expect_true(started)
+  expect_identical(context$chromote, browser)
+
+  # Restore the real default browser for later tests.
+  chromote::set_default_chromote_object(default_before)
+})
+
+test_that("a later default-browser change does not alter an existing context's pages", {
+  skip_if_no_chrome()
+  baseline <- pz_browser_context()
+  withr::defer(pz_close(baseline))
+  default_before <- chromote::default_chromote_object()
+
+  browser <- chromote::Chromote$new()
+  withr::defer(browser$close())
+  context <- pz_browser_context(browser = browser)
+  withr::defer(pz_close(context))
+
+  # Pretend the default changed after the context was constructed.
+  other <- chromote::Chromote$new()
+  withr::defer(other$close())
+  chromote::set_default_chromote_object(other)
+  withr::defer(chromote::set_default_chromote_object(default_before))
+
+  expect_identical(context$chromote, browser)
+  page <- local_context_page(browser_context = context)
+  expect_identical(page$session$parent, browser)
 })
 
 test_that("pz_browser_context() accepts an explicit browser", {
