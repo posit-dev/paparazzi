@@ -104,6 +104,61 @@ is_pz_page <- function(x) {
   inherits(x, "PaparazziPage")
 }
 
+check_chromote <- function(
+  browser,
+  arg = caller_arg(browser),
+  call = caller_env()
+) {
+  if (inherits(browser, "ChromoteSession")) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be a {.cls Chromote} browser, not a {.cls ChromoteSession}.",
+        i = "A session is a single target inside a browser and can't act as the browser; pass the browser that owns it, e.g. {.code session$parent}."
+      ),
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  if (!inherits(browser, "Chromote")) {
+    stop_input_type(
+      browser,
+      "a chromote::Chromote browser",
+      arg = arg,
+      call = call
+    )
+  }
+  invisible(browser)
+}
+
+check_browser_context <- function(
+  browser_context,
+  arg = caller_arg(browser_context),
+  call = caller_env()
+) {
+  if (is.null(browser_context)) {
+    return(invisible(NULL))
+  }
+  if (!inherits(browser_context, "PaparazziBrowserContext")) {
+    stop_input_type(
+      browser_context,
+      "a browser context from pz_browser_context()",
+      arg = arg,
+      call = call
+    )
+  }
+  if (browser_context$is_closed()) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} has already been closed.",
+        i = "Create a new browser context with {.fn pz_browser_context}."
+      ),
+      class = "paparazzi_error_closed",
+      call = call
+    )
+  }
+  invisible(browser_context)
+}
+
 # Unwrap a context to its root page: a PaparazziPage's `page` is
 # itself, a derived context's is the root page. Real R6 objects carry
 # the context class; the fake list-pages unit tests build pass through
