@@ -385,7 +385,7 @@ The recording chain ends the chunk, so paparazzi stops the recording and adds it
 
 ## Keystroke callouts
 
-`pz_act_press()` can show the keys it presses as keycaps, a callout that paparazzi draws only in recordings. Set [`show_keys`](../reference/pz_act_press.html) to choose how the keycaps look: `"words"` spells out modifier names, `"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / ⌘`. The default is `"none"`, and [`pz_stage(show_keys = ...)`](../reference/pz_stage.html) changes it for the key presses that follow it in the chain.
+`pz_act_press()` can show the keys it presses as keycaps, a callout that paparazzi draws only in recordings. Set [`show_keys`](../reference/pz_act_press.html) to choose how the keycaps look: `"words"` spells out modifier names, `"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / Cmd`. The default is `"none"`, and [`pz_stage(show_keys = ...)`](../reference/pz_stage.html) changes it for the key presses that follow it in the chain.
 
 The task tracker adds a task when you press Enter in the title field, so we'll show Enter with Mac symbols:
 

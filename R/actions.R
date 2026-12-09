@@ -324,7 +324,7 @@ pz_act_type <- function(ctx, text, ..., target = NULL) {
 #' @param key A character vector of key specs.
 #' @param show_keys `NULL` uses the page's [pz_stage()] setting (initially
 #'   `"none"`). `"words"` shows named modifier keycaps, `"mac"` uses
-#'   Mac symbols, and `"both"` shows `Mod` as `Ctrl / ⌘`.
+#'   Mac symbols, and `"both"` shows `Mod` as `Ctrl / Cmd`.
 #'   Keystroke callouts appear only in recordings; subsequent calls replace
 #'   earlier ones. A vector is displayed as a single sequence. In a GIF
 #'   recording, keystroke callouts need the av package.

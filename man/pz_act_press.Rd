@@ -15,7 +15,7 @@ pz_act_press(ctx, key, ..., show_keys = NULL)
 
 \item{show_keys}{\code{NULL} uses the page's \code{\link[=pz_stage]{pz_stage()}} setting (initially
 \code{"none"}). \code{"words"} shows named modifier keycaps, \code{"mac"} uses
-Mac symbols, and \code{"both"} shows \code{Mod} as \verb{Ctrl / ⌘}.
+Mac symbols, and \code{"both"} shows \code{Mod} as \code{Ctrl / Cmd}.
 Keystroke callouts appear only in recordings; subsequent calls replace
 earlier ones. A vector is displayed as a single sequence. In a GIF
 recording, keystroke callouts need the av package.}
