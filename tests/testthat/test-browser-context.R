@@ -286,12 +286,15 @@ test_that("pz_with_browser_context closes the context even when code errors", {
 })
 
 # Stub the CDP disposal on the context's own browser so the finalizer path
-# can be driven deterministically instead of relying on GC timing.
+# can be driven deterministically instead of relying on GC timing. Returns
+# an environment whose `calls` field records every disposal invocation.
 local_dispose_stub <- function(context, .env = parent.frame()) {
-  calls <- list()
-  real <- context$chromote$Target$disposeBrowserContext
+  disposals <- new.env(parent = emptyenv())
+  disposals$calls <- list()
+  chromote <- context$chromote
+  real <- chromote$Target$disposeBrowserContext
   stub <- function(browserContextId, error_ = NULL, wait_ = TRUE, ...) {
-    calls[[length(calls) + 1]] <<- list(
+    disposals$calls[[length(disposals$calls) + 1]] <<- list(
       id = browserContextId,
       wait_ = wait_,
       has_error_callback = !is.null(error_)
@@ -303,12 +306,9 @@ local_dispose_stub <- function(context, .env = parent.frame()) {
     }
     invisible()
   }
-  withr::defer(
-    context$chromote$Target$disposeBrowserContext <- real,
-    envir = .env
-  )
-  context$chromote$Target$disposeBrowserContext <- stub
-  calls
+  withr::defer(chromote$Target$disposeBrowserContext <- real, envir = .env)
+  chromote$Target$disposeBrowserContext <- stub
+  disposals
 }
 
 # Drives the R6 finalizer directly: GC timing would make the test flaky.
@@ -320,30 +320,30 @@ finalize_context <- function(context) {
 test_that("the last-resort finalizer disposes fire-and-forget without waiting", {
   skip_if_no_chrome()
   context <- local_context()
-  calls <- local_dispose_stub(context)
+  disposals <- local_dispose_stub(context)
 
   finalize_context(context)
 
-  expect_length(calls, 1)
-  expect_identical(calls[[1]]$id, context$id)
+  expect_length(disposals$calls, 1)
+  expect_identical(disposals$calls[[1]]$id, context$id)
   # Fire-and-forget: no synchronous wait, no event-loop pump.
-  expect_false(calls[[1]]$wait_)
+  expect_false(disposals$calls[[1]]$wait_)
   # The error callback is in place, so a failed disposal can't become an
   # unhandled rejection; the stub above already exercised it.
-  expect_true(calls[[1]]$has_error_callback)
+  expect_true(disposals$calls[[1]]$has_error_callback)
 })
 
 test_that("the finalizer does nothing after a managed close", {
   skip_if_no_chrome()
   context <- local_context()
-  calls <- local_dispose_stub(context)
+  disposals <- local_dispose_stub(context)
 
   pz_close(context)
-  expect_length(calls, 1)
-  expect_true(calls[[1]]$wait_)
+  expect_length(disposals$calls, 1)
+  expect_true(disposals$calls[[1]]$wait_)
 
   finalize_context(context)
-  expect_length(calls, 1)
+  expect_length(disposals$calls, 1)
 })
 
 test_that("browser contexts are created with disposal-on-detach", {
@@ -351,11 +351,15 @@ test_that("browser contexts are created with disposal-on-detach", {
   browser <- chromote::Chromote$new()
   withr::defer(browser$close())
 
-  real <- browser$Target$createBrowserContext
+  chromote <- browser
+  real <- chromote$Target$createBrowserContext
   flags <- list()
-  withr::defer(browser$Target$createBrowserContext <- real)
-  browser$Target$createBrowserContext <- function(disposeOnDetach = NULL, ...) {
-    flags <<- c(flags, list(disposeOnDetach = disposeOnDetach))
+  withr::defer(chromote$Target$createBrowserContext <- real)
+  chromote$Target$createBrowserContext <- function(
+    disposeOnDetach = NULL,
+    ...
+  ) {
+    flags <<- c(flags, list(list(disposeOnDetach = disposeOnDetach)))
     real(disposeOnDetach = disposeOnDetach, ...)
   }
 
