@@ -63,7 +63,7 @@ pz_act_press(ctx, key, ..., show_keys = NULL)
   `NULL` uses the page's
   [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)
   setting (initially `"none"`). `"words"` shows named modifier keycaps,
-  `"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / ⌘`.
+  `"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / Cmd`.
   Keystroke callouts appear only in recordings; subsequent calls replace
   earlier ones. A vector is displayed as a single sequence. In a GIF
   recording, keystroke callouts need the av package.

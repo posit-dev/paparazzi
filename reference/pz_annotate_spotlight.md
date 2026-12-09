@@ -70,3 +70,25 @@ pz_annotate_spotlight(
 
 [`pz_annotate()`](https://posit-dev.github.io/paparazzi/reference/pz_annotate.md),
 [`pz_annotate_clear()`](https://posit-dev.github.io/paparazzi/reference/pz_annotate_clear.md)
+
+## Examples
+
+``` r
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "spotlight.png")
+
+# Dim the page except for the form
+page |>
+  pz_annotate_spotlight("#new_task", pad = 16) |>
+  pz_screenshot(path)
+file.exists(path)
+#> [1] TRUE
+
+# Only one spotlight exists per page: a new call replaces the first
+page |> pz_annotate_spotlight(".task-list", pad = 8)
+pz_screenshot(page, path)
+
+# The reserved id clears it
+pz_annotate_clear(page, id = "spotlight")
+pz_close(page)
+```

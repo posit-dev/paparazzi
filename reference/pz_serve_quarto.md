@@ -46,3 +46,25 @@ Input watching and automatic navigation are disabled. Quarto may still
 reload pages after resource changes, such as CSS edits; keep those
 resources unchanged during a capture. Interactive documents
 (`runtime: shiny` or `server: shiny`) are not supported.
+
+## Examples
+
+``` r
+if (FALSE) { # paparazzi:::examples_run() && paparazzi:::has_quarto_cli()
+# Write a small Quarto document to serve
+qmd <- file.path(tempdir(), "hello.qmd")
+writeLines(c("---", "title: Hello", "---", "", "Hi!"), qmd)
+
+server <- pz_serve_quarto(qmd)
+server$url
+
+# A handle is shared across pages; closing the page leaves it running
+page <- pz_open(server)
+pz_get_url(page)
+pz_close(page)
+
+# stop() is idempotent
+server$stop()
+server$is_running()
+}
+```

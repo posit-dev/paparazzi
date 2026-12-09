@@ -103,12 +103,33 @@ those resources unchanged during a capture. Interactive documents
 (<code>runtime: shiny</code> or <code>server: shiny</code>) are not supported.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># paparazzi:::examples_run() &amp;&amp; paparazzi:::has_quarto_cli()</span></span></span>
+<span class="r-in"><span><span class="co"># Write a small Quarto document to serve</span></span></span>
+<span class="r-in"><span><span class="va">qmd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"hello.qmd"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"---"</span>, <span class="st">"title: Hello"</span>, <span class="st">"---"</span>, <span class="st">""</span>, <span class="st">"Hi!"</span><span class="op">)</span>, <span class="va">qmd</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu">pz_serve_quarto</span><span class="op">(</span><span class="va">qmd</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">server</span><span class="op">$</span><span class="va">url</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A handle is shared across pages; closing the page leaves it running</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="pz_open.html">pz_open</a></span><span class="op">(</span><span class="va">server</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pz_get_url.html">pz_get_url</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># stop() is idempotent</span></span></span>
+<span class="r-in"><span><span class="va">server</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">server</span><span class="op">$</span><span class="fu">is_running</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Garrick Aden-Buie.</p>
+  <p>Developed by Garrick Aden-Buie, Posit Software, PBC.</p>
 </div>
 
 <div class="pkgdown-footer-right">

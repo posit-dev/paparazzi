@@ -5,6 +5,9 @@
 - **Garrick Aden-Buie**. Author, maintainer.
   [](https://orcid.org/0000-0002-7111-0077)
 
+- **Posit Software, PBC**. Copyright holder, funder.
+  [![ROR](https://raw.githubusercontent.com/ror-community/ror-logos/main/ror-icon-rgb.svg)](https://ror.org/03wc8by49)
+
 - **W.Y.**. Copyright holder.  
   Copyright holder of the bundled html-to-image JavaScript library
 

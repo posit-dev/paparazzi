@@ -27,3 +27,24 @@ pz_annotate_clear(ctx, id = NULL, ...)
 ## Value
 
 `ctx`, invisibly.
+
+## Examples
+
+``` r
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "cleared.png")
+
+# Two annotations with their own ids
+page |>
+  pz_annotate("#new_task", type = "box", id = "form") |>
+  pz_annotate_callout("Add the task", target = "#add_task", id = "hint") |>
+  pz_screenshot(path)
+file.exists(path)
+#> [1] TRUE
+
+# Clear one by id, then everything
+page |> pz_annotate_clear(id = "hint")
+pz_screenshot(page, path)
+pz_annotate_clear(page)
+pz_close(page)
+```

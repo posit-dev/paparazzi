@@ -1,4 +1,4 @@
 # License
 
     YEAR: 2026
-    COPYRIGHT HOLDER: paparazzi authors
+    COPYRIGHT HOLDER: Posit Software, PBC

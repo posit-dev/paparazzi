@@ -72,3 +72,19 @@ pz_annotate_redact(
 
 [`pz_annotate()`](https://posit-dev.github.io/paparazzi/reference/pz_annotate.md),
 [`pz_annotate_clear()`](https://posit-dev.github.io/paparazzi/reference/pz_annotate_clear.md)
+
+## Examples
+
+``` r
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "redacted.png")
+
+# Fill covers the form; blur is for looks, not secrets
+page |>
+  pz_annotate_redact("#new_task", method = "fill", pad = 4) |>
+  pz_annotate_redact(".task-title", method = "blur") |>
+  pz_screenshot(path)
+file.exists(path)
+#> [1] TRUE
+pz_close(page)
+```

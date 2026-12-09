@@ -98,7 +98,7 @@
 <h3 id="additional-requirements">Additional requirements<a class="anchor" aria-label="anchor" href="#additional-requirements"></a>
 </h3>
 <p>paparazzi controls Chrome (or another Chromium-based browser) through <a href="https://rstudio.github.io/chromote/" class="external-link">chromote</a>, so you’ll need one installed. If chromote can’t find it, see <code><a href="https://rstudio.github.io/chromote/reference/find_chrome.html" class="external-link">?chromote::find_chrome</a></code>.</p>
-<p>paparazzi routes each recording to the encoder that suits it best: MP4 and WebM videos go to the <a href="https://docs.ropensci.org/av/" class="external-link">av</a> package, GIFs to <a href="https://r-rust.github.io/gifski/" class="external-link">gifski</a>. Both are suggested dependencies, and paparazzi checks for them only when a recording needs them. Simple GIFs need only gifski, but two features call in extra packages: cropping a GIF to a framed region of the page needs <a href="https://cran.r-project.org/package=png" class="external-link">png</a>, and camera movement or burned-in captions need av to composite the frames.</p>
+<p>paparazzi routes each recording to the encoder that suits it best: MP4 and WebM videos go to the <a href="https://docs.ropensci.org/av/" class="external-link">av</a> package, GIFs to <a href="https://r-rust.r-universe.dev/gifski" class="external-link">gifski</a>. Both are suggested dependencies, and paparazzi checks for them only when a recording needs them. Simple GIFs need only gifski, but two features call in extra packages: cropping a GIF to a framed region of the page needs <a href="https://cran.r-project.org/package=png" class="external-link">png</a>, and camera movement or burned-in captions need av to composite the frames.</p>
 </div>
 <div class="section level3">
 <h3 id="agent-quickstart">Agent quickstart<a class="anchor" aria-label="anchor" href="#agent-quickstart"></a>
@@ -320,6 +320,7 @@
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
 <li>Garrick Aden-Buie <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-7111-0077" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>Posit Software, PBC <br><small class="roles"> Copyright holder, funder </small>  <a href="https://ror.org/03wc8by49" class="external-link"><img src="https://raw.githubusercontent.com/ror-community/ror-logos/main/ror-icon-rgb.svg" class="ror" alt="ROR"></a> </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
@@ -338,7 +339,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Garrick Aden-Buie.</p>
+  <p>Developed by Garrick Aden-Buie, Posit Software, PBC.</p>
 </div>
 
 <div class="pkgdown-footer-right">

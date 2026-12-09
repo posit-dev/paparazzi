@@ -34,5 +34,8 @@ Authors:
 
 Other contributors:
 
+- Posit Software, PBC (ROR: 03wc8by49, `https://ror.org/03wc8by49`)
+  \[copyright holder, funder\]
+
 - W.Y. (Copyright holder of the bundled html-to-image JavaScript
   library) \[copyright holder\]

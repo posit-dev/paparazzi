@@ -36,3 +36,22 @@ pz_camera_reset(ctx, ..., wait = FALSE)
 ## Value
 
 `ctx`, invisibly.
+
+## Examples
+
+``` r
+if (FALSE) { # paparazzi:::examples_run("av")
+page <- pz_open(pz_example("tasks"), width = 800, height = 900)
+path <- file.path(tempdir(), "camera-reset.mp4")
+
+# Zoom in on the form, then pull back to the full view
+page |>
+  pz_record_start(path) |>
+  pz_camera(pz_frame("#new_task", zoom = 2), duration = 1, wait = TRUE) |>
+  pz_act_click("#toggle_help") |>
+  pz_camera_reset() |>
+  pz_record_stop()
+file.exists(path)
+pz_close(page)
+}
+```

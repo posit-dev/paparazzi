@@ -141,12 +141,33 @@ clearing are instant.</p></dd>
     <div class="dont-index"><p><code><a href="pz_annotate.html">pz_annotate()</a></code>, <code><a href="pz_annotate_clear.html">pz_annotate_clear()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="pz_open.html">pz_open</a></span><span class="op">(</span><span class="fu"><a href="pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"spotlight.png"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Dim the page except for the form</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">pz_annotate_spotlight</span><span class="op">(</span><span class="st">"#new_task"</span>, pad <span class="op">=</span> <span class="fl">16</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="pz_screenshot.html">pz_screenshot</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Only one spotlight exists per page: a new call replaces the first</span></span></span>
+<span class="r-in"><span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu">pz_annotate_spotlight</span><span class="op">(</span><span class="st">".task-list"</span>, pad <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pz_screenshot.html">pz_screenshot</a></span><span class="op">(</span><span class="va">page</span>, <span class="va">path</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The reserved id clears it</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pz_annotate_clear.html">pz_annotate_clear</a></span><span class="op">(</span><span class="va">page</span>, id <span class="op">=</span> <span class="st">"spotlight"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Garrick Aden-Buie.</p>
+  <p>Developed by Garrick Aden-Buie, Posit Software, PBC.</p>
 </div>
 
 <div class="pkgdown-footer-right">

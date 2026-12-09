@@ -604,7 +604,7 @@ can show the keys it presses as keycaps, a callout that paparazzi draws
 only in recordings. Set
 [`show_keys`](https://posit-dev.github.io/paparazzi/reference/pz_act_press.md)
 to choose how the keycaps look: `"words"` spells out modifier names,
-`"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / ⌘`. The
+`"mac"` uses Mac symbols, and `"both"` shows `Mod` as `Ctrl / Cmd`. The
 default is `"none"`, and
 [`pz_stage(show_keys = ...)`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)
 changes it for the key presses that follow it in the chain.

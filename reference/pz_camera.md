@@ -75,3 +75,31 @@ pz_camera(ctx, frame, ..., duration = NULL, wait = FALSE)
 ## Value
 
 `ctx`, invisibly.
+
+## Examples
+
+``` r
+if (FALSE) { # paparazzi:::examples_run("av")
+page <- pz_open(pz_example("tasks"), width = 800, height = 900)
+path <- file.path(tempdir(), "camera.mp4")
+
+# The camera zooms in on the form, then waits before the click lands
+page |>
+  pz_record_start(path) |>
+  pz_camera(pz_frame("#new_task", zoom = 2), wait = TRUE) |>
+  pz_act_click("#toggle_help") |>
+  pz_expect_visible("#help") |>
+  pz_record_stop()
+file.exists(path)
+
+# In a scoped context the camera can shoot the scope's box without `frame`
+scoped <- file.path(tempdir(), "camera-scoped.mp4")
+page |>
+  pz_record_start(scoped) |>
+  pz_find(".task-list") |>
+  pz_camera() |>
+  pz_camera_reset() |>
+  pz_record_stop()
+pz_close(page)
+}
+```
