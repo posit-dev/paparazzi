@@ -243,7 +243,10 @@ pz_close <- function(page) {
       pz_record_stop(ctx)
     }
   }
-  check_page(page)
+  check_page(
+    page,
+    what = "a page from {.fn pz_open} or a browser context from {.fn pz_browser_context}"
+  )
   page$close()
   invisible(page)
 }

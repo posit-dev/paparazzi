@@ -87,12 +87,13 @@ check_positive_css_px <- function(
 
 check_page <- function(
   page,
+  what = "a page from {.fn pz_open}",
   arg = caller_arg(page),
   call = caller_env()
 ) {
   if (!is_pz_page(page)) {
     cli::cli_abort(
-      "{.arg {arg}} must be a page from {.fn pz_open}.",
+      "{.arg {arg}} must be {what}, not {.obj_type_friendly {page}}.",
       class = "paparazzi_error_input",
       call = call
     )

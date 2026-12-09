@@ -218,6 +218,7 @@ test_that("pz_close rejects inputs that are neither pages nor browser contexts",
   session <- structure(list(), class = c("ChromoteSession", "Chromote"))
   for (bad in list("ctx-id", 1, session, list())) {
     error <- expect_error(pz_close(bad), class = "paparazzi_error_input")
+    expect_match(conditionMessage(error), "pz_browser_context", fixed = TRUE)
     expect_identical(conditionCall(error), quote(pz_close(bad)))
   }
 })
@@ -264,6 +265,9 @@ test_that("pz_browser_context(browser = NULL) starts the default browser and use
   browser <- chromote::Chromote$new()
   withr::defer(browser$close())
   started <- FALSE
+  # Restore the real default browser however the test exits, before any
+  # later test can see a swapped default.
+  withr::defer(chromote::set_default_chromote_object(default_before))
   local_mocked_bindings(
     open_default_browser = function() {
       started <<- TRUE
@@ -274,9 +278,6 @@ test_that("pz_browser_context(browser = NULL) starts the default browser and use
   context <- pz_browser_context()
   expect_true(started)
   expect_identical(context$chromote, browser)
-
-  # Restore the real default browser for later tests.
-  chromote::set_default_chromote_object(default_before)
 })
 
 test_that("a later default-browser change does not alter an existing context's pages", {
