@@ -674,10 +674,14 @@ test_that("a failed open closes the page and leaves the context reusable", {
     ),
     "Invalid timezone"
   )
-  # Both rollbacks must leave no partially created page behind.
+  # Both rollbacks must leave no partially created page behind. The
+  # browser target list is the observable half; the registry half has no
+  # behavioral proxy, so read the context's tracked pages directly.
   expect_no_pages_in_context(context)
+  expect_equal(length(context$.__enclos_env__$private$pages_), 0)
 
   page <- local_context_page(browser_context = context)
+  expect_equal(length(context$.__enclos_env__$private$pages_), 1)
   expect_equal(
     pz_evaluate(page, "document.getElementById('marker').innerText"),
     "browser context"
