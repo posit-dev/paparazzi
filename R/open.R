@@ -34,6 +34,15 @@
 #'   `width = 390, mobile = TRUE`); they must be named. The dots are
 #'   dynamic: splice a list of settings with `!!!` to reuse one device
 #'   profile across calls.
+#' @param browser_context A browser context from [pz_browser_context()] to
+#'   open the page in, borrowing the caller's context: the page shares
+#'   browser-side state (cookies, localStorage, and friends) with its
+#'   sibling pages, and closing the page leaves the context, its state,
+#'   and its other pages alive. `NULL` (the default) opens the page in
+#'   Chrome's default browser context. Supplying `browser_context` with an
+#'   existing [chromote::ChromoteSession] is an error: that session
+#'   already belongs to a browser target and can't be moved into another
+#'   browser context. See [pz_browser_context()].
 #' @param wait What to wait for before returning. `"auto"` (the default)
 #'   waits for Shiny idle on app paths and handles, and for load on other
 #'   pages. `"load"` waits for the page to load. `"shiny"` explicitly waits
@@ -51,8 +60,9 @@
 #'
 #' @section Browser:
 #' `pz_open()` opens pages in chromote's default browser
-#' ([chromote::default_chromote_object()]) and starts it if none is running.
-#' A browser paparazzi starts keeps its profile in [tempdir()], so the
+#' ([chromote::default_chromote_object()]) and starts it if none is running,
+#' or in the browser that owns a supplied `browser_context`. A browser
+#' paparazzi starts keeps its profile in [tempdir()], so the
 #' profile is removed when R exits, unless a `--user-data-dir` is already set
 #' with [chromote::set_chrome_args()]. A default set with
 #' [chromote::set_default_chromote_object()] is used as-is.
@@ -88,6 +98,7 @@
 pz_open <- function(
   x,
   ...,
+  browser_context = NULL,
   wait = c("auto", "load", "shiny", "none"),
   timeout = 10,
   shiny_options = list(),
@@ -101,6 +112,17 @@ pz_open <- function(
   }
   if (!is.null(envvars) && !is.character(envvars)) {
     stop_input_type(envvars, "a character vector")
+  }
+
+  browser_context <- check_browser_context(browser_context)
+  if (!is.null(browser_context) && inherits(x, "ChromoteSession")) {
+    cli::cli_abort(
+      c(
+        "{.arg browser_context} can't be combined with an existing {.cls ChromoteSession}.",
+        i = "The session already belongs to a browser target and can't be moved into another browser context."
+      ),
+      class = "paparazzi_error_input"
+    )
   }
 
   if (inherits(x, "ChromoteSession")) {
@@ -130,13 +152,18 @@ pz_open <- function(
     url <- open_target_url(x)
   }
   wait <- open_wait_mode(wait, is_app)
-  open_default_browser()
-  session <- chromote::ChromoteSession$new()
+  session <- if (is.null(browser_context)) {
+    open_default_browser()
+    chromote::ChromoteSession$new()
+  } else {
+    open_context_session(browser_context)
+  }
   page <- PaparazziPage$new(
     session = session,
     timeout = timeout,
     owned_app = owned_app,
-    shared_app = shared_app
+    shared_app = shared_app,
+    browser_context = browser_context
   )
   owned_app <- NULL
   ok <- FALSE
@@ -176,14 +203,18 @@ pz_open <- function(
   page
 }
 
-#' Close a page
+#' Close a page or browser context
 #'
 #' Closes the page's browser session and any server it started. A page
 #' opened from a shared serving handle leaves the server running.
 #' Closing an already-closed page is a no-op.
+#' Closing a browser context from [pz_browser_context()] closes every
+#' page still open in it, then discards the browser-side state; closing
+#' a closed context is a no-op.
 #'
 #' @param page A `PaparazziPage` from [pz_open()], or any context on it
-#'   (such as the end of a chain). A chain from [pz_record_start()] whose
+#'   (such as the end of a chain), or a browser context from
+#'   [pz_browser_context()]. A chain from [pz_record_start()] whose
 #'   recording is still running stops and writes it first.
 #'
 #' @return The page, invisibly.
@@ -197,6 +228,10 @@ pz_open <- function(
 #'
 #' @export
 pz_close <- function(page) {
+  if (inherits(page, "PaparazziBrowserContext")) {
+    page$close()
+    return(invisible(page))
+  }
   if (inherits(page, "PaparazziContext")) {
     recording <- ctx_recording(page)
     ctx <- page
@@ -227,7 +262,10 @@ pz_close <- function(page) {
 #'   or a function, called with the page (or context) as its only argument. A
 #'   braced `{ }` block is always treated as an expression, even if it
 #'   returns a function.
-#' @param ... Passed to [pz_open()] when `x` is not already a page or context.
+#' @param ... Passed to [pz_open()] when `x` is not already a page or
+#'   context, including `browser_context` from [pz_browser_context()].
+#'   The helpers manage the page only: a browser context passed through
+#'   `...` keeps its own lifecycle.
 #' @param .env The frame whose exit closes the page.
 #'
 #' @return [pz_with_page()] returns the page (or context) invisibly;

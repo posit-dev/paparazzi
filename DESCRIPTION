@@ -66,6 +66,7 @@ Collate:
     'annotate-spotlight.R'
     'overlay.R'
     'annotate.R'
+    'browser-context.R'
     'camera.R'
     'caption.R'
     'context.R'

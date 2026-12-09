@@ -7,6 +7,7 @@
 pz_open(
   x,
   ...,
+  browser_context = NULL,
   wait = c("auto", "load", "shiny", "none"),
   timeout = 10,
   shiny_options = list(),
@@ -48,6 +49,16 @@ or a running app's URL instead.}
 dynamic: splice a list of settings with \verb{!!!} to reuse one device
 profile across calls.}
 
+\item{browser_context}{A browser context from \code{\link[=pz_browser_context]{pz_browser_context()}} to
+open the page in, borrowing the caller's context: the page shares
+browser-side state (cookies, localStorage, and friends) with its
+sibling pages, and closing the page leaves the context, its state,
+and its other pages alive. \code{NULL} (the default) opens the page in
+Chrome's default browser context. Supplying \code{browser_context} with an
+existing \link[chromote:ChromoteSession]{chromote::ChromoteSession} is an error: that session
+already belongs to a browser target and can't be moved into another
+browser context. See \code{\link[=pz_browser_context]{pz_browser_context()}}.}
+
 \item{wait}{What to wait for before returning. \code{"auto"} (the default)
 waits for Shiny idle on app paths and handles, and for load on other
 pages. \code{"load"} waits for the page to load. \code{"shiny"} explicitly waits
@@ -74,8 +85,9 @@ starts every \verb{|>} chain.
 \section{Browser}{
 
 \code{pz_open()} opens pages in chromote's default browser
-(\code{\link[chromote:default_chromote_object]{chromote::default_chromote_object()}}) and starts it if none is running.
-A browser paparazzi starts keeps its profile in \code{\link[=tempdir]{tempdir()}}, so the
+(\code{\link[chromote:default_chromote_object]{chromote::default_chromote_object()}}) and starts it if none is running,
+or in the browser that owns a supplied \code{browser_context}. A browser
+paparazzi starts keeps its profile in \code{\link[=tempdir]{tempdir()}}, so the
 profile is removed when R exits, unless a \code{--user-data-dir} is already set
 with \code{\link[chromote:set_chrome_args]{chromote::set_chrome_args()}}. A default set with
 \code{\link[chromote:set_default_chromote_object]{chromote::set_default_chromote_object()}} is used as-is.

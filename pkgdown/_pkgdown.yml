@@ -65,6 +65,15 @@ reference:
       - pz_device
       - pz_nav_goto
 
+  - title: Browser contexts
+    desc: >
+      Create an isolated container for browser-side state -- cookies,
+      localStorage and friends -- and open pages in it. Pages in one context
+      share its state; separate contexts start independently. Existing
+      `pz_open()` calls keep using Chrome's default browser context.
+    contents:
+      - pz_browser_context
+
   - title: Screenshots and recording
     desc: >
       Capture the page as a PNG screenshot or record it as an MP4, WebM or
