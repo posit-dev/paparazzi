@@ -535,7 +535,7 @@ test_that("knitting keeps auto nonvisual and explicit paths unchanged", {
 
 test_that("knit print gives an active recording priority over inspect images", {
   skip_if_not_installed("knitr")
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new.env(parent = emptyenv())
   rec$active <- TRUE
   page$recorder <- rec

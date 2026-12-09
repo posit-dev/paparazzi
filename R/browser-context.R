@@ -70,6 +70,34 @@
 #' so Chrome itself destroys a context whose browser process exits or whose
 #' CDP connection disconnects.
 #'
+#' ## Browser loss and stale handles
+#'
+#' Chrome owns the browser-side context, so process exit, a dropped
+#' connection, or a context disposed outside paparazzi destroys it and
+#' its browser-side state; paparazzi can't bring either back. What
+#' paparazzi owns is the local side. After such a loss every page in the
+#' context reports closed, and [pz_close()] on a page or on the context
+#' still runs local cleanup where it can -- stopping recordings and the
+#' apps the pages started -- skips the browser commands that can no longer
+#' succeed, and is safe to repeat. Closing a context whose browser-side
+#' context is already gone is not an error. A disposal that fails on a live
+#' browser for any other reason is an error, and leaves the context open
+#' so a later [pz_close()] can retry.
+#'
+#' A handle whose context is gone is *stale*. Passing it to [pz_open()]
+#' fails with an error of class `paparazzi_error_lost` (which is also a
+#' `paparazzi_error_closed`) that names the loss, as opposed to the plain
+#' `paparazzi_error_closed` for a handle you closed yourself, and to
+#' `paparazzi_error_input` for something that was never a browser context.
+#' A stale handle is never recreated, in the same browser or another one.
+#' Opening with a handle checks that the context still exists, which costs
+#' one browser round trip.
+#'
+#' Closing a [chromote::Chromote] browser doesn't clean up paparazzi's
+#' R-side objects automatically; that would need support in chromote
+#' itself. Close pages or the context first, or call [pz_close()] afterward
+#' to run the local cleanup.
+#'
 #' @param browser A [chromote::Chromote] browser to create the context in,
 #'   or `NULL` (the default) to use paparazzi's default browser, starting
 #'   it if none is running. An explicit browser is retained as the
@@ -162,6 +190,17 @@ pz_with_browser_context <- function(code, browser = NULL) {
   invisible(context)
 }
 
+# Chrome's CDP errors for a target or browser context that no longer exists.
+# These are the "already gone" cases cleanup treats as done; chromote
+# surfaces the CDP message in the error text.
+cdp_target_gone <- function(cnd) {
+  grepl("No target with given id found", conditionMessage(cnd), fixed = TRUE)
+}
+
+cdp_context_gone <- function(cnd) {
+  grepl("Failed to find context with id", conditionMessage(cnd), fixed = TRUE)
+}
+
 # Attaching chromote to an existing target skips chromote's own default
 # viewport setup (applied only when chromote creates the target itself), so
 # paparazzi re-applies the same 992 by 1323 defaults here, before navigation
@@ -221,6 +260,13 @@ PaparazziBrowserContext <- R6::R6Class(
     # context. Disposal closes any target paparazzi didn't track and marks
     # chromote's sessions inactive without updating their paparazzi closed
     # state, which is why pages must close first.
+    #
+    # Chrome owns the browser-side context, so a context that is already
+    # gone -- its browser disconnected or exited, or it was disposed outside
+    # paparazzi -- counts as disposed: local cleanup above still ran, and
+    # the handle is marked closed (and lost). A disposal that fails on a
+    # live browser for any other reason raises and leaves the context open,
+    # so a later close can retry.
     close = function() {
       if (private$closed_) {
         return(invisible(self))
@@ -230,15 +276,40 @@ PaparazziBrowserContext <- R6::R6Class(
       for (page in pages) {
         try(page$close(), silent = TRUE)
       }
-      self$chromote$Target$disposeBrowserContext(
-        browserContextId = private$id_,
-        wait_ = TRUE
-      )
+      private$dispose()
       invisible(self)
     },
 
+    # A context whose browser is gone reports closed even before close()
+    # ran; close() still runs local cleanup for it.
     is_closed = function() {
-      private$closed_
+      private$closed_ || !self$chromote$is_active()
+    },
+
+    # Internal: did close() find the browser-side context already gone,
+    # rather than disposing it? Lost handles are stale, not just closed.
+    is_lost = function() {
+      private$lost_
+    },
+
+    # Internal: reconcile the handle with the browser before it is reused.
+    # A disconnected browser or an externally disposed context closes the
+    # handle through the ordinary close path, which runs the local cleanup.
+    # An externally disposed context in a live browser has no CDP event, so
+    # it takes one synchronous query; never call this from a finalizer.
+    reconcile = function() {
+      if (private$closed_) {
+        return(invisible(self))
+      }
+      if (self$chromote$is_active()) {
+        ids <- self$chromote$Target$getBrowserContexts(
+          wait_ = TRUE
+        )$browserContextIds
+        if (private$id_ %in% unlist(ids)) {
+          return(invisible(self))
+        }
+      }
+      self$close()
     },
 
     # Internal: called by PaparazziPage$new() and PaparazziPage$close().
@@ -277,12 +348,40 @@ PaparazziBrowserContext <- R6::R6Class(
     id_ = NULL,
     pages_ = list(),
     closed_ = FALSE,
+    lost_ = FALSE,
+
+    # Dispose the CDP browser context, treating "already gone" as done.
+    dispose = function() {
+      chromote <- private$chromote_
+      if (!chromote$is_active()) {
+        private$lost_ <- TRUE
+        return(invisible())
+      }
+      tryCatch(
+        chromote$Target$disposeBrowserContext(
+          browserContextId = private$id_,
+          wait_ = TRUE
+        ),
+        error = function(cnd) {
+          if (cdp_context_gone(cnd) || !chromote$is_active()) {
+            private$lost_ <- TRUE
+          } else {
+            private$closed_ <- FALSE
+            stop(cnd)
+          }
+        }
+      )
+      invisible()
+    },
 
     # The finalizer's disposal must stay fire-and-forget: a synchronous
     # chromote wait there can pump the event loop at an unsafe time. The
     # error callback absorbs failures (the browser is often already gone)
     # so the background promise can't become an unhandled rejection.
     dispose_background = function() {
+      if (!self$chromote$is_active()) {
+        return(invisible())
+      }
       try(
         self$chromote$Target$disposeBrowserContext(
           browserContextId = private$id_,

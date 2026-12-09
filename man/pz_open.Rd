@@ -58,8 +58,11 @@ Chrome's default browser context. Supplying \code{browser_context} with an
 existing \link[chromote:ChromoteSession]{chromote::ChromoteSession} is an error: that session
 already belongs to a browser target and can't be moved into another
 browser context. A browser context that has already been closed is
-also an error; create a new one with \code{\link[=pz_browser_context]{pz_browser_context()}}. See
-\code{\link[=pz_browser_context]{pz_browser_context()}}.}
+also an error, and so is a stale one: its browser disconnected or
+exited, or the context was disposed outside paparazzi. A stale handle
+never moves to another browser; create a new context with
+\code{\link[=pz_browser_context]{pz_browser_context()}} (the error also has class
+\code{paparazzi_error_lost}). See \code{\link[=pz_browser_context]{pz_browser_context()}}.}
 
 \item{wait}{What to wait for before returning. \code{"auto"} (the default)
 waits for Shiny idle on app paths and handles, and for load on other

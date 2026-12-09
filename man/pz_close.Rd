@@ -23,6 +23,17 @@ Closing a browser context from \code{\link[=pz_browser_context]{pz_browser_conte
 page still open in it, then discards the browser-side state; closing
 a closed context is a no-op.
 }
+\details{
+Closing also works after the browser side is gone. A page whose tab was
+closed outside paparazzi, whose browser context was disposed, or whose
+browser disconnected or exited already reports closed; \code{pz_close()}
+still stops its recording and the app it started, and skips the browser
+commands that can no longer succeed. Closing a browser context whose
+browser is gone, or that was disposed outside paparazzi, closes its pages
+and marks the handle closed without error. A browser-side failure on a
+live browser still raises, and leaves the context open so a later
+\code{pz_close()} can retry.
+}
 \examples{
 \dontshow{if (paparazzi:::examples_run()) withAutoprint(\{ # examplesIf}
 page <- pz_open(pz_example("tasks"))

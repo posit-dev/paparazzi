@@ -100,6 +100,35 @@ unhandled rejection. Contexts are also created with disposal-on-detach,
 so Chrome itself destroys a context whose browser process exits or whose
 CDP connection disconnects.
 }
+
+\subsection{Browser loss and stale handles}{
+
+Chrome owns the browser-side context, so process exit, a dropped
+connection, or a context disposed outside paparazzi destroys it and
+its browser-side state; paparazzi can't bring either back. What
+paparazzi owns is the local side. After such a loss every page in the
+context reports closed, and \code{\link[=pz_close]{pz_close()}} on a page or on the context
+still runs local cleanup where it can -- stopping recordings and the
+apps the pages started -- skips the browser commands that can no longer
+succeed, and is safe to repeat. Closing a context whose browser-side
+context is already gone is not an error. A disposal that fails on a live
+browser for any other reason is an error, and leaves the context open
+so a later \code{\link[=pz_close]{pz_close()}} can retry.
+
+A handle whose context is gone is \emph{stale}. Passing it to \code{\link[=pz_open]{pz_open()}}
+fails with an error of class \code{paparazzi_error_lost} (which is also a
+\code{paparazzi_error_closed}) that names the loss, as opposed to the plain
+\code{paparazzi_error_closed} for a handle you closed yourself, and to
+\code{paparazzi_error_input} for something that was never a browser context.
+A stale handle is never recreated, in the same browser or another one.
+Opening with a handle checks that the context still exists, which costs
+one browser round trip.
+
+Closing a \link[chromote:Chromote]{chromote::Chromote} browser doesn't clean up paparazzi's
+R-side objects automatically; that would need support in chromote
+itself. Close pages or the context first, or call \code{\link[=pz_close]{pz_close()}} afterward
+to run the local cleanup.
+}
 }
 \examples{
 \dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}

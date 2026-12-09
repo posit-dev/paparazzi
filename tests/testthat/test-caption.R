@@ -373,7 +373,7 @@ test_that("captioned GIF uses the same relative movie source after scaling", {
 
 test_that("explicit holds separate caption windows without a real-time wait", {
   local_mocked_bindings(rec_now = function() 100)
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new_recorder(
     withr::local_tempfile(fileext = ".mp4"),
     "mp4",
@@ -431,7 +431,7 @@ test_that("explicit holds separate caption windows without a real-time wait", {
 test_that("explicit holds before the first frame keep both caption intervals", {
   now <- 100
   local_mocked_bindings(rec_now = function() now)
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new_recorder(
     withr::local_tempfile(fileext = ".mp4"),
     "mp4",
@@ -486,7 +486,7 @@ test_that("explicit holds before the first frame keep both caption intervals", {
 
 test_that("explicit holds delay later key callouts without extending expiry", {
   local_mocked_bindings(rec_now = function() 100)
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new_recorder("unused.mp4", "mp4", 10, NULL, c(0, 0), FALSE, NULL)
   page_set_recorder(page, rec)
   first <- list(vt = rec_vt(rec), last = rec_vt(rec), keys = list("A"))

@@ -185,7 +185,7 @@ PaparazziPage <- R6::R6Class(
         record_page_closed(self)
         self$release_object_group()
         private$closed_ <- TRUE
-        private$chromote_$close()
+        private$close_session()
       }
       invisible(self)
     },
@@ -208,9 +208,13 @@ PaparazziPage <- R6::R6Class(
       invisible(self)
     },
 
-    #' @description Has the page been closed?
+    #' @description Has the page been closed? A page whose browser tab is
+    #'   gone -- its target was closed or its browser context disposed
+    #'   outside paparazzi, or its browser disconnected or exited -- reports
+    #'   closed even though [pz_close()] never ran. `close()` still runs the
+    #'   page's local cleanup for such a page.
     is_closed = function() {
-      private$closed_
+      private$closed_ || !private$chromote_$is_active()
     },
 
     #' @description Print the page summary (URL, device, scope stack,
@@ -218,7 +222,7 @@ PaparazziPage <- R6::R6Class(
     #'   [pz_inspect()]. A closed page prints one line.
     #' @param ... Unused; included for compatibility with the `print()` generic.
     print = function(...) {
-      if (private$closed_) {
+      if (self$is_closed()) {
         cli::cat_line("<paparazzi page> (closed)")
         return(invisible(self))
       }
@@ -309,7 +313,28 @@ PaparazziPage <- R6::R6Class(
     # collide across pages.
     object_group_ = "paparazzi_scopes",
     session_state_ = list(),
-    recorder_ = NULL
+    recorder_ = NULL,
+
+    # Close the browser tab unless it is already impossible to: a lost
+    # browser can't receive Target.closeTarget, and chromote's own close
+    # skips a target it already knows is gone. A target that vanished
+    # before chromote heard about it is the one expected CDP failure here;
+    # any other failure on a live session still surfaces.
+    close_session = function() {
+      session <- private$chromote_
+      if (!session$parent$is_active()) {
+        return(invisible())
+      }
+      tryCatch(
+        session$close(),
+        error = function(cnd) {
+          if (!cdp_target_gone(cnd)) {
+            stop(cnd)
+          }
+        }
+      )
+      invisible()
+    }
   )
 )
 

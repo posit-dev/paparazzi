@@ -145,6 +145,18 @@ check_browser_context <- function(
       call = call
     )
   }
+  browser_context$reconcile()
+  if (browser_context$is_lost()) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} refers to a browser context that no longer exists.",
+        x = "Its browser disconnected or exited, or the context was disposed outside paparazzi.",
+        i = "A stale handle never moves to another browser. Create a new browser context with {.fn pz_browser_context}."
+      ),
+      class = c("paparazzi_error_lost", "paparazzi_error_closed"),
+      call = call
+    )
+  }
   if (browser_context$is_closed()) {
     cli::cli_abort(
       c(
