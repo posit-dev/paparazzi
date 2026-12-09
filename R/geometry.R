@@ -1,4 +1,5 @@
-el_rects <- function(els, call = caller_env()) {
+el_rects <- function(els, box = c("border", "content"), call = caller_env()) {
+  box <- arg_match(box)
   if (!inherits(els, "paparazzi_elements")) {
     stop_input_type(els, "a <paparazzi_elements> object", call = call)
   }
@@ -10,17 +11,33 @@ el_rects <- function(els, call = caller_env()) {
       height = numeric()
     ))
   }
-  m <- matrix(
-    els_values_flat(
-      els,
-      "function() {
+  js <- if (box == "content") {
+    "function() {
+        return this.flatMap((el) => {
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          const l = parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+          const t = parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop);
+          const rt = parseFloat(s.borderRightWidth) + parseFloat(s.paddingRight);
+          const b = parseFloat(s.borderBottomWidth) + parseFloat(s.paddingBottom);
+          return [
+            r.x + l,
+            r.y + t,
+            Math.max(0, r.width - l - rt),
+            Math.max(0, r.height - t - b)
+          ];
+        });
+      }"
+  } else {
+    "function() {
         return this.flatMap((el) => {
           const r = el.getBoundingClientRect();
           return [r.x, r.y, r.width, r.height];
         });
-      }",
-      call = call
-    ),
+      }"
+  }
+  m <- matrix(
+    els_values_flat(els, js, call = call),
     ncol = 4,
     byrow = TRUE
   )

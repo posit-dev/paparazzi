@@ -23,6 +23,7 @@ NULL
 #'
 #' The framed region is computed in this order:
 #' 1. Union the bounding boxes of the target's matched elements. With
+#'    `target_box = "content"`, use their content boxes; with
 #'    `target_box = "annotated"`, include their attached annotations.
 #' 2. Expand by `pad`.
 #' 3. With `zoom = NULL`, shift by `offset`, then grow the shorter side
@@ -61,8 +62,11 @@ NULL
 #'   default) measures against the final layout; `"start"` clips at
 #'   capture start. Screenshots ignore this; camera shots warn.
 #' @param target_box `"element"` (the default) measures only matched
-#'   elements. `"annotated"` also includes painted marks, callouts, and
-#'   spotlight cutouts attached to those elements or their descendants;
+#'   elements, border box included. `"content"` measures each element's
+#'   content box instead, inside its border and padding, which leaves
+#'   out reserved whitespace such as bottom padding (the region
+#'   chromote and shinytest2 element screenshots capture). `"annotated"`
+#'   also includes painted marks, callouts, and spotlight cutouts attached to those elements or their descendants;
 #'   redactions and annotations on unrelated elements are excluded.
 #'   Applies to stills and camera shots, not the recording's home frame.
 #' @param zoom Magnification relative to the full view (the viewport
@@ -354,7 +358,7 @@ new_frame_spec <- function(
   if (!is.null(target_box)) {
     target_box <- arg_match(
       target_box,
-      values = c("element", "annotated"),
+      values = c("element", "content", "annotated"),
       error_call = call
     )
   }
@@ -636,7 +640,8 @@ frame_content_box <- function(ctx, spec, call = caller_env()) {
 }
 
 frame_target_box <- function(ctx, els, spec, call = caller_env()) {
-  box <- box_union(el_rects(els, call = call), call = call)
+  rect_box <- if (identical(spec$target_box, "content")) "content" else "border"
+  box <- box_union(el_rects(els, box = rect_box, call = call), call = call)
   if (!identical(spec$target_box, "annotated")) {
     return(box)
   }

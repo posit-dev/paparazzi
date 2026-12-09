@@ -52,8 +52,11 @@ default) measures against the final layout; \code{"start"} clips at
 capture start. Screenshots ignore this; camera shots warn.}
 
 \item{target_box}{\code{"element"} (the default) measures only matched
-elements. \code{"annotated"} also includes painted marks, callouts, and
-spotlight cutouts attached to those elements or their descendants;
+elements, border box included. \code{"content"} measures each element's
+content box instead, inside its border and padding, which leaves
+out reserved whitespace such as bottom padding (the region
+chromote and shinytest2 element screenshots capture). \code{"annotated"}
+also includes painted marks, callouts, and spotlight cutouts attached to those elements or their descendants;
 redactions and annotations on unrelated elements are excluded.
 Applies to stills and camera shots, not the recording's home frame.}
 
@@ -90,6 +93,7 @@ built-in defaults are \code{pad = 24} and \code{target_box = "element"}.
 The framed region is computed in this order:
 \enumerate{
 \item Union the bounding boxes of the target's matched elements. With
+\code{target_box = "content"}, use their content boxes; with
 \code{target_box = "annotated"}, include their attached annotations.
 \item Expand by \code{pad}.
 \item With \code{zoom = NULL}, shift by \code{offset}, then grow the shorter side

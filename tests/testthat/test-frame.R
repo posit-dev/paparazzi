@@ -104,6 +104,34 @@ test_that("annotated framing includes only attached painted nodes", {
   expect_equal(frame_clip(page, frame_effective(page, NULL))$width, 80)
 })
 
+test_that("target_box = 'content' insets the box by border and padding", {
+  page <- local_frame_page()
+  pz_evaluate(
+    page,
+    "document.body.insertAdjacentHTML('beforeend', '<div id=padded style=\"position:absolute;left:300px;top:300px;width:100px;height:50px;padding:10px 6px 20px 4px;border:2px solid #000\"></div><div id=padded2 style=\"position:absolute;left:500px;top:300px;width:20px;height:20px;padding:5px\"></div>')"
+  )
+
+  expect_equal(
+    frame_content_box(page, pz_frame("#padded")),
+    c(300, 300, 300 + 4 + 6 + 4 + 100, 300 + 10 + 20 + 4 + 50)
+  )
+  expect_equal(
+    frame_content_box(page, pz_frame("#padded", target_box = "content")),
+    c(306, 312, 406, 362)
+  )
+  expect_equal(
+    frame_content_box(
+      page,
+      pz_frame(list("#padded", "#padded2"), target_box = "content")
+    ),
+    c(306, 305, 525, 362)
+  )
+  expect_identical(
+    pz_frame("#padded", target_box = "content")$target_box,
+    "content"
+  )
+})
+
 test_that("marks add their badge but only for selected targets", {
   page <- local_frame_page()
   spec <- pz_frame("#card", target_box = "annotated")
