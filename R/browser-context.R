@@ -74,6 +74,9 @@
 #'   or `NULL` (the default) to use paparazzi's default browser, starting
 #'   it if none is running. An explicit browser is retained as the
 #'   context's own, regardless of later changes to the default browser.
+#'   A [chromote::ChromoteSession] is rejected: a session is one target
+#'   inside a browser, not a browser itself; pass the browser that owns it
+#'   (`session$parent`) instead.
 #' @param code Code to run with the browser context open. An expression
 #'   (evaluated as-is) or a function, called with the browser context as
 #'   its only argument. A braced `{ }` block is always treated as an
@@ -134,6 +137,9 @@ pz_browser_context <- function(browser = NULL) {
 #' @rdname pz_browser_context
 #' @export
 pz_local_browser_context <- function(browser = NULL, .env = caller_env()) {
+  if (!is.null(browser)) {
+    check_chromote(browser)
+  }
   context <- pz_browser_context(browser)
   withr::defer(pz_close(context), envir = .env)
   context
@@ -142,6 +148,9 @@ pz_local_browser_context <- function(browser = NULL, .env = caller_env()) {
 #' @rdname pz_browser_context
 #' @export
 pz_with_browser_context <- function(code, browser = NULL) {
+  if (!is.null(browser)) {
+    check_chromote(browser)
+  }
   context <- pz_browser_context(browser)
   withr::defer(pz_close(context))
   expr <- substitute(code)
@@ -151,44 +160,6 @@ pz_with_browser_context <- function(code, browser = NULL) {
     value <- value(context)
   }
   invisible(context)
-}
-
-check_browser_context <- function(
-  browser_context,
-  arg = caller_arg(browser_context),
-  call = caller_env()
-) {
-  if (is.null(browser_context)) {
-    return(invisible(NULL))
-  }
-  if (!inherits(browser_context, "PaparazziBrowserContext")) {
-    stop_input_type(
-      browser_context,
-      "a browser context from pz_browser_context()",
-      arg = arg,
-      call = call
-    )
-  }
-  if (browser_context$is_closed()) {
-    cli::cli_abort(
-      "{.arg {arg}} has already been closed.",
-      class = "paparazzi_error_input",
-      call = call
-    )
-  }
-  invisible(browser_context)
-}
-
-check_chromote <- function(browser, call = caller_env()) {
-  if (!inherits(browser, "Chromote")) {
-    stop_input_type(
-      browser,
-      "a chromote::Chromote browser",
-      arg = "browser",
-      call = call
-    )
-  }
-  invisible(browser)
 }
 
 # Attaching chromote to an existing target skips chromote's own default

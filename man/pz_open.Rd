@@ -57,7 +57,9 @@ and its other pages alive. \code{NULL} (the default) opens the page in
 Chrome's default browser context. Supplying \code{browser_context} with an
 existing \link[chromote:ChromoteSession]{chromote::ChromoteSession} is an error: that session
 already belongs to a browser target and can't be moved into another
-browser context. See \code{\link[=pz_browser_context]{pz_browser_context()}}.}
+browser context. A browser context that has already been closed is
+also an error; create a new one with \code{\link[=pz_browser_context]{pz_browser_context()}}. See
+\code{\link[=pz_browser_context]{pz_browser_context()}}.}
 
 \item{wait}{What to wait for before returning. \code{"auto"} (the default)
 waits for Shiny idle on app paths and handles, and for load on other

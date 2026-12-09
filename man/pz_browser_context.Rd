@@ -16,7 +16,10 @@ pz_with_browser_context(code, browser = NULL)
 \item{browser}{A \link[chromote:Chromote]{chromote::Chromote} browser to create the context in,
 or \code{NULL} (the default) to use paparazzi's default browser, starting
 it if none is running. An explicit browser is retained as the
-context's own, regardless of later changes to the default browser.}
+context's own, regardless of later changes to the default browser.
+A \link[chromote:ChromoteSession]{chromote::ChromoteSession} is rejected: a session is one target
+inside a browser, not a browser itself; pass the browser that owns it
+(\code{session$parent}) instead.}
 
 \item{.env}{The frame whose exit closes the context.}
 

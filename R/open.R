@@ -42,7 +42,9 @@
 #'   Chrome's default browser context. Supplying `browser_context` with an
 #'   existing [chromote::ChromoteSession] is an error: that session
 #'   already belongs to a browser target and can't be moved into another
-#'   browser context. See [pz_browser_context()].
+#'   browser context. A browser context that has already been closed is
+#'   also an error; create a new one with [pz_browser_context()]. See
+#'   [pz_browser_context()].
 #' @param wait What to wait for before returning. `"auto"` (the default)
 #'   waits for Shiny idle on app paths and handles, and for load on other
 #'   pages. `"load"` waits for the page to load. `"shiny"` explicitly waits
@@ -241,7 +243,10 @@ pz_close <- function(page) {
       pz_record_stop(ctx)
     }
   }
-  check_page(page)
+  check_page(
+    page,
+    what = "a page from {.fn pz_open} or a browser context from {.fn pz_browser_context}"
+  )
   page$close()
   invisible(page)
 }

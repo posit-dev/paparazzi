@@ -156,6 +156,48 @@ test_that("check_shiny_value_selector rejects anything but one single name", {
   )
 })
 
+test_that("check_chromote accepts browsers and rejects sessions and other types", {
+  browser <- structure(list(), class = "Chromote")
+  expect_identical(check_chromote(browser), browser)
+
+  # A session inherits from Chromote but is one target inside a browser,
+  # never the browser itself.
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+  expect_error(
+    check_chromote(session),
+    "ChromoteSession",
+    class = "paparazzi_error_input"
+  )
+
+  expect_error(check_chromote(NULL), class = "paparazzi_error_input")
+  expect_error(check_chromote("browser"), class = "paparazzi_error_input")
+  expect_error(check_chromote(1), class = "paparazzi_error_input")
+  expect_error(check_chromote(list()), class = "paparazzi_error_input")
+})
+
+test_that("check_browser_context accepts NULL and open contexts and rejects other types", {
+  expect_null(check_browser_context(NULL))
+
+  context <- PaparazziBrowserContext$new(
+    structure(list(), class = "Chromote"),
+    "ctx-id"
+  )
+  expect_identical(check_browser_context(context), context)
+
+  context$.__enclos_env__$private$closed_ <- TRUE
+  expect_error(
+    check_browser_context(context),
+    "already been closed",
+    class = "paparazzi_error_closed"
+  )
+
+  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  expect_error(check_browser_context(page), class = "paparazzi_error_input")
+  expect_error(check_browser_context("ctx-id"), class = "paparazzi_error_input")
+  expect_error(check_browser_context(1), class = "paparazzi_error_input")
+  expect_error(check_browser_context(list()), class = "paparazzi_error_input")
+})
+
 test_that("check_shiny_value_selector refuses names the endpoint would misread", {
   expect_error(check_shiny_value_selector("1", NULL, NULL), "can't be")
   expect_error(check_shiny_value_selector(NULL, "a,b", NULL), "commas")
