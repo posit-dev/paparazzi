@@ -40,12 +40,48 @@
 #' })
 #' ```
 #'
+#' [pz_local_browser_context()] defers [pz_close()] in the frame that
+#' called it, or in `.env`, so the context closes when that function or
+#' test exits -- whether it returns normally or errors. It mirrors
+#' [pz_local_page()] and suits the common case of a single isolated test
+#' page:
+#'
+#' ```r
+#' task_count <- function() {
+#'   browser_context <- pz_local_browser_context()
+#'   page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#'   pz_evaluate(page, "document.querySelectorAll('.task').length")
+#' }
+#' ```
+#'
+#' [pz_with_browser_context()] creates the context, evaluates `code`, and
+#' closes the context when `code` finishes, including on error. It follows
+#' [pz_with_page()]'s conventions: a braced `{ }` block is evaluated
+#' as-is, and any other expression whose value is a function is called
+#' with the new browser context as its only argument. It returns the
+#' context invisibly.
+#'
+#' Both helpers arrange the deterministic cleanup. A garbage-collection
+#' finalizer is a backstop, not the primary lifecycle contract: a context
+#' handle that is simply dropped is disposed fire-and-forget, without
+#' waiting or pumping the event loop, and its disposal errors -- the
+#' browser may already be gone -- are handled rather than left as an
+#' unhandled rejection. Contexts are also created with disposal-on-detach,
+#' so Chrome itself destroys a context whose browser process exits or whose
+#' CDP connection disconnects.
+#'
 #' @param browser A [chromote::Chromote] browser to create the context in,
 #'   or `NULL` (the default) to use paparazzi's default browser, starting
 #'   it if none is running. An explicit browser is retained as the
 #'   context's own, regardless of later changes to the default browser.
+#' @param code Code to run with the browser context open. An expression
+#'   (evaluated as-is) or a function, called with the browser context as
+#'   its only argument. A braced `{ }` block is always treated as an
+#'   expression, even if it returns a function.
+#' @param .env The frame whose exit closes the context.
 #'
-#' @return A `PaparazziBrowserContext` handle.
+#' @return A `PaparazziBrowserContext` handle. [pz_with_browser_context()]
+#'   returns it invisibly.
 #'
 #' @examplesIf paparazzi:::examples_run(site = TRUE)
 #' # Pages in one context share browser-side state across page lifetimes
@@ -60,6 +96,21 @@
 #' pz_evaluate(second, "localStorage.getItem('paparazzi-example')")
 #' pz_close(second)
 #' pz_close(browser_context)
+#'
+#' # Frame-managed: the context closes when the calling function exits,
+#' # even if it errors
+#' task_count <- function() {
+#'   browser_context <- pz_local_browser_context()
+#'   page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#'   pz_evaluate(page, "document.querySelectorAll('.task').length")
+#' }
+#' task_count()
+#'
+#' # Block-managed: the context closes when the block exits, even on error
+#' pz_with_browser_context(function(browser_context) {
+#'   page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#'   pz_evaluate(page, "localStorage.setItem('paparazzi-example', 'one')")
+#' })
 #' @seealso [pz_open()] for the `browser_context` argument, and
 #'   [pz_close()] for closing.
 #' @export
@@ -70,8 +121,36 @@ pz_browser_context <- function(browser = NULL) {
   } else {
     check_chromote(browser)
   }
-  id <- browser$Target$createBrowserContext(wait_ = TRUE)$browserContextId
+  # disposeOnDetach is a backstop, not the lifecycle contract: Chrome
+  # destroys the context itself when the browser process exits or the CDP
+  # connection disconnects. Managed close still disposes explicitly.
+  id <- browser$Target$createBrowserContext(
+    disposeOnDetach = TRUE,
+    wait_ = TRUE
+  )$browserContextId
   PaparazziBrowserContext$new(browser, id)
+}
+
+#' @rdname pz_browser_context
+#' @export
+pz_local_browser_context <- function(browser = NULL, .env = caller_env()) {
+  context <- pz_browser_context(browser)
+  withr::defer(pz_close(context), envir = .env)
+  context
+}
+
+#' @rdname pz_browser_context
+#' @export
+pz_with_browser_context <- function(code, browser = NULL) {
+  context <- pz_browser_context(browser)
+  withr::defer(pz_close(context))
+  expr <- substitute(code)
+  value <- eval(expr, envir = parent.frame())
+  is_block <- is.call(expr) && identical(expr[[1]], quote(`{`))
+  if (!is_block && is_function(value)) {
+    value <- value(context)
+  }
+  invisible(context)
 }
 
 check_browser_context <- function(
@@ -226,6 +305,29 @@ PaparazziBrowserContext <- R6::R6Class(
     chromote_ = NULL,
     id_ = NULL,
     pages_ = list(),
-    closed_ = FALSE
+    closed_ = FALSE,
+
+    # The finalizer's disposal must stay fire-and-forget: a synchronous
+    # chromote wait there can pump the event loop at an unsafe time. The
+    # error callback absorbs failures (the browser is often already gone)
+    # so the background promise can't become an unhandled rejection.
+    dispose_background = function() {
+      try(
+        self$chromote$Target$disposeBrowserContext(
+          browserContextId = private$id_,
+          error_ = function(err) invisible(NULL),
+          wait_ = FALSE
+        ),
+        silent = TRUE
+      )
+      invisible()
+    },
+
+    finalize = function() {
+      if (private$closed_) {
+        return(invisible())
+      }
+      private$dispose_background()
+    }
   )
 )

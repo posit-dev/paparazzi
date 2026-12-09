@@ -2,18 +2,32 @@
 % Please edit documentation in R/browser-context.R
 \name{pz_browser_context}
 \alias{pz_browser_context}
+\alias{pz_local_browser_context}
+\alias{pz_with_browser_context}
 \title{Open a browser context}
 \usage{
 pz_browser_context(browser = NULL)
+
+pz_local_browser_context(browser = NULL, .env = caller_env())
+
+pz_with_browser_context(code, browser = NULL)
 }
 \arguments{
 \item{browser}{A \link[chromote:Chromote]{chromote::Chromote} browser to create the context in,
 or \code{NULL} (the default) to use paparazzi's default browser, starting
 it if none is running. An explicit browser is retained as the
 context's own, regardless of later changes to the default browser.}
+
+\item{.env}{The frame whose exit closes the context.}
+
+\item{code}{Code to run with the browser context open. An expression
+(evaluated as-is) or a function, called with the browser context as
+its only argument. A braced \code{{ }} block is always treated as an
+expression, even if it returns a function.}
 }
 \value{
-A \code{PaparazziBrowserContext} handle.
+A \code{PaparazziBrowserContext} handle. \code{\link[=pz_with_browser_context]{pz_with_browser_context()}}
+returns it invisibly.
 }
 \description{
 Creates an isolated container for browser-side state -- cookies,
@@ -53,6 +67,35 @@ pz_with_browser_context(function(browser_context) \{
   page <- pz_open(url, browser_context = browser_context)
 \})
 }\if{html}{\out{</div>}}
+
+\code{\link[=pz_local_browser_context]{pz_local_browser_context()}} defers \code{\link[=pz_close]{pz_close()}} in the frame that
+called it, or in \code{.env}, so the context closes when that function or
+test exits -- whether it returns normally or errors. It mirrors
+\code{\link[=pz_local_page]{pz_local_page()}} and suits the common case of a single isolated test
+page:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{task_count <- function() \{
+  browser_context <- pz_local_browser_context()
+  page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+  pz_evaluate(page, "document.querySelectorAll('.task').length")
+\}
+}\if{html}{\out{</div>}}
+
+\code{\link[=pz_with_browser_context]{pz_with_browser_context()}} creates the context, evaluates \code{code}, and
+closes the context when \code{code} finishes, including on error. It follows
+\code{\link[=pz_with_page]{pz_with_page()}}'s conventions: a braced \code{{ }} block is evaluated
+as-is, and any other expression whose value is a function is called
+with the new browser context as its only argument. It returns the
+context invisibly.
+
+Both helpers arrange the deterministic cleanup. A garbage-collection
+finalizer is a backstop, not the primary lifecycle contract: a context
+handle that is simply dropped is disposed fire-and-forget, without
+waiting or pumping the event loop, and its disposal errors -- the
+browser may already be gone -- are handled rather than left as an
+unhandled rejection. Contexts are also created with disposal-on-detach,
+so Chrome itself destroys a context whose browser process exits or whose
+CDP connection disconnects.
 }
 }
 \examples{
@@ -69,6 +112,21 @@ second <- pz_open(pz_example("tasks"), browser_context = browser_context)
 pz_evaluate(second, "localStorage.getItem('paparazzi-example')")
 pz_close(second)
 pz_close(browser_context)
+
+# Frame-managed: the context closes when the calling function exits,
+# even if it errors
+task_count <- function() {
+  browser_context <- pz_local_browser_context()
+  page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+  pz_evaluate(page, "document.querySelectorAll('.task').length")
+}
+task_count()
+
+# Block-managed: the context closes when the block exits, even on error
+pz_with_browser_context(function(browser_context) {
+  page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+  pz_evaluate(page, "localStorage.setItem('paparazzi-example', 'one')")
+})
 \dontshow{\}) # examplesIf}
 }
 \seealso{
