@@ -18,6 +18,13 @@ local_context <- function(..., .env = parent.frame()) {
   context
 }
 
+# The CDP browser context itself is gone from the browser, i.e. its
+# remaining targets were disposed, not just the R handle marked closed.
+expect_context_disposed <- function(context) {
+  ids <- context$chromote$Target$getBrowserContexts()$browserContextIds
+  expect_false(context$id %in% ids)
+}
+
 storage_set <- function(page, key, value) {
   pz_evaluate(
     page,
@@ -186,6 +193,174 @@ test_that("pz_local_page() forwards browser_context and leaves it open", {
   expect_false(context$is_closed())
   page <- local_context_page(browser_context = context)
   expect_identical(storage_get(page, "pz-forwarded"), "one")
+})
+
+test_that("pz_local_browser_context closes on normal exit and on error", {
+  skip_if_no_chrome()
+  contexts <- list()
+
+  expect_identical(
+    local({
+      context <- pz_local_browser_context()
+      contexts[[1]] <<- context
+      expect_false(context$is_closed())
+      "ok"
+    }),
+    "ok"
+  )
+  expect_true(contexts[[1]]$is_closed())
+  expect_context_disposed(contexts[[1]])
+
+  expect_error(
+    local({
+      context <- pz_local_browser_context()
+      contexts[[2]] <<- context
+      stop("boom")
+    }),
+    "boom"
+  )
+  expect_true(contexts[[2]]$is_closed())
+  expect_context_disposed(contexts[[2]])
+})
+
+test_that("pz_local_browser_context() accepts an explicit browser", {
+  skip_if_no_chrome()
+  browser <- chromote::Chromote$new()
+  withr::defer(browser$close())
+
+  context <- local(pz_local_browser_context(browser = browser))
+  expect_identical(context$chromote, browser)
+  expect_true(context$is_closed())
+})
+
+test_that("pz_with_browser_context runs a function and returns the context invisibly", {
+  skip_if_no_chrome()
+  result <- withVisible(pz_with_browser_context(function(browser_context) {
+    expect_s3_class(browser_context, "PaparazziBrowserContext")
+    expect_false(browser_context$is_closed())
+    page <- local_context_page(browser_context = browser_context)
+    storage_set(page, "pz-block", "one")
+  }))
+
+  expect_false(result$visible)
+  expect_s3_class(result$value, "PaparazziBrowserContext")
+  expect_true(result$value$is_closed())
+  expect_context_disposed(result$value)
+})
+
+test_that("pz_with_browser_context evaluates braced blocks like pz_with_page()", {
+  skip_if_no_chrome()
+
+  # A block runs as-is and its value does not change the return value.
+  ran <- FALSE
+  context <- pz_with_browser_context({
+    ran <- TRUE
+  })
+  expect_true(ran)
+  expect_s3_class(context, "PaparazziBrowserContext")
+  expect_true(context$is_closed())
+  expect_context_disposed(context)
+
+  # A block returning a function is never called, matching pz_with_page().
+  called <- FALSE
+  pz_with_browser_context({
+    function(browser_context) called <<- TRUE
+  })
+  expect_false(called)
+})
+
+test_that("pz_with_browser_context closes the context even when code errors", {
+  skip_if_no_chrome()
+  captured <- NULL
+
+  expect_error(
+    pz_with_browser_context(function(browser_context) {
+      captured <<- browser_context
+      page <- local_context_page(browser_context = browser_context)
+      stop("boom")
+    }),
+    "boom"
+  )
+  expect_true(captured$is_closed())
+  expect_context_disposed(captured)
+})
+
+# Stub the CDP disposal on the context's own browser so the finalizer path
+# can be driven deterministically instead of relying on GC timing.
+local_dispose_stub <- function(context, .env = parent.frame()) {
+  calls <- list()
+  real <- context$chromote$Target$disposeBrowserContext
+  stub <- function(browserContextId, error_ = NULL, wait_ = TRUE, ...) {
+    calls[[length(calls) + 1]] <<- list(
+      id = browserContextId,
+      wait_ = wait_,
+      has_error_callback = !is.null(error_)
+    )
+    if (!is.null(error_)) {
+      # A real background disposal rejects when the browser is gone; the
+      # finalizer's error callback must absorb that without raising.
+      error_(list(code = -32601, message = "browser is gone"))
+    }
+    invisible()
+  }
+  withr::defer(
+    context$chromote$Target$disposeBrowserContext <- real,
+    envir = .env
+  )
+  context$chromote$Target$disposeBrowserContext <- stub
+  calls
+}
+
+# Drives the R6 finalizer directly: GC timing would make the test flaky.
+finalize_context <- function(context) {
+  context$.__enclos_env__$private$finalize()
+  invisible()
+}
+
+test_that("the last-resort finalizer disposes fire-and-forget without waiting", {
+  skip_if_no_chrome()
+  context <- local_context()
+  calls <- local_dispose_stub(context)
+
+  finalize_context(context)
+
+  expect_length(calls, 1)
+  expect_identical(calls[[1]]$id, context$id)
+  # Fire-and-forget: no synchronous wait, no event-loop pump.
+  expect_false(calls[[1]]$wait_)
+  # The error callback is in place, so a failed disposal can't become an
+  # unhandled rejection; the stub above already exercised it.
+  expect_true(calls[[1]]$has_error_callback)
+})
+
+test_that("the finalizer does nothing after a managed close", {
+  skip_if_no_chrome()
+  context <- local_context()
+  calls <- local_dispose_stub(context)
+
+  pz_close(context)
+  expect_length(calls, 1)
+  expect_true(calls[[1]]$wait_)
+
+  finalize_context(context)
+  expect_length(calls, 1)
+})
+
+test_that("browser contexts are created with disposal-on-detach", {
+  skip_if_no_chrome()
+  browser <- chromote::Chromote$new()
+  withr::defer(browser$close())
+
+  real <- browser$Target$createBrowserContext
+  flags <- list()
+  withr::defer(browser$Target$createBrowserContext <- real)
+  browser$Target$createBrowserContext <- function(disposeOnDetach = NULL, ...) {
+    flags <<- c(flags, list(disposeOnDetach = disposeOnDetach))
+    real(disposeOnDetach = disposeOnDetach, ...)
+  }
+
+  context <- local_context(browser = browser)
+  expect_identical(flags[[1]]$disposeOnDetach, TRUE)
 })
 
 test_that("context-created pages match ordinary pages' initial viewport", {
