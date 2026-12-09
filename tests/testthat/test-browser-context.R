@@ -299,6 +299,11 @@ local_dispose_stub <- function(context, .env = parent.frame()) {
       wait_ = wait_,
       has_error_callback = !is.null(error_)
     )
+    if (wait_) {
+      # Only the finalizer's fire-and-forget path is stubbed; a managed
+      # close must still really dispose the CDP browser context.
+      return(real(browserContextId = browserContextId, wait_ = TRUE))
+    }
     if (!is.null(error_)) {
       # A real background disposal rejects when the browser is gone; the
       # finalizer's error callback must absorb that without raising.
