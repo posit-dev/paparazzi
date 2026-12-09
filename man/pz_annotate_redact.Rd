@@ -55,9 +55,9 @@ targets inside an open modal or popover are rejected.
 page <- pz_open(pz_example("tasks"))
 path <- file.path(tempdir(), "redacted.png")
 
-# Fill covers the status bar; blur is for looks, not secrets
+# Fill covers the form; blur is for looks, not secrets
 page |>
-  pz_annotate_redact("#status", method = "fill", pad = 4) |>
+  pz_annotate_redact("#new_task", method = "fill", pad = 4) |>
   pz_annotate_redact(".task-title", method = "blur") |>
   pz_screenshot(path)
 file.exists(path)
