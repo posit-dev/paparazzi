@@ -222,7 +222,6 @@ pz_serve_static <- function(path, ..., root = NULL) {
 #' writeLines(c("---", "title: Hello", "---", "", "Hi!"), qmd)
 #'
 #' server <- pz_serve_quarto(qmd)
-#' withr::defer(server$stop())
 #' server$url
 #'
 #' # A handle is shared across pages; closing the page leaves it running
