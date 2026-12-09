@@ -40,6 +40,30 @@
 #'   [pz_record_pause()] and [pz_record_stop()] always let a move finish
 #'   first.
 #' @return `ctx`, invisibly.
+#'
+#' @examplesIf paparazzi:::examples_run("av")
+#' page <- pz_open(pz_example("tasks"), width = 800, height = 900)
+#' path <- file.path(tempdir(), "camera.mp4")
+#'
+#' # The camera zooms in on the form, then waits before the click lands
+#' page |>
+#'   pz_record_start(path) |>
+#'   pz_camera(pz_frame("#new_task", zoom = 2), wait = TRUE) |>
+#'   pz_act_click("#toggle_help") |>
+#'   pz_expect_visible("#help") |>
+#'   pz_record_stop()
+#' file.exists(path)
+#'
+#' # In a scoped context the camera can shoot the scope's box without `frame`
+#' scoped <- file.path(tempdir(), "camera-scoped.mp4")
+#' page |>
+#'   pz_record_start(scoped) |>
+#'   pz_find(".task-list") |>
+#'   pz_camera() |>
+#'   pz_camera_reset() |>
+#'   pz_record_stop()
+#' pz_close(page)
+#'
 #' @export
 pz_camera <- function(ctx, frame, ..., duration = NULL, wait = FALSE) {
   check_context(ctx)
@@ -122,6 +146,21 @@ pz_camera <- function(ctx, frame, ..., duration = NULL, wait = FALSE) {
 #'
 #' @inheritParams pz_camera
 #' @return `ctx`, invisibly.
+#'
+#' @examplesIf paparazzi:::examples_run("av")
+#' page <- pz_open(pz_example("tasks"), width = 800, height = 900)
+#' path <- file.path(tempdir(), "camera-reset.mp4")
+#'
+#' # Zoom in on the form, then pull back to the full view
+#' page |>
+#'   pz_record_start(path) |>
+#'   pz_camera(pz_frame("#new_task", zoom = 2), duration = 1, wait = TRUE) |>
+#'   pz_act_click("#toggle_help") |>
+#'   pz_camera_reset() |>
+#'   pz_record_stop()
+#' file.exists(path)
+#' pz_close(page)
+#'
 #' @export
 pz_camera_reset <- function(ctx, ..., wait = FALSE) {
   check_context(ctx)

@@ -102,6 +102,29 @@ with no visible descendants, or is entirely clipped by an overflow
 container. When the target is partly clipped, the leader
 points at its visible part; the bubble itself is never clipped.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "callouts.png")
+
+# The leader arrow points from the bubble to its target
+page |>
+  pz_annotate_callout(
+    "Add the task to the list",
+    target = "#add_task",
+    side = "right"
+  ) |>
+  pz_screenshot(path)
+file.exists(path)
+
+# leader = FALSE leaves a tooltip-style bubble
+page |>
+  pz_annotate_callout("Filter", target = ".filters", leader = FALSE) |>
+  pz_screenshot(path)
+
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=pz_annotate]{pz_annotate()}}, \code{\link[=pz_annotate_clear]{pz_annotate_clear()}}
 }

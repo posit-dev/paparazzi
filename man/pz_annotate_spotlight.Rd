@@ -49,6 +49,26 @@ and \code{\link[=pz_annotate_clear]{pz_annotate_clear()}} removes it by the rese
 with a clear-all call. The cutout covers each target's padded border box;
 overflowing descendants and top-layer dialogs/popovers are not covered.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "spotlight.png")
+
+# Dim the page except for the form
+page |>
+  pz_annotate_spotlight("#new_task", pad = 16) |>
+  pz_screenshot(path)
+file.exists(path)
+
+# Only one spotlight exists per page: a new call replaces the first
+page |> pz_annotate_spotlight(".task-list", pad = 8)
+pz_screenshot(page, path)
+
+# The reserved id clears it
+pz_annotate_clear(page, id = "spotlight")
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=pz_annotate]{pz_annotate()}}, \code{\link[=pz_annotate_clear]{pz_annotate_clear()}}
 }

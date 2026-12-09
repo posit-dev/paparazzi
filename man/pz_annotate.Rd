@@ -89,6 +89,28 @@ disconnected, not rendered, \code{visibility: hidden} with no visible descendant
 or entirely clipped, even if its padding would reach into view. Zero-size
 targets on a clipping edge also stay hidden.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "marks.png")
+
+# A numbered box around every task
+page |>
+  pz_annotate(".task", type = "box", label = TRUE, pad = 8) |>
+  pz_screenshot(path, frame = ".task-list")
+file.exists(path)
+
+# The other mark types: a circle, an underline, and a highlight
+page |>
+  pz_annotate("#new_task", type = "circle", color = "#F76707") |>
+  pz_annotate("#add_task", type = "underline", color = "#7048E8") |>
+  pz_annotate(pz_loc(".task-title", which = "last"), type = "highlight")
+pz_screenshot(page, path)
+
+pz_annotate_clear(page)
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=pz_annotate_clear]{pz_annotate_clear()}}, \code{\link[=pz_stage_annotate]{pz_stage_annotate()}}
 }

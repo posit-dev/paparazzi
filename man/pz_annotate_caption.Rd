@@ -46,6 +46,24 @@ through navigation and across recordings, and appears on stills. In a
 recording, a caption fades out when it is cleared or replaced; one that
 is still showing at \code{\link[=pz_record_stop]{pz_record_stop()}} stays on through the last frame.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "caption.png")
+
+# A caption sits in screen space, not in the page
+page |>
+  pz_annotate_caption("Filter links hide finished tasks") |>
+  pz_screenshot(path)
+file.exists(path)
+
+# A new call replaces the text; clear it with the reserved id
+page |> pz_annotate_caption("Priority sorts the list", side = "top")
+pz_screenshot(page, path)
+pz_annotate_clear(page, id = "caption")
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=pz_annotate_clear]{pz_annotate_clear()}}, \code{\link[=pz_record_start]{pz_record_start()}}, \code{\link[=pz_screenshot]{pz_screenshot()}}
 }

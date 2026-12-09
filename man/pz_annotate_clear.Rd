@@ -21,3 +21,22 @@ Remove an annotation by id, or remove every annotation when \code{id} is
 \code{NULL}. During an active recording, marks play their reveal in reverse
 before removal; paused recordings and stills clear instantly.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "cleared.png")
+
+# Two annotations with their own ids
+page |>
+  pz_annotate("#new_task", type = "box", id = "form") |>
+  pz_annotate_callout("Add the task", target = "#add_task", id = "hint") |>
+  pz_screenshot(path)
+file.exists(path)
+
+# Clear one by id, then everything
+page |> pz_annotate_clear(id = "hint")
+pz_screenshot(page, path)
+pz_annotate_clear(page)
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}

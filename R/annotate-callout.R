@@ -55,6 +55,28 @@
 #' @param font_size Font size in CSS pixels; `NULL` uses the staged default.
 #' @return `ctx`, invisibly.
 #' @seealso [pz_annotate()], [pz_annotate_clear()]
+#'
+#' @examplesIf paparazzi:::examples_run(site = TRUE)
+#' page <- pz_open(pz_example("tasks"))
+#' path <- file.path(tempdir(), "callouts.png")
+#'
+#' # The leader arrow points from the bubble to its target
+#' page |>
+#'   pz_annotate_callout(
+#'     "Add the task to the list",
+#'     target = "#add_task",
+#'     side = "right"
+#'   ) |>
+#'   pz_screenshot(path)
+#' file.exists(path)
+#'
+#' # leader = FALSE leaves a tooltip-style bubble
+#' page |>
+#'   pz_annotate_callout("Filter", target = ".filters", leader = FALSE) |>
+#'   pz_screenshot(path)
+#'
+#' pz_close(page)
+#'
 #' @export
 pz_annotate_callout <- function(
   ctx,

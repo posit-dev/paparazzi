@@ -50,6 +50,20 @@ the overflowing element or add padding.
 Later top-layer UI (modal dialogs and popovers) paints above redactions, so
 targets inside an open modal or popover are rejected.
 }
+\examples{
+\dontshow{if (paparazzi:::examples_run(site = TRUE)) withAutoprint(\{ # examplesIf}
+page <- pz_open(pz_example("tasks"))
+path <- file.path(tempdir(), "redacted.png")
+
+# Fill covers the status bar; blur is for looks, not secrets
+page |>
+  pz_annotate_redact("#status", method = "fill", pad = 4) |>
+  pz_annotate_redact(".task-title", method = "blur") |>
+  pz_screenshot(path)
+file.exists(path)
+pz_close(page)
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=pz_annotate]{pz_annotate()}}, \code{\link[=pz_annotate_clear]{pz_annotate_clear()}}
 }

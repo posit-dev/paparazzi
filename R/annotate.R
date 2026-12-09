@@ -56,6 +56,27 @@ NULL
 #'
 #' @return `ctx`, invisibly.
 #' @seealso [pz_annotate_clear()], [pz_stage_annotate()]
+#'
+#' @examplesIf paparazzi:::examples_run(site = TRUE)
+#' page <- pz_open(pz_example("tasks"))
+#' path <- file.path(tempdir(), "marks.png")
+#'
+#' # A numbered box around every task
+#' page |>
+#'   pz_annotate(".task", type = "box", label = TRUE, pad = 8) |>
+#'   pz_screenshot(path, frame = ".task-list")
+#' file.exists(path)
+#'
+#' # The other mark types: a circle, an underline, and a highlight
+#' page |>
+#'   pz_annotate("#new_task", type = "circle", color = "#F76707") |>
+#'   pz_annotate("#add_task", type = "underline", color = "#7048E8") |>
+#'   pz_annotate(pz_loc(".task-title", which = "last"), type = "highlight")
+#' pz_screenshot(page, path)
+#'
+#' pz_annotate_clear(page)
+#' pz_close(page)
+#'
 #' @export
 pz_annotate <- function(
   ctx,
@@ -138,6 +159,19 @@ pz_annotate <- function(
 #'   when a custom color is translucent or invalid. For blur, only `NULL` is allowed.
 #' @return `ctx`, invisibly.
 #' @seealso [pz_annotate()], [pz_annotate_clear()]
+#'
+#' @examplesIf paparazzi:::examples_run(site = TRUE)
+#' page <- pz_open(pz_example("tasks"))
+#' path <- file.path(tempdir(), "redacted.png")
+#'
+#' # Fill covers the status bar; blur is for looks, not secrets
+#' page |>
+#'   pz_annotate_redact("#status", method = "fill", pad = 4) |>
+#'   pz_annotate_redact(".task-title", method = "blur") |>
+#'   pz_screenshot(path)
+#' file.exists(path)
+#' pz_close(page)
+#'
 #' @export
 pz_annotate_redact <- function(
   ctx,
@@ -177,6 +211,24 @@ pz_annotate_redact <- function(
 #' @inheritParams pz_annotate
 #' @param id Id to clear; `NULL` clears all. Reserved ids are allowed.
 #' @return `ctx`, invisibly.
+#'
+#' @examplesIf paparazzi:::examples_run(site = TRUE)
+#' page <- pz_open(pz_example("tasks"))
+#' path <- file.path(tempdir(), "cleared.png")
+#'
+#' # Two annotations with their own ids
+#' page |>
+#'   pz_annotate("#new_task", type = "box", id = "form") |>
+#'   pz_annotate_callout("Add the task", target = "#add_task", id = "hint") |>
+#'   pz_screenshot(path)
+#' file.exists(path)
+#'
+#' # Clear one by id, then everything
+#' page |> pz_annotate_clear(id = "hint")
+#' pz_screenshot(page, path)
+#' pz_annotate_clear(page)
+#' pz_close(page)
+#'
 #' @export
 pz_annotate_clear <- function(ctx, id = NULL, ...) {
   check_context(ctx)

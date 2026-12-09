@@ -22,6 +22,25 @@
 #'   clearing are instant.
 #' @return `ctx`, invisibly.
 #' @seealso [pz_annotate()], [pz_annotate_clear()]
+#'
+#' @examplesIf paparazzi:::examples_run(site = TRUE)
+#' page <- pz_open(pz_example("tasks"))
+#' path <- file.path(tempdir(), "spotlight.png")
+#'
+#' # Dim the page except for the form
+#' page |>
+#'   pz_annotate_spotlight("#new_task", pad = 16) |>
+#'   pz_screenshot(path)
+#' file.exists(path)
+#'
+#' # Only one spotlight exists per page: a new call replaces the first
+#' page |> pz_annotate_spotlight(".task-list", pad = 8)
+#' pz_screenshot(page, path)
+#'
+#' # The reserved id clears it
+#' pz_annotate_clear(page, id = "spotlight")
+#' pz_close(page)
+#'
 #' @export
 pz_annotate_spotlight <- function(
   ctx,
