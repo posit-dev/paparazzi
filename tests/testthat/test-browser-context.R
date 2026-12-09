@@ -1024,3 +1024,34 @@ test_that("a context lost to a dropped connection stays stale after chromote rec
   expect_true(context$is_lost())
   expect_context_disposed(context)
 })
+
+test_that("closing a recording chain after its target is lost does not error", {
+  skip_if_no_av()
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+  page <- pz_open(context_fixture_file(), browser_context = context)
+  chain <- pz_record_start(page, tempfile(fileext = ".webm"))
+  rec <- page_recorder(page)
+  expect_true(rec$active)
+
+  browser$Target$closeTarget(
+    targetId = page$session$get_target_id(),
+    wait_ = TRUE
+  )
+  expect_true(wait_for_browser_state(browser, function() page$is_closed()))
+
+  expect_no_error(pz_close(chain))
+  expect_false(rec$active)
+  expect_null(page_recorder(page))
+})
+
+test_that("a context prints as closed once its browser is gone", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  expect_output(print(context), "<paparazzi browser context>$")
+
+  browser$get_browser()$get_process()$kill()
+  expect_true(wait_for_browser_state(browser, function() !browser$is_active()))
+  expect_output(print(context), "(closed)", fixed = TRUE)
+})

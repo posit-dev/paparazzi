@@ -327,8 +327,8 @@ PaparazziBrowserContext <- R6::R6Class(
     },
 
     print = function(...) {
-      state <- if (private$closed_) " (closed)" else ""
-      cli::cat_line("<paparazzi browser context>{state}")
+      state <- if (self$is_closed()) " (closed)" else ""
+      cli::cat_line("<paparazzi browser context>", state)
       invisible(self)
     }
   ),

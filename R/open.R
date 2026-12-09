@@ -251,7 +251,9 @@ pz_close <- function(page) {
     recording <- ctx_recording(page)
     ctx <- page
     page <- page$page
-    if (recording) {
+    # A lost page can't encode anything; page$close() below still stops
+    # and discards its recorder.
+    if (recording && !page$is_closed()) {
       on.exit(page$close(), add = TRUE)
       pz_record_stop(ctx)
     }
