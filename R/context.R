@@ -149,23 +149,36 @@ PaparazziPage <- R6::R6Class(
     #' @param timeout Default timeout in seconds for this session.
     #' @param owned_app App started by this page, if any.
     #' @param shared_app Caller-owned app handle kept alive while the page lives.
+    #' @param browser_context The `PaparazziBrowserContext` the page was
+    #'   opened in, if any; the page registers with it so a context close
+    #'   can close its pages.
     initialize = function(
       session,
       timeout = 10,
       owned_app = NULL,
-      shared_app = NULL
+      shared_app = NULL,
+      browser_context = NULL
     ) {
       stopifnot(inherits(session, "ChromoteSession"))
       private$chromote_ <- session
       private$default_timeout_ <- timeout
       private$owned_app_ <- owned_app
       private$shared_app_ <- shared_app
+      private$browser_context_ <- browser_context
+      if (!is.null(browser_context)) {
+        browser_context$register_page(self)
+      }
       self$page <- self
     },
 
     #' @description Close the page's browser tab (its chromote session). Idempotent.
     close = function() {
       if (!private$closed_) {
+        if (!is.null(private$browser_context_)) {
+          # Deregister on normal and error exits, so a browser-context
+          # close never closes or deregisters this page twice.
+          on.exit(private$browser_context_$deregister_page(self), add = TRUE)
+        }
         if (!is.null(private$owned_app_)) {
           on.exit(private$owned_app_$stop(), add = TRUE)
         }
@@ -288,6 +301,7 @@ PaparazziPage <- R6::R6Class(
     chromote_ = NULL,
     owned_app_ = NULL,
     shared_app_ = NULL,
+    browser_context_ = NULL,
     closed_ = FALSE,
     default_timeout_ = 10,
     pre_action_loader_ = NULL,

@@ -18,7 +18,10 @@ or a function, called with the page (or context) as its only argument. A
 braced \code{{ }} block is always treated as an expression, even if it
 returns a function.}
 
-\item{...}{Passed to \code{\link[=pz_open]{pz_open()}} when \code{x} is not already a page or context.}
+\item{...}{Passed to \code{\link[=pz_open]{pz_open()}} when \code{x} is not already a page or
+context, including \code{browser_context} from \code{\link[=pz_browser_context]{pz_browser_context()}}.
+The helpers manage the page only: a browser context passed through
+\code{...} keeps its own lifecycle.}
 
 \item{.env}{The frame whose exit closes the page.}
 }

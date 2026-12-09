@@ -229,7 +229,13 @@ contexts reach the same handle as \code{ctx$app}.}
   Wrap a \code{ChromoteSession} as a paparazzi page.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{PaparazziPage$new(session, timeout = 10, owned_app = NULL, shared_app = NULL)}
+    \preformatted{PaparazziPage$new(
+  session,
+  timeout = 10,
+  owned_app = NULL,
+  shared_app = NULL,
+  browser_context = NULL
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -239,6 +245,9 @@ contexts reach the same handle as \code{ctx$app}.}
       \item{\code{timeout}}{Default timeout in seconds for this session.}
       \item{\code{owned_app}}{App started by this page, if any.}
       \item{\code{shared_app}}{Caller-owned app handle kept alive while the page lives.}
+      \item{\code{browser_context}}{The \code{PaparazziBrowserContext} the page was
+opened in, if any; the page registers with it so a context close
+can close its pages.}
     }
     \if{html}{\out{</div>}}
   }
