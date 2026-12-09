@@ -10,6 +10,7 @@
 ^\.github$
 ^\.kata\.toml$
 ^\.pi-loop\.json\.lock$
+^\.pi-loop\.json$
 ^paparazzi\.Rcheck$
 ^paparazzi_.*\.tar\.gz$
 ^\.roborev\.toml$
