@@ -6,8 +6,12 @@ context_fixture_file <- function() {
   test_path("fixtures", "browser-context.html")
 }
 
-local_context_page <- function(..., .env = parent.frame()) {
-  local_page(context_fixture_file(), ..., .env = .env)
+local_context_page <- function(
+  x = context_fixture_file(),
+  ...,
+  .env = parent.frame()
+) {
+  local_page(x, ..., .env = .env)
 }
 
 # A browser context that closes when the calling test exits.
@@ -526,6 +530,33 @@ test_that("context-created pages match ordinary pages' initial viewport", {
   expect_equal(pz_evaluate(sized, "window.innerWidth"), 390)
 })
 
+# The context also collects Chrome's own service workers and browser_ui
+# targets, so assert on page targets only; the target list can lag the
+# closeTarget response, so poll rather than sample once. The final
+# expectation fails loudly, naming the leaked targets, when the poll
+# gives up.
+expect_no_pages_in_context <- function(context, timeout = 2) {
+  pages_in_context <- function() {
+    remaining <- Filter(
+      function(info) {
+        identical(info$type, "page") &&
+          identical(info$browserContextId, context$id)
+      },
+      context$chromote$Target$getTargets()$targetInfos
+    )
+    list(pass = length(remaining) == 0, remaining = remaining)
+  }
+  expect_retry(
+    pages_in_context,
+    timeout = timeout,
+    loop = context$chromote$get_child_loop()
+  )
+  expect_equal(
+    lapply(pages_in_context()$remaining, `[[`, "url"),
+    list()
+  )
+}
+
 test_that("a failed attach leaves no orphan target in the context", {
   skip_if_no_chrome()
   context <- local_context()
@@ -539,23 +570,192 @@ test_that("a failed attach leaves no orphan target in the context", {
     "attach failed"
   )
 
-  targets <- context$chromote$Target$getTargets()$targetInfos
-  # The context also collects Chrome's own service workers and browser_ui
-  # targets, so assert on page targets only; the target list can lag the
-  # closeTarget response, so poll rather than sample once.
-  pages_in_context <- function() {
-    remaining <- Filter(
-      function(info) {
-        identical(info$type, "page") &&
-          identical(info$browserContextId, context$id)
-      },
-      context$chromote$Target$getTargets()$targetInfos
-    )
-    list(pass = length(remaining) == 0, remaining = remaining)
-  }
-  expect_retry(
-    pages_in_context,
-    timeout = 2,
-    loop = context$chromote$get_child_loop()
+  expect_no_pages_in_context(context)
+})
+
+# Device controls, navigation waits, Shiny waits, and app ownership must not
+# change merely because chromote attached to an existing target in an
+# explicit browser context. Each scenario compares a context-created page
+# with the behavior the default-context tests already pin.
+
+test_that("device overrides apply identically on default and context pages", {
+  skip_if_no_chrome()
+  context <- local_context()
+
+  plain <- local_context_page(width = 800, height = 600)
+  isolated <- local_context_page(
+    browser_context = context,
+    width = 800,
+    height = 600
   )
+  for (page in list(plain, isolated)) {
+    expect_equal(pz_evaluate(page, "innerWidth"), 800)
+    expect_equal(pz_evaluate(page, "innerHeight"), 600)
+    # Setting a dimension switches the scale to 2 for sharp captures.
+    expect_equal(pz_evaluate(page, "devicePixelRatio"), 2)
+  }
+
+  # Mobile emulation flips a page without a viewport meta to Chrome's
+  # classic 980px fallback viewport, the observable the device tests pin
+  # for the metrics override's mobile flag.
+  pz_device(isolated, mobile = TRUE)
+  expect_equal(pz_evaluate(isolated, "innerWidth"), 980)
+
+  # Color emulation applies in the context regardless of the host's own
+  # scheme, which the test cannot assume.
+  pz_device(isolated, color_scheme = "dark")
+  expect_true(
+    pz_evaluate(isolated, "matchMedia('(prefers-color-scheme: dark)').matches")
+  )
+})
+
+test_that("css zoom and viewport on a context page survive navigation", {
+  skip_if_no_chrome()
+  context <- local_context()
+  # Applied through pz_open()'s dots: the destination document must arrive
+  # zoomed and sized, not just the about:blank that was current at apply.
+  # No mobile emulation here: the nav fixtures have no viewport meta, so a
+  # mobile page renders at Chrome's 980px fallback width, not the override.
+  page <- local_context_page(
+    nav_fixture_url("a"),
+    browser_context = context,
+    width = 390,
+    height = 844,
+    zoom = 2,
+    zoom_method = "css"
+  )
+  expect_identical(pz_evaluate(page, "document.title"), "paparazzi nav A")
+  expect_equal(
+    pz_evaluate(page, "getComputedStyle(document.documentElement).zoom"),
+    "2"
+  )
+  expect_equal(pz_evaluate(page, "innerWidth"), 390)
+  expect_equal(pz_evaluate(page, "innerHeight"), 844)
+
+  pz_nav_goto(page, nav_fixture_url("b"))
+  expect_identical(pz_evaluate(page, "document.title"), "paparazzi nav B")
+  expect_equal(
+    pz_evaluate(page, "getComputedStyle(document.documentElement).zoom"),
+    "2"
+  )
+  expect_equal(pz_evaluate(page, "innerWidth"), 390)
+
+  pz_nav_reload(page)
+  expect_equal(
+    pz_evaluate(page, "getComputedStyle(document.documentElement).zoom"),
+    "2"
+  )
+
+  # zoom = 1 removes the effect, including for future documents.
+  pz_device(page, zoom = 1)
+  expect_equal(pz_evaluate(page, "document.documentElement.style.zoom"), "")
+  pz_nav_goto(page, nav_fixture_url("a"))
+  expect_identical(pz_evaluate(page, "document.title"), "paparazzi nav A")
+  expect_equal(
+    pz_evaluate(page, "getComputedStyle(document.documentElement).zoom"),
+    "1"
+  )
+})
+
+test_that("a failed open closes the page and leaves the context reusable", {
+  skip_if_no_chrome()
+  context <- local_context()
+
+  expect_error(
+    pz_open("http://127.0.0.1:1/", browser_context = context),
+    class = "paparazzi_error_navigation"
+  )
+  # A device-setting failure fails even later in the same open path.
+  expect_error(
+    pz_open(
+      context_fixture_file(),
+      browser_context = context,
+      timezone = "Mars/Olympus"
+    ),
+    "Invalid timezone"
+  )
+  # Both rollbacks must leave no partially created page behind.
+  expect_no_pages_in_context(context)
+
+  page <- local_context_page(browser_context = context)
+  expect_equal(
+    pz_evaluate(page, "document.getElementById('marker').innerText"),
+    "browser context"
+  )
+})
+
+test_that("requested Shiny waits behave the same in a browser context", {
+  skip_if_no_chrome()
+  skip_if_no_shiny()
+  app <- local_shiny_app(shiny_app_fixture_dir())
+  context <- local_context()
+
+  page <- local_context_page(
+    app,
+    browser_context = context,
+    wait = "shiny",
+    timeout = 5
+  )
+  expect_true(wait_until(function() {
+    grepl("hello paparazzi", pz_evaluate(page, "document.body.innerText"))
+  }))
+  # Closing one page leaves the borrowed context alive for its siblings.
+  pz_close(page)
+  expect_false(context$is_closed())
+
+  # The requested wait rejects non-Shiny targets in a context, too.
+  expect_error(
+    pz_open(
+      context_fixture_file(),
+      browser_context = context,
+      wait = "shiny",
+      timeout = 3
+    ),
+    "not a Shiny page",
+    class = "paparazzi_error_unsupported"
+  )
+})
+
+test_that("closing a context stops recordings and owned apps, not shared apps", {
+  skip_if_no_chrome()
+  skip_if_no_shiny()
+  skip_if_no_av()
+  context <- local_context()
+  shared <- local_shiny_app(shiny_app_fixture_dir())
+
+  owned <- pz_open(
+    shiny_app_fixture_dir(),
+    browser_context = context,
+    width = 390,
+    shiny_options = list(quiet = TRUE)
+  )
+  shared_page <- local_context_page(shared, browser_context = context)
+  recording_page <- local_context_page(browser_context = context)
+  # The recorder must be active before the close: context close stops the
+  # page's recording through the normal page-close path.
+  out <- tempfile(fileext = ".webm")
+  pz_record_start(recording_page, out)
+  rec <- page_recorder(recording_page)
+  expect_true(rec$active)
+  owned_port <- as.integer(pz_evaluate(owned, "location.port"))
+
+  for (page in list(owned, shared_page)) {
+    expect_true(wait_until(function() {
+      grepl("hello paparazzi", pz_evaluate(page, "document.body.innerText"))
+    }))
+  }
+
+  pz_close(context)
+  for (page in list(owned, shared_page, recording_page)) {
+    expect_true(page$is_closed())
+  }
+  expect_false(rec$active)
+  expect_null(page_recorder(recording_page))
+  # The page-owned app process stops through the normal page-close path...
+  expect_true(wait_until(function() !app_port_reachable(owned_port)))
+  # ...while the shared PaparazziServe outlives every page in the context.
+  expect_true(shared$is_running())
+  expect_true(app_port_reachable(shared$port))
+  expect_context_disposed(context)
+  expect_no_pages_in_context(context)
 })
