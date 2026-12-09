@@ -2,6 +2,13 @@
 
 ## paparazzi 0.0.0.9000
 
+- [`pz_frame()`](https://posit-dev.github.io/paparazzi/reference/pz_frame.md)
+  gains `target_box = "content"`, which frames each matched element’s
+  content box (inside its border and padding) instead of its border box.
+  It matches the region chromote and shinytest2 element screenshots
+  capture, and leaves out reserved whitespace such as a container’s
+  bottom padding.
+
 - Every context reaches the serving handle as `ctx$app`, not just the
   root page (`page$app`). Staging a page with
   [`pz_stage()`](https://posit-dev.github.io/paparazzi/reference/pz_stage.md)

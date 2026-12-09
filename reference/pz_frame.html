@@ -16,6 +16,7 @@ target unset. Camera shots never inherit the staged frame; their
 built-in defaults are pad = 24 and target_box = &quot;element&quot;.
 The framed region is computed in this order:
 Union the bounding boxes of the target's matched elements. With
+target_box = &quot;content&quot;, use their content boxes; with
 target_box = &quot;annotated&quot;, include their attached annotations.
 Expand by pad.
 With zoom = NULL, shift by offset, then grow the shorter side
@@ -45,6 +46,7 @@ target unset. Camera shots never inherit the staged frame; their
 built-in defaults are pad = 24 and target_box = &quot;element&quot;.
 The framed region is computed in this order:
 Union the bounding boxes of the target's matched elements. With
+target_box = &quot;content&quot;, use their content boxes; with
 target_box = &quot;annotated&quot;, include their attached annotations.
 Expand by pad.
 With zoom = NULL, shift by offset, then grow the shorter side
@@ -122,6 +124,7 @@ else the built-in default. The built-in defaults are <code>pad = 0</code>,
 <code>target</code> unset. Camera shots never inherit the staged frame; their
 built-in defaults are <code>pad = 24</code> and <code>target_box = "element"</code>.</p>
 <p>The framed region is computed in this order:</p><ol><li><p>Union the bounding boxes of the target's matched elements. With
+<code>target_box = "content"</code>, use their content boxes; with
 <code>target_box = "annotated"</code>, include their attached annotations.</p></li>
 <li><p>Expand by <code>pad</code>.</p></li>
 <li><p>With <code>zoom = NULL</code>, shift by <code>offset</code>, then grow the shorter side
@@ -206,8 +209,11 @@ capture start. Screenshots ignore this; camera shots warn.</p></dd>
 
 <dt id="arg-target-box">target_box<a class="anchor" aria-label="anchor" href="#arg-target-box"></a></dt>
 <dd><p><code>"element"</code> (the default) measures only matched
-elements. <code>"annotated"</code> also includes painted marks, callouts, and
-spotlight cutouts attached to those elements or their descendants;
+elements, border box included. <code>"content"</code> measures each element's
+content box instead, inside its border and padding, which leaves
+out reserved whitespace such as bottom padding (the region
+chromote and shinytest2 element screenshots capture). <code>"annotated"</code>
+also includes painted marks, callouts, and spotlight cutouts attached to those elements or their descendants;
 redactions and annotations on unrelated elements are excluded.
 Applies to stills and camera shots, not the recording's home frame.</p></dd>
 

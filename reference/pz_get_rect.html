@@ -91,18 +91,15 @@ from it: <code>rects$element[[2]] |&gt; pz_act_hover()</code>.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="pz_open.html">pz_open</a></span><span class="op">(</span><span class="fu"><a href="pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">rects</span> <span class="op">&lt;-</span> <span class="fu">pz_get_rect</span><span class="op">(</span><span class="va">page</span>, target <span class="op">=</span> <span class="st">".filters a"</span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in read(els, call):</span> `box` must be a character vector, not an environment.</span>
 <span class="r-in"><span><span class="va">rects</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       x     y width height element </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;list&gt;</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>  145   215.  51.8     32 <span style="color: #949494;">&lt;pz_ctx&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>  201.  215.  74.7     32 <span style="color: #949494;">&lt;pz_ctx&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>  280.  215.  74.1     32 <span style="color: #949494;">&lt;pz_ctx&gt;</span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'rects' not found</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Each row's element column is a context scoped to that match</span></span></span>
 <span class="r-in"><span><span class="va">rects</span><span class="op">$</span><span class="va">element</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="pz_expect_url.html">pz_expect_url</a></span><span class="op">(</span><span class="fu"><a href="pz_regex.html">pz_regex</a></span><span class="op">(</span><span class="st">"#done$"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'rects' not found</span>
 <span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

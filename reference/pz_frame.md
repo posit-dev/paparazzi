@@ -21,6 +21,7 @@ built-in defaults are `pad = 24` and `target_box = "element"`.
 The framed region is computed in this order:
 
 1.  Union the bounding boxes of the target's matched elements. With
+    `target_box = "content"`, use their content boxes; with
     `target_box = "annotated"`, include their attached annotations.
 
 2.  Expand by `pad`.
@@ -107,11 +108,15 @@ pz_frame(
 
 - target_box:
 
-  `"element"` (the default) measures only matched elements.
-  `"annotated"` also includes painted marks, callouts, and spotlight
-  cutouts attached to those elements or their descendants; redactions
-  and annotations on unrelated elements are excluded. Applies to stills
-  and camera shots, not the recording's home frame.
+  `"element"` (the default) measures only matched elements, border box
+  included. `"content"` measures each element's content box instead,
+  inside its border and padding, which leaves out reserved whitespace
+  such as bottom padding (the region chromote and shinytest2 element
+  screenshots capture). `"annotated"` also includes painted marks,
+  callouts, and spotlight cutouts attached to those elements or their
+  descendants; redactions and annotations on unrelated elements are
+  excluded. Applies to stills and camera shots, not the recording's home
+  frame.
 
 - zoom:
 
