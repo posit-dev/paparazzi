@@ -281,7 +281,7 @@ testthat::test_that("the page starts clean for a new visitor", {
 ```
 
 The same interface covers the other isolation needs. To keep state across
-page closure — a returning visitor, a session that survives navigation --
+page closure — a returning visitor, a session that survives navigation —
 close the page and open the next one in the same context. To group several
 pages or viewports as one user, or to run several users side by side, open
 each user's pages in its own context. Pages in one context share its state;
