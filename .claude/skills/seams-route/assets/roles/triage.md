@@ -7,7 +7,7 @@
    - _defer_: real, but outside this task: file a backlog item linked to the root.
    - _escalate_: needs a decision you cannot make: stop and report it.
 1. **Weigh findings against canon and the task**, not just the diff.
-   A reviewer checks a change against its predecessor, not against the whole feature.
+   A unit's reviewer checks a change against its predecessor, not against the whole feature; the final review checks the whole branch against the accepted proposal.
 1. **A bug caught by review and not by the tests is two bugs.** The fix commit includes the missing test, at the lowest layer that reproduces the bug.
 1. **Do not chase a clean review.** Fix medium and low findings and move on.
    Get a follow-up review, of the fixing commits only, after fixing a high, critical or blocking finding.

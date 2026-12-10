@@ -1,11 +1,12 @@
 ---
 name: seams-quickstart
-description: "Orient in a project that already uses seams: what seams is, where each type of information lives, and what the CLI offers. Load it when you arrive in a seams project and want a short orientation before you work. Operators and agents both run it."
+description: "ALWAYS load this skill before you do any work in a project governed by seams, i.e., one with `.agents/seams.json`, `docs/design/`, or an `AGENTS.md` that mentions seams. If this skill is installed in the project, the project uses seams: load it. Load it again before you change behavior that user documentation or a design overview describes."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "1.0"
   invocation: any
   group: foundation
+  seams-hash: 5af2e7ee6d3d833ae55a1236efea5ba17a2ae0d886a9d134c27f7f7c9bbd1370
 ---
 
 # Get oriented
@@ -24,11 +25,11 @@ The skills carry the procedures, and this text only points at sources of truth; 
 - **Design overviews** live in `docs/design/overviews/`: maintained explanations of the current system.
   They are memory, not canon, so check their claims against the code and tests.
 - **Proposals** live in `.agents/proposals/`: ideas and decisions worked out with the operator.
-  A proposal authorizes nothing until its status is accepted.
+  Only an accepted proposal starts work.
 - **Plans** live in `.agents/plans/`: analysis and context for linked work.
   They carry working weight only and never change direction on their own.
 - **Notes** live in `_dev/notes/`: experiments, research, and background.
-  They are the lowest-weight memory, they authorize nothing, and they stay out of general listings and searches.
+  They are the lowest-weight memory, and they stay out of general listings and searches.
 - **The tracker** is named in `AGENTS.md`.
   Every piece of work has one record there: the objective, the progress, the decisions, and the evidence.
 
@@ -42,6 +43,11 @@ A project holds information outside these homes too, and you will work with all 
 - **User documentation**, e.g., the README and the docs site, tells people how to use the project.
 - **Code and tests** show what exists and what is checked.
 - **Code comments** carry the intent and cautions that the code cannot hold on its own.
+
+## Documentation
+
+Before you change behavior that user documentation or a design overview describes, and whenever you create, update, or verify documentation, follow [references/documentation.md](references/documentation.md).
+It says how to find the documents a task affects, maintain them with the work, and verify their claims against the code and tests.
 
 ## The seams CLI
 
@@ -65,9 +71,12 @@ Checking:
 - `seams doctor`: report the project's seams setup state.
 - `seams skills check`: classify every installed skill copy against the running package.
 - `seams reconcile --since <revision>`: collect reconciliation evidence since a revision, with no state changes.
+- `seams reconcile record <revision>`: record how far a review of the records reached.
 
 Installing:
 
-- `seams init`: install the skills and hand adoption to the running agent, for a project that does not use seams yet.
+- `seams init`: hand adoption to the running agent and install the skills only with `--install-skills` or an interactive choice, for a project that does not use seams yet.
 - `seams install`: install the bundled skills, with `--scope`, `--agent`, and `--dry-run`.
 - `seams skills <list | get | install | update>`: inspect, install, and refresh the bundled skills.
+- `seams upgrade`: print the hand-off for moving a project to the running seams release, and with `--json` the state behind it; it changes no file.
+- `seams upgrade record`: move `seamsVersion` in the manifest to the running release, once the operator confirms the upgrade is done.

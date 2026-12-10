@@ -11,7 +11,7 @@ Your prompt gives the values named below (Worktree, Task branch, Base, Main chec
    If it does not exist: `git worktree add -b <task branch> <worktree> <base>`, then run Setup.
 1. Read the task, its parent, and the canon and docs the task or your prompt names.
    Resolve relative links against the Main checkout.
-   Follow `<skills>/seams-document/references/documentation.md` for documentation discovery, maintenance, and verification.
+   Follow `<skills>/seams-quickstart/references/documentation.md` for documentation discovery, maintenance, and verification.
 1. The task body owns its scope and acceptance criteria (Verify), within canon.
    If they disagree, stop and report rather than pick one.
    Do only what the task asks.

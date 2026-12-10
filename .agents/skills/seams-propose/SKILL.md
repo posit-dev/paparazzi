@@ -1,18 +1,18 @@
 ---
 name: seams-propose
-description: "Work with the operator on a proposal: explore an idea or a question, record what you agree, what you set aside, and what is still open, and end with the operator accepting, rejecting, deferring, or withdrawing it. On acceptance, move the durable parts into canon (vision, principles, invariants) with the operator's approval. Run only when the operator asks for it, as /seams-propose <idea | question | existing proposal path> [notes]."
+description: "Run only when the operator asks to explore an idea or a question as a proposal, or to continue, accept, reject, defer, or withdraw one, as `/seams-propose <idea | question | proposal path> [notes]`."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: operator
   group: docs
+  seams-hash: 4a1e498ef234c1663299d5a1a8890173e22f117dd39a16e813b641434721d698
 ---
 
 # Write a proposal with the operator
 
 A proposal is how the operator and an agent decide what to build.
 It records the question, the options you explored, what the operator agreed, what was set aside, and what is still open.
-While it is a draft, it authorizes nothing.
 When the operator accepts it, the work it describes is selected, and its durable parts move into canon.
 Acceptance changes intent; implementation changes reality.
 The accepted canon guides planning, implementation, review, and other new work.
@@ -48,7 +48,7 @@ Aim for principles that answer whole kinds of questions, not a list of one-off d
    It is short on purpose.
 
 1. Read the documentation homes in `AGENTS.md`, the design and overview indexes, and any existing documents the question affects.
-   Use `<skills>/seams-document/references/documentation.md` to find them and to decide whether the work is likely to need a new or updated overview.
+   Use `<skills>/seams-quickstart/references/documentation.md` to find them and to decide whether the work is likely to need a new or updated overview.
 
 1. Search `.agents/proposals/` for a proposal on the same question.
    Continue an open draft instead of starting a new one.
@@ -146,8 +146,7 @@ Do not infer installation from memory.
 
 ## Rules
 
-- A draft proposal authorizes nothing.
-  Do not implement any part of it.
+- Do not implement any part of a draft proposal.
 - Never edit canon except to apply changes the operator accepted.
 - One proposal per question.
   If the discussion splits into separate questions, start a second proposal and link them.

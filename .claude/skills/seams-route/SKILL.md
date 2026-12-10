@@ -1,11 +1,12 @@
 ---
 name: seams-route
-description: "Act as the router for planned work: read the tracker (kata epic, GitHub issue, Markdown plan or folder), send each ready unit to a low, medium, or high tier subagent in its own worktree, get each unit reviewed, land finished units on an integration branch, then run full checks and a final review. Run only when the operator asks for it, as /seams-route <tracker reference> [notes]."
+description: "Run only when the operator asks to run planned work through agents, as `/seams-route <tracker reference> [notes]`."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: operator
   group: workflow
+  seams-hash: 76bb4115453393b69db8c672651e8b18e1526a3a2bd0b299bc4c229ce9eecb81
 ---
 
 # Route work
@@ -26,18 +27,19 @@ If it is unclear whether it should be involved, ask the operator.
 
 Subagents read their instructions from files; you point them at the files. `<skills>` is the directory that holds all the seams skills.
 
-| File                                                                              | Who reads it                                                           |
-| :-------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| `<skills>/seams-track/references/kata.md`, `github.md`, `markdown.md`, `other.md` | You, and every implementer and fixer                                   |
-| `assets/prompt-subagent.md`                                                       | You, before the first dispatch: the template for every subagent prompt |
-| `assets/roles/implement.md`                                                       | Implementers                                                           |
-| `assets/roles/review-roborev.md`, `review-roborev-hook.md`, `review-subagent.md`  | Implementers and fixers: the one matching the review method            |
-| `assets/roles/triage.md`                                                          | Implementers, fixers, and the final review triage agent                |
-| `assets/roles/reviewer.md`                                                        | A fresh reviewer, when there is no roborev                             |
-| `assets/roles/fix.md`                                                             | An agent fixing findings it did not produce                            |
-| `assets/roles/land.md`                                                            | Landers                                                                |
-| `<skills>/seams-work/SKILL.md`                                                    | Implementers and fixers, for questions the task leaves open            |
-| `<skills>/seams-document/references/documentation.md`                             | Implementers, fixers, and reviewers of changed documentation           |
+| File                                                                              | Who reads it                                                                     |
+| :-------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `<skills>/seams-track/references/kata.md`, `github.md`, `markdown.md`, `other.md` | You, and every implementer and fixer                                             |
+| `assets/prompt-subagent.md`                                                       | You, before the first dispatch: the template for every subagent prompt           |
+| `assets/roles/implement.md`                                                       | Implementers                                                                     |
+| `assets/roles/review-roborev.md`, `review-roborev-hook.md`, `review-subagent.md`  | Implementers and fixers: the one matching the review method                      |
+| `assets/roles/triage.md`                                                          | Implementers, fixers, and the final review triage agent                          |
+| `assets/roles/reviewer.md`                                                        | A fresh reviewer: a unit's review when there is no roborev, and the final review |
+| `assets/roles/fix.md`                                                             | An agent fixing findings it did not produce                                      |
+| `assets/roles/land.md`                                                            | Landers                                                                          |
+| `<skills>/seams-work/SKILL.md`                                                    | Implementers and fixers, for questions the task leaves open                      |
+| `<skills>/seams-quickstart/references/documentation.md`                           | Implementers and fixers                                                          |
+| `<skills>/seams-review/SKILL.md`                                                  | Reviewers                                                                        |
 
 Read only the tracker file you need.
 You do not need to read the role files to route work.
@@ -48,7 +50,7 @@ Track these steps for yourself.
 Task state lives only in the tracker.
 
 - [ ] 1. Orient: read the tracker, the repository's agent instructions, and the canon that governs the work
-- [ ] 1b. Read the `seams-shape` references (see below) before any ordering, sizing, or dispatch decision
+- [ ] 1b. Read the shaping references (see below) before any ordering, sizing, or dispatch decision
 - [ ] 2. Set up: review method, tier mapping, integration branch, baseline
 - [ ] 3. Dispatch ready units in parallel, each in its own worktree
 - [ ] 4. Collect each implementer's report and check it
@@ -87,15 +89,17 @@ Task state lives only in the tracker.
    Fix small gaps in the tracker yourself and say so there.
    Ask the operator about anything that changes what gets built.
 
-### Read the seams-shape references
+### Read the shaping references
+
+How work is split, ordered, and dispatched changes its cost, speed, and correctness more than who carries it out.
+Two opposite errors cost the same: serializing independent work, and parallelizing dependent work.
 
 Before you decide what runs in parallel, in what order, at what width, or whether any leaf needs splitting, and before step 2, read these files in full with your own file reads in this session:
 
-- `<skills>/seams-shape/references/dispatch.md` and `flow.md`, always;
-- `sequence.md` when ordering or the critical path is in question;
-- `decompose.md` when any leaf may be oversized or the plan looks wrongly split.
+- `references/shaping-dispatch.md` and `references/shaping-flow.md`, always: dispatch an exemplar alone and check it against its **Verify:** before its dependents fan out, release no more workers than landing and review can absorb (`shaping-flow.md` §1 to §2), and isolate and resume failures instead of restarting (`shaping-flow.md` §5 to §6);
+- `references/shaping-sequence.md` when ordering, the critical path, or the constraint that limits width (§4) is in question;
+- `references/shaping-decompose.md` when any leaf may be oversized or the plan looks wrongly split (§4).
 
-Loading the skill is not reading its references.
 The first dispatch is the schedule, so read them before it.
 State in one line which files you read, then continue.
 
@@ -139,8 +143,8 @@ Skip this when the integration head is a commit that an earlier lander or router
 
 ## 3. Dispatch
 
-- Dispatch nothing until you have read the `seams-shape` references above.
-- Dispatch ready units (dependencies landed) up to the width you chose from `flow.md`: no more than landing and review can absorb, and no more than the harness runs well in parallel.
+- Dispatch nothing until you have read the shaping references above.
+- Dispatch ready units (dependencies landed) up to the width you chose from `shaping-flow.md`: no more than landing and review can absorb, and no more than the harness runs well in parallel.
   Run units that touch the same code one after another, or give them disjoint files.
 - For each unit, choose its worktree path and branch, e.g., `task/<ref>-<slug>`, and record the current integration head as its Base: the start of its review unit.
 - Write the prompt from `assets/prompt-subagent.md`: the role, file pointers, the unit reference, the canon and documents to read, and the values.
@@ -155,6 +159,7 @@ A container's children must land together.
 Give the container a slice branch and worktree, created from the integration branch, e.g., `slice/<ref>-<slug>`.
 Its children start from the slice branch and land on it, one at a time, exactly as units land on the integration branch.
 When every child has landed and the container's "Before closing this work" steps pass, land the slice branch on the integration branch as one merge, and then close the container.
+A closing review of the slice branch is a fresh `reviewer` with the container's scope, following `seams-review`.
 
 ## 4. Collect
 
@@ -214,6 +219,8 @@ If they are missing, treat the acceptance as incomplete and ask the operator bef
 
 1. Review the whole integration branch against its target: `roborev review --branch --base <target>`, or a fresh `high` reviewer (`assets/roles/reviewer.md`).
    Include changed documentation in the review, and verify its claims against the code and tests.
+   Either way, also give a fresh `high` reviewer the epic scope of `seams-review`: the accepted proposal and the read-back recorded on the root item.
+   Each unit was reviewed against its own work item, so only this review can see the whole branch drift from what the operator accepted.
    A `high` agent triages the findings (`assets/roles/triage.md`) and gives fix specs to `medium` fixers.
    Run one round, and a second round only for fixes to high, critical, or blocking findings.
    Do not chase a clean final review.

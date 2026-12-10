@@ -14,7 +14,7 @@ Choose per sub-problem.
 | Expand, migrate, contract | Changing anything others depend on (schema, API, format)                              | Add new beside old, move callers, remove old; each step lands whole                                                                                                                             |
 | Spike then build          | Feasibility is uncertain                                                              | Time-boxed, read-only or fake experiment; turn its result into tasks afterwards                                                                                                                 |
 | Strangler                 | Replacing a legacy component                                                          | Route piece by piece to the new one                                                                                                                                                             |
-| Divide by data            | Batch work, migrations, content edits                                                 | Same operation per slice; exemplar first, then fan out (`dispatch.md`)                                                                                                                          |
+| Divide by data            | Batch work, migrations, content edits                                                 | Same operation per slice; exemplar first, then fan out (`shaping-dispatch.md`)                                                                                                                  |
 | Question tree             | Research and analysis                                                                 | Main question, sub-questions, evidence each needs                                                                                                                                               |
 | Draft, review, revise     | Writing, design                                                                       | Outline, rough draft, structural review, polish                                                                                                                                                 |
 
@@ -38,7 +38,7 @@ Nodes are **one verifiable outcome**, not a role or persona.
 An edge means "cannot begin until an upstream artifact, decision or resource exists".
 
 - Add an edge only for a real need (the code, decision or data must exist).
-  Never add an edge to force an order; order is a sequencing choice (`sequence.md`).
+  Never add an edge to force an order; order is a sequencing choice (`shaping-sequence.md`).
 - Write the reason beside each edge.
   An edge with no reason is a guess; remove it.
 - Reject cycles. A cycle means two units are really one, or a shared piece should be extracted and done first.

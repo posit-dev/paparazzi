@@ -1,11 +1,12 @@
 ---
 name: seams-overview
-description: "Create or refresh a design overview when the operator asks for one: orient and apply the creation test, scope the document with the operator before writing anything, research the code, write it with the shared procedure in seams-document and seams-orient, verify every claim against the code and tests it names, and hand off with a read-back. Run only when the operator asks for it, as /seams-overview <subject | path-to-overview> [notes]."
+description: "Run only when the operator asks to create or refresh a design overview, as `/seams-overview <subject | path-to-overview> [notes]`."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "1.0"
   invocation: operator
   group: docs
+  seams-hash: d3a93f0db06ddebe07ee914be02834dbc57cc042b5a4cb8634c2da45011fc911
 ---
 
 # Create or refresh a design overview with the operator
@@ -15,7 +16,7 @@ The operator asks for one when the explanation is worth keeping but no unit of w
 
 This skill owns that standalone moment, in the same way `seams-propose` owns proposals and `seams-plan` owns plans.
 It is not a general documentation or memory skill: it is the entry point for one document type.
-The writing and verification rules live in [`<skills>/seams-document/references/documentation.md`](../seams-document/references/documentation.md), under "Create a design overview".
+The writing and verification rules live in [`<skills>/seams-quickstart/references/documentation.md`](../seams-quickstart/references/documentation.md), under "Create a design overview".
 Follow that procedure instead of repeating its rules here.
 Maintaining the overviews a unit of work touches stays with `seams-work`.
 
@@ -61,7 +62,7 @@ Maintaining the overviews a unit of work touches stays with `seams-work`.
 - The operator confirms the scope before a new overview is written.
   A refresh rewrites in place and reports what changed and why.
 - An overview is maintained memory, not canon.
-  It never authorizes work, never overrides canon, and never becomes a decision log.
+  It explains the system as it is; it does not set direction, replace canon, or record decisions.
 - Write the current explanation instead of appending a narrative of the latest change.
 - Keep the creation test honest.
   When the subject does not need its own document, say so, even if the operator asked for one.

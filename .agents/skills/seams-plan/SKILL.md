@@ -1,11 +1,12 @@
 ---
 name: seams-plan
-description: "Act as the planner: turn an accepted proposal (or a direct request from the operator) into units of work in the project's tracker that a router such as seams-route can run without coming back to ask. Produces the smallest tree of units, each sized for one agent session with a tier and a Verify section, real dependencies only, and a read-back for the operator. Plans only; never implements. Run only when the operator asks for it, as /seams-plan <proposal path | tracker reference | description> [notes]."
+description: "Run only when the operator asks to turn an accepted proposal, a tracker item, or a direct request into planned units of work, as `/seams-plan <proposal path | tracker reference | description> [notes]`."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: operator
   group: docs
+  seams-hash: e79ad712ffd8ea1e5dc663f06b2efc25b3ba200c67d91358050353d089422e3b
 ---
 
 # Plan work
@@ -37,7 +38,7 @@ A leaf closes when it lands on the root's integration branch, so dependents beco
 ## Workflow
 
 - [ ] 1. Orient: authority, canon, conventions, existing items, what has landed
-- [ ] 1b. Read the `seams-shape` references (see below), before step 2
+- [ ] 1b. Read the shaping references (see below), before step 2
 - [ ] 2. Shape: choose the smallest tree or the single-unit escape hatch; the operator confirms the approach before you create anything
 - [ ] 3. Write: create the units and their bodies
 - [ ] 4. Check the tree
@@ -47,17 +48,17 @@ A leaf closes when it lands on the root's integration branch, so dependents beco
 
 1. **Confirm the work is authorized.** It comes from an accepted proposal, or the operator asked for it directly.
    If the proposal is still a draft, stop and say so.
-   A draft authorizes nothing.
+   A draft selects no work.
 1. Read the proposal and the canon that governs the work (`docs/design/vision.md`, `principles.md`, and `invariants.md`, or the project's equivalent).
    The proposal's approved canon changes should already have landed at acceptance.
    If they are missing, stop and tell the operator.
    Do not create a unit to apply them.
    Otherwise, plan the implementation, its documentation, and the evidence that will support removing any **Planned** markers.
    Read the repository's agent instructions for its tracker and conventions: labels, metadata keys, branch attachment, and tier names.
-   Then read the tracker's reference in `<skills>/seams-track/references/`.
+   When `seams-track` is installed, read the tracker's reference in `<skills>/seams-track/references/`; otherwise follow the project's `AGENTS.md` for its tracker.
    Raise every conflict between the repository's conventions and this skill with the operator together, once, before creating anything.
 1. Read the documentation homes in `AGENTS.md`, the design and overview indexes, and the user documentation and design overviews the proposal affects.
-   Use `<skills>/seams-document/references/documentation.md` to discover them and to decide whether a new overview is warranted.
+   Use `<skills>/seams-quickstart/references/documentation.md` to discover them and to decide whether a new overview is warranted.
 1. Search the tracker and reuse existing items.
    When re-planning, read the decisions and hand-offs on closed leaves, and plan against what landed, not the old bodies.
 1. A gap that changes **what** gets built belongs to the operator.
@@ -65,16 +66,19 @@ A leaf closes when it lands on the root's integration branch, so dependents beco
    If canon and the proposal conflict, canon wins, and you raise the conflict.
 1. Record any baseline you verify (checks green at the branch point, a behavior confirmed) on the first unit that depends on it, so its implementer need not rerun it.
 
-### Read the seams-shape references
+### Read the shaping references
+
+How work is split and ordered changes its cost, speed, and correctness more than who carries it out.
+Two opposite errors cost the same: serializing independent work, and parallelizing dependent work.
 
 Before you outline, sketch, or propose any tree, read these files in full with your own file reads in this session:
 
-- `<skills>/seams-shape/references/decompose.md` and `sequence.md`, always;
-- `dispatch.md` when any units are similar or could run in parallel.
+- `references/shaping-decompose.md` and `references/shaping-sequence.md`, always: the shape per sub-problem, the 100% rule, edges with reasons, undersized leaves (`shaping-decompose.md` §4), smallest usable interface first, risk first, and the critical path (`shaping-sequence.md` §1 to §2);
+- `references/shaping-dispatch.md` when any units are similar or could run in parallel: plan the first of several similar units as an exemplar leaf that the others are blocked by (§1), and use the independence test for blockers (§2).
 
-Loading the skill is not reading its references.
 The outline you show the operator is already the plan, so read them before it.
-State in one line which files you read, then continue.
+State in one line which files you read and the one change they made to your plan, then continue.
+When you check the tree in step 4, look for needless blockers on the longest chain (`shaping-sequence.md` §3) and edges with no reason (`shaping-decompose.md` §3).
 
 ## 2. Shape
 
@@ -126,6 +130,17 @@ Before creating anything, show the operator:
 Create nothing until the operator confirms.
 Record the confirmed read-back on the root item, where implementers and the router can see it.
 
+Record a short shape note for the router with it, in the plan or as a comment on the root item, not in a separate document:
+
+- **Units** and what each proves.
+- **First usable interface:** the unit the operator can try first, and how.
+- **Edges** with the reason for each.
+  Everything else is parallel.
+- **Critical path** and the constraint.
+- **Exemplar**, its acceptance criteria, and the units that fan out after it.
+- **Serial points:** shared writes, irreversible actions, schema atoms.
+- **Width:** how many units run at once, and why that number.
+
 ## 3. Write
 
 Create the units with the commands in the tracker's reference.
@@ -138,7 +153,7 @@ A plan document's frontmatter `status` is its one status source.
 It takes these values:
 
 - `draft`: written, but the operator has not confirmed the outline and the read-back.
-  A draft authorizes nothing, and search tools that skip drafts will not find it.
+  Work does not start from a draft, and search tools that skip drafts will not find it.
 - `active`: the operator confirmed the plan.
   Step 2 collects that confirmation before anything is created, so set `active` when you create the plan document here.
   If you write the document before the operator confirms, leave it `draft` until the confirmation, then set `active`.

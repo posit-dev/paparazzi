@@ -1,7 +1,7 @@
 {
   "$schema": "https://pkg.garrickadenbuie.com/seams/schemas/v1/seams.schema.json",
   "schemaVersion": 1,
-  "seamsVersion": "0.2.0",
+  "seamsVersion": "0.4.1",
   "paths": {
     "design": ".agents/design",
     "overviews": ".agents/design/overviews",

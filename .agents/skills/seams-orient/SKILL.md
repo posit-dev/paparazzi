@@ -1,11 +1,12 @@
 ---
 name: seams-orient
-description: "Principles for explaining something so the operator can act on it. Load before asking the operator for a decision, answer, approval, or choice; when writing a read-back of a plan or a report of landed work; when the operator lacks context, asks to be caught up, or asks for an explanation from first principles; and when work surfaces an issue the operator must decide. Also for design overviews and user documentation that explain how software works and why it is shaped that way."
+description: "Load before you ask the operator for a decision, answer, approval, or choice; before you write a read-back or a report of landed work; when the operator asks to be caught up or for an explanation; and before you write a design overview or user documentation."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: agent
   group: foundation
+  seams-hash: ccca9c32c0d45d67f9c3a22d75fbeeb3454c30fa2a7c8ce4d670bdb0d167f85f
 ---
 
 # Orient the operator

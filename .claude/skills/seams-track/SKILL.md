@@ -1,11 +1,12 @@
 ---
 name: seams-track
-description: "Read and write the project's work tracker in a seams project: find or create a work item, record progress, decisions, and open questions, file backlog items, link commits, mark work stopped or done. Has notes for kata, GitHub issues, Markdown files, and any other tracker. Load whenever you need to touch the tracker and the project's AGENTS.md names which one it uses."
+description: "Load whenever you read or write the project's work tracker, e.g., to find, create, update, or close a work item, record a decision or an open question, or file a backlog item."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: agent
-  group: handoff
+  group: workflow
+  seams-hash: 1311ab7447b5a48377baaeafdda5cce067aba96c04cea71f161abfddd04e26c2
 ---
 
 # Track work

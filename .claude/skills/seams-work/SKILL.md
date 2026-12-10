@@ -1,11 +1,12 @@
 ---
 name: seams-work
-description: "Carry out one unit of work in a seams project: a direct request from the operator, a planned unit, a bug fix, or a mechanical change. Covers reading the right canon, staying in scope, what to do when you meet a question the work item leaves open, documentation maintenance, partial hand-offs, and closing on evidence. Load when you start, resume, or finish implementation work in a repository that has docs/design/ or an AGENTS.md that mentions seams. If a router gave you a role file, follow the role file and use this skill for questions."
+description: "Load when you start, resume, or finish implementation work in a project that has `docs/design/` or an `AGENTS.md` that mentions seams. If a router gave you a role file, follow it, and load this skill only for a question the role file leaves open."
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
   version: "2.0"
   invocation: agent
   group: workflow
+  seams-hash: a35f7c4d035f0fb48f5420f8ef1d561b902e93559c267dc8dd02e1a20363f733
 ---
 
 # Do one unit of work
@@ -34,10 +35,10 @@ You do not decide what to build, and you do not change canon.
    - the user documentation and design overviews affected by the unit, selected through the project's documentation indexes;
    - the code and tests you will touch, and an exemplar if the item names one.
 
-   Follow `<skills>/seams-document/references/documentation.md` to discover, maintain, and verify that documentation.
+   Follow `<skills>/seams-quickstart/references/documentation.md` to discover, maintain, and verify that documentation.
 
    Do not read draft proposals, plans, or notes unless the item links them.
-   They authorize nothing, and they can pull you off scope.
+   They are not part of the work, and they can pull you off scope.
 
 1. Confirm the current revision and worktree state.
    Preserve changes that are not yours.
@@ -101,7 +102,7 @@ Do not edit canon yourself.
 1. Run the targeted checks and the repository's full checks.
    Report any check you could not run.
 1. Read your own diff against the acceptance criteria.
-   Verify changed documentation against the code and tests with `<skills>/seams-document/references/documentation.md`, and include the documentation in the review.
+   Verify changed documentation against the code and tests with `<skills>/seams-quickstart/references/documentation.md`, and include the documentation in the review.
    If an affected document is still stale or missing, the unit isn't done.
 1. Get an independent review appropriate to the risk, if the project asks for one.
 1. If the change affects what a user sees, record how to try it: a command, a URL, or a few steps.

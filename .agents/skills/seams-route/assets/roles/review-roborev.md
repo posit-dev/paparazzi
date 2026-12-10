@@ -14,5 +14,5 @@ Triage the findings as `triage.md` says.
 A follow-up review covers only the fixing commits: `roborev review --since <last reviewed head>`.
 
 Include changed documentation in the unit review.
-Check the implementer's `Documentation:` report against `<skills>/seams-document/references/documentation.md`.
+Check the implementer's `Documentation:` report against `<skills>/seams-quickstart/references/documentation.md`.
 If documentation claims need independent verification beyond the roborev findings, ask a fresh reviewer to follow `reviewer.md` for those documents before reporting the unit done.

@@ -35,8 +35,8 @@ Blocked by <ref> because <reason>.
 
 Do not stop to ask about anything you can work out yourself from this body, canon, the proposal, or
 the reference. If canon does not answer a consequential question, record it on this unit as an open
-question, the way the `seams-track` reference for the tracker says: the question, its options, your
-recommendation, and what is blocked. Then stop that path. If you are blocked, first try <fallback 1>,
+question, the way the project's tracker marks one: the question, its options, your recommendation,
+and what is blocked. Then stop that path. If you are blocked, first try <fallback 1>,
 <fallback 2>, <fallback 3>. Report back only after concrete progress or after exhausting
 reasonable options.
 ```
