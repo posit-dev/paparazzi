@@ -1006,6 +1006,36 @@ test_that("a disposal failure on a live browser surfaces and leaves the context 
   expect_context_disposed(context)
 })
 
+test_that("a page that fails to close surfaces after the rest of the context closes", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+
+  # A tracked page whose live session refuses to close: a CDP failure that
+  # is not a lost target. It is registered first, so the loop meets it
+  # before the real page.
+  refusing <- structure(
+    list(
+      parent = list(is_active = function() TRUE),
+      Runtime = list(releaseObjectGroup = function(...) invisible()),
+      close = function(...) stop("code: -32000\n  message: closeTarget refused")
+    ),
+    class = "ChromoteSession"
+  )
+  failing <- PaparazziPage$new(refusing, browser_context = context)
+  healthy <- pz_open(context_fixture_file(), browser_context = context)
+
+  expect_error(pz_close(context), "closeTarget refused")
+  # The failure didn't stop the loop or the disposal: the later page is
+  # closed, the context is closed and disposed, and nothing stays tracked.
+  expect_true(healthy$is_closed())
+  expect_true(context$is_closed())
+  expect_false(context$is_lost())
+  expect_context_disposed(context)
+  # The error was raised once; closing again is silent.
+  expect_no_error(pz_close(context))
+})
+
 test_that("a context lost to a dropped connection stays stale after chromote reconnects", {
   browser <- local_explicit_browser()
   context <- pz_browser_context(browser)

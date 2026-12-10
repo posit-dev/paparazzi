@@ -270,17 +270,33 @@ PaparazziBrowserContext <- R6::R6Class(
     # paparazzi -- counts as disposed: local cleanup above still ran, and
     # the handle is marked closed (and lost). A disposal that fails on a
     # live browser for any other reason raises and leaves the context open,
-    # so a later close can retry.
+    # so a later close can retry. A page that fails to close for a reason
+    # other than being gone does not stop the rest: the first such error is
+    # raised after every page closed and the context was disposed. If
+    # disposal fails too, that error is raised instead.
     close = function() {
       if (private$closed_) {
         return(invisible(self))
       }
       private$closed_ <- TRUE
       pages <- private$pages_
+      page_error <- NULL
       for (page in pages) {
-        try(page$close(), silent = TRUE)
+        # A page that is already gone closes quietly (PaparazziPage$close()
+        # absorbs a lost browser or target), so an error here is a real
+        # failure. Keep closing the rest and dispose, then raise the first
+        # one so the leak is visible.
+        tryCatch(
+          page$close(),
+          error = function(cnd) {
+            page_error <<- page_error %||% cnd
+          }
+        )
       }
       private$dispose()
+      if (!is.null(page_error)) {
+        stop(page_error)
+      }
       invisible(self)
     },
 
