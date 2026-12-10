@@ -98,6 +98,10 @@ pz_with_page(pz_example("tasks"), function(page) {
 - **Pace videos for a first-time viewer.** High-quality videos move slowly:
   give most pauses about 1 second, in 0.5-second steps, and never less
   than 0.5.
+- **Know who owns browser state.** Pages opened without `browser_context`
+  share Chrome's default browser context, cookies and storage included.
+  `pz_local_browser_context()` gives a test or script its own isolated
+  browser-side state; see the Pages and serving reference.
 - **Know who owns each server.** A page opened from a path owns the server
   it started, and closing the page stops it. A server handle you created is
   yours to stop after its pages close.
@@ -107,7 +111,8 @@ pz_with_page(pz_example("tasks"), function(page) {
 Read the reference that matches the task.
 
 - [Pages and serving](references/pages-and-serving.md): what `pz_open()`
-  accepts, device settings, HTTP servers, navigation and cleanup.
+  accepts, device settings, HTTP servers, navigation, cleanup and browser
+  contexts.
 - [Locators and scopes](references/locators-and-scopes.md): `pz_loc()` specs,
   text, regex and JavaScript matchers, position filters, scoped contexts and
   moving between scopes.

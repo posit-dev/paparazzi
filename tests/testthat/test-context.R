@@ -1,5 +1,5 @@
 test_that("page state bindings start empty", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
 
   expect_identical(page$session_state, list())
   expect_null(page$staging)
@@ -9,7 +9,7 @@ test_that("page state bindings start empty", {
 })
 
 test_that("nested session-state assignments persist and preserve other settings", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   page$session_state <- list(
     cursor = list(x = 1),
     caption = list(text = "Ready")
@@ -29,7 +29,7 @@ test_that("nested session-state assignments persist and preserve other settings"
 })
 
 test_that("session state can be replaced and reset", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   page$session_state <- list(cursor = list(x = 1))
   page$session_state <- list(caption = list(text = "Ready"))
 
@@ -40,7 +40,7 @@ test_that("session state can be replaced and reset", {
 })
 
 test_that("derived contexts carry staging, the page never does", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
 
   staged <- ctx_derive(
     page,
@@ -65,7 +65,7 @@ test_that("derived contexts carry staging, the page never does", {
 })
 
 test_that("recorder assignments persist and can be cleared", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   page$recorder <- list(active = TRUE, files = "first.png")
 
   page$recorder$files <- c("first.png", "second.png")
@@ -80,7 +80,7 @@ test_that("recorder assignments persist and can be cleared", {
 })
 
 test_that("pre-action loader can be stored and reset", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
 
   page$pre_action_loader <- "loader-1"
   expect_identical(page$pre_action_loader, "loader-1")
@@ -90,7 +90,7 @@ test_that("pre-action loader can be stored and reset", {
 })
 
 test_that("page state assignments do not leak into other pages", {
-  session <- structure(list(), class = "ChromoteSession")
+  session <- fake_session()
   page <- PaparazziPage$new(session)
   other <- PaparazziPage$new(session)
 
@@ -106,7 +106,7 @@ test_that("page state assignments do not leak into other pages", {
 })
 
 test_that("app exposes the owned app before the shared app", {
-  session <- structure(list(), class = "ChromoteSession")
+  session <- fake_session()
   owned <- new.env(parent = emptyenv())
   shared <- new.env(parent = emptyenv())
   owned_page <- PaparazziPage$new(session, owned_app = owned)
@@ -123,7 +123,7 @@ test_that("app exposes the owned app before the shared app", {
 })
 
 test_that("app cannot be replaced through its binding", {
-  session <- structure(list(), class = "ChromoteSession")
+  session <- fake_session()
   app <- new.env(parent = emptyenv())
   page <- PaparazziPage$new(session, shared_app = app)
 
@@ -132,7 +132,7 @@ test_that("app cannot be replaced through its binding", {
 })
 
 test_that("staged contexts delegate app to the root page", {
-  session <- structure(list(), class = "ChromoteSession")
+  session <- fake_session()
   # A static handle captures no logs; see pz_serve_static().
   app <- structure(
     list(logs = function() character()),
@@ -183,4 +183,83 @@ test_that("contexts delegate close(), view(), and is_closed() to the root page",
     PaparazziPage$public_methods$is_closed,
     PaparazziContext$public_methods$is_closed
   ))
+})
+
+# A browser-free ChromoteSession stand-in. `parent_active` is whether the
+# owning browser is up; `close_error` makes the session's own close fail.
+fake_page_session <- function(
+  active = FALSE,
+  parent_active = FALSE,
+  close_error = NULL
+) {
+  state <- new.env(parent = emptyenv())
+  state$closes <- 0L
+  session <- structure(
+    list(
+      is_active = function() active,
+      parent = list(is_active = function() parent_active),
+      close = function() {
+        state$closes <- state$closes + 1L
+        if (!is.null(close_error)) {
+          stop(close_error)
+        }
+      }
+    ),
+    class = "ChromoteSession"
+  )
+  list(session = session, state = state)
+}
+
+test_that("a page whose session is inactive reports closed before close() runs", {
+  inactive <- fake_page_session(active = FALSE)
+  page <- PaparazziPage$new(inactive$session)
+  expect_true(page$is_closed())
+
+  active <- fake_page_session(active = TRUE, parent_active = TRUE)
+  expect_false(PaparazziPage$new(active$session)$is_closed())
+})
+
+test_that("closing a page whose browser is gone still runs local cleanup", {
+  fake <- fake_page_session(active = FALSE, parent_active = FALSE)
+  stopped <- FALSE
+  context <- PaparazziBrowserContext$new(
+    structure(list(is_active = function() FALSE), class = "Chromote"),
+    "ctx-id"
+  )
+  page <- PaparazziPage$new(
+    fake$session,
+    owned_app = list(stop = function() stopped <<- TRUE),
+    browser_context = context
+  )
+
+  expect_no_error(page$close())
+  expect_no_error(page$close())
+
+  expect_true(stopped)
+  # The impossible CDP close is skipped, not attempted and swallowed.
+  expect_identical(fake$state$closes, 0L)
+  expect_length(context$.__enclos_env__$private$pages_, 0)
+})
+
+test_that("closing a page treats an already-gone target as closed but not other failures", {
+  gone <- fake_page_session(
+    active = TRUE,
+    parent_active = TRUE,
+    close_error = "code: -32602\n  message: No target with given id found"
+  )
+  expect_no_error(PaparazziPage$new(gone$session)$close())
+
+  stopped <- FALSE
+  failing <- fake_page_session(
+    active = TRUE,
+    parent_active = TRUE,
+    close_error = "code: -32000\n  message: something else broke"
+  )
+  page <- PaparazziPage$new(
+    failing$session,
+    owned_app = list(stop = function() stopped <<- TRUE)
+  )
+  expect_error(page$close(), "something else broke")
+  # The failure surfaces, but the owned app is still stopped.
+  expect_true(stopped)
 })

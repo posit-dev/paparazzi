@@ -2,13 +2,14 @@
 % Please edit documentation in R/open.R
 \name{pz_close}
 \alias{pz_close}
-\title{Close a page}
+\title{Close a page or browser context}
 \usage{
 pz_close(page)
 }
 \arguments{
 \item{page}{A \code{PaparazziPage} from \code{\link[=pz_open]{pz_open()}}, or any context on it
-(such as the end of a chain). A chain from \code{\link[=pz_record_start]{pz_record_start()}} whose
+(such as the end of a chain), or a browser context from
+\code{\link[=pz_browser_context]{pz_browser_context()}}. A chain from \code{\link[=pz_record_start]{pz_record_start()}} whose
 recording is still running stops and writes it first.}
 }
 \value{
@@ -18,6 +19,20 @@ The page, invisibly.
 Closes the page's browser session and any server it started. A page
 opened from a shared serving handle leaves the server running.
 Closing an already-closed page is a no-op.
+Closing a browser context from \code{\link[=pz_browser_context]{pz_browser_context()}} closes every
+page still open in it, then discards the browser-side state; closing
+a closed context is a no-op.
+}
+\details{
+Closing also works after the browser side is gone. A page whose tab was
+closed outside paparazzi, whose browser context was disposed, or whose
+browser disconnected or exited already reports closed; \code{pz_close()}
+still stops its recording and the app it started, and skips the browser
+commands that can no longer succeed. Closing a browser context whose
+browser is gone, or that was disposed outside paparazzi, closes its pages
+and marks the handle closed without error. A browser-side failure on a
+live browser still raises, and leaves the context open so a later
+\code{pz_close()} can retry.
 }
 \examples{
 \dontshow{if (paparazzi:::examples_run()) withAutoprint(\{ # examplesIf}

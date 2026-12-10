@@ -107,7 +107,7 @@ test_that("as_page unwraps contexts and passes everything else through", {
 
   # A context unwraps to its root page; a page's `page` is itself.
   expect_identical(as_page(ctx), root)
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   expect_identical(as_page(page), page)
 
   # Fake list-pages and non-pages pass through unchanged.
@@ -154,6 +154,91 @@ test_that("check_shiny_value_selector rejects anything but one single name", {
     check_shiny_value_selector(NULL, NULL, ""),
     "`export` must not be empty"
   )
+})
+
+test_that("check_chromote accepts browsers and rejects sessions and other types", {
+  browser <- structure(list(), class = "Chromote")
+  expect_identical(check_chromote(browser), browser)
+
+  # A session inherits from Chromote but is one target inside a browser,
+  # never the browser itself.
+  session <- structure(list(), class = c("ChromoteSession", "Chromote"))
+  expect_error(
+    check_chromote(session),
+    "ChromoteSession",
+    class = "paparazzi_error_input"
+  )
+
+  expect_error(check_chromote(NULL), class = "paparazzi_error_input")
+  expect_error(check_chromote("browser"), class = "paparazzi_error_input")
+  expect_error(check_chromote(1), class = "paparazzi_error_input")
+  expect_error(check_chromote(list()), class = "paparazzi_error_input")
+})
+
+# A browser-free Chromote stand-in: `check_browser_context()` asks only
+# whether the browser is active and which browser contexts it still has.
+fake_chromote <- function(active = TRUE, ids = "ctx-id") {
+  structure(
+    list(
+      is_active = function() active,
+      Target = list(
+        getBrowserContexts = function(...) {
+          list(browserContextIds = as.list(ids))
+        },
+        disposeBrowserContext = function(...) {
+          stop("code: -32000\n  message: Failed to find context with id ctx-id")
+        }
+      )
+    ),
+    class = "Chromote"
+  )
+}
+
+test_that("check_browser_context raises a stale-handle error once the browser is gone", {
+  disconnected <- PaparazziBrowserContext$new(
+    fake_chromote(active = FALSE),
+    "ctx-id"
+  )
+  error <- expect_error(
+    check_browser_context(disconnected),
+    "no longer exists",
+    class = "paparazzi_error_lost"
+  )
+  expect_s3_class(error, "paparazzi_error_closed")
+  expect_true(disconnected$is_closed())
+  expect_true(disconnected$is_lost())
+  # The stale handle keeps failing as stale, not as an ordinary close.
+  expect_error(
+    check_browser_context(disconnected),
+    class = "paparazzi_error_lost"
+  )
+
+  disposed <- PaparazziBrowserContext$new(
+    fake_chromote(ids = "other"),
+    "ctx-id"
+  )
+  expect_error(check_browser_context(disposed), class = "paparazzi_error_lost")
+  expect_true(disposed$is_closed())
+})
+
+test_that("check_browser_context accepts NULL and open contexts and rejects other types", {
+  expect_null(check_browser_context(NULL))
+
+  context <- PaparazziBrowserContext$new(fake_chromote(), "ctx-id")
+  expect_identical(check_browser_context(context), context)
+
+  context$.__enclos_env__$private$closed_ <- TRUE
+  expect_error(
+    check_browser_context(context),
+    "already been closed",
+    class = "paparazzi_error_closed"
+  )
+
+  page <- PaparazziPage$new(fake_session())
+  expect_error(check_browser_context(page), class = "paparazzi_error_input")
+  expect_error(check_browser_context("ctx-id"), class = "paparazzi_error_input")
+  expect_error(check_browser_context(1), class = "paparazzi_error_input")
+  expect_error(check_browser_context(list()), class = "paparazzi_error_input")
 })
 
 test_that("check_shiny_value_selector refuses names the endpoint would misread", {

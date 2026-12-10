@@ -87,12 +87,13 @@ check_positive_css_px <- function(
 
 check_page <- function(
   page,
+  what = "a page from {.fn pz_open}",
   arg = caller_arg(page),
   call = caller_env()
 ) {
   if (!is_pz_page(page)) {
     cli::cli_abort(
-      "{.arg {arg}} must be a page from {.fn pz_open}.",
+      "{.arg {arg}} must be {what}, not {.obj_type_friendly {page}}.",
       class = "paparazzi_error_input",
       call = call
     )
@@ -102,6 +103,71 @@ check_page <- function(
 
 is_pz_page <- function(x) {
   inherits(x, "PaparazziPage")
+}
+
+check_chromote <- function(
+  browser,
+  arg = caller_arg(browser),
+  call = caller_env()
+) {
+  if (inherits(browser, "ChromoteSession")) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be a {.cls Chromote} browser, not a {.cls ChromoteSession}.",
+        i = "A session is a single target inside a browser and can't act as the browser; pass the browser that owns it, e.g. {.code session$parent}."
+      ),
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  if (!inherits(browser, "Chromote")) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a {.cls Chromote} browser, not {.obj_type_friendly {browser}}.",
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  invisible(browser)
+}
+
+check_browser_context <- function(
+  browser_context,
+  arg = caller_arg(browser_context),
+  call = caller_env()
+) {
+  if (is.null(browser_context)) {
+    return(invisible(NULL))
+  }
+  if (!inherits(browser_context, "PaparazziBrowserContext")) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a browser context from {.fn pz_browser_context}, not {.obj_type_friendly {browser_context}}.",
+      class = "paparazzi_error_input",
+      call = call
+    )
+  }
+  browser_context$reconcile()
+  if (browser_context$is_lost()) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} refers to a browser context that no longer exists.",
+        x = "Its browser disconnected or exited, or the context was disposed outside paparazzi.",
+        i = "A stale handle never moves to another browser. Create a new browser context with {.fn pz_browser_context}."
+      ),
+      class = c("paparazzi_error_lost", "paparazzi_error_closed"),
+      call = call
+    )
+  }
+  if (browser_context$is_closed()) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} has already been closed.",
+        i = "Create a new browser context with {.fn pz_browser_context}."
+      ),
+      class = "paparazzi_error_closed",
+      call = call
+    )
+  }
+  invisible(browser_context)
 }
 
 # Unwrap a context to its root page: a PaparazziPage's `page` is

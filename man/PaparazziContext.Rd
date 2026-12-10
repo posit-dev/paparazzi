@@ -229,7 +229,13 @@ contexts reach the same handle as \code{ctx$app}.}
   Wrap a \code{ChromoteSession} as a paparazzi page.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{PaparazziPage$new(session, timeout = 10, owned_app = NULL, shared_app = NULL)}
+    \preformatted{PaparazziPage$new(
+  session,
+  timeout = 10,
+  owned_app = NULL,
+  shared_app = NULL,
+  browser_context = NULL
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -239,6 +245,9 @@ contexts reach the same handle as \code{ctx$app}.}
       \item{\code{timeout}}{Default timeout in seconds for this session.}
       \item{\code{owned_app}}{App started by this page, if any.}
       \item{\code{shared_app}}{Caller-owned app handle kept alive while the page lives.}
+      \item{\code{browser_context}}{The \code{PaparazziBrowserContext} the page was
+opened in, if any; the page registers with it so a context close
+can close its pages.}
     }
     \if{html}{\out{</div>}}
   }
@@ -285,7 +294,11 @@ Internal: runs on close and before navigation resets scopes.
 \if{html}{\out{<a id="method-PaparazziPage-is_closed"></a>}}
 \if{latex}{\out{\hypertarget{method-PaparazziPage-is_closed}{}}}
 \subsection{\code{PaparazziPage$is_closed()}}{
-  Has the page been closed?
+  Has the page been closed? A page whose browser tab is
+gone -- its target was closed or its browser context disposed
+outside paparazzi, or its browser disconnected or exited -- reports
+closed even though \code{\link[=pz_close]{pz_close()}} never ran. \code{close()} still runs the
+page's local cleanup for such a page.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PaparazziPage$is_closed()}

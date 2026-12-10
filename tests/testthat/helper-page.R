@@ -176,3 +176,10 @@ quarto_load_package <- function(package_root) {
     "library(paparazzi)"
   }
 }
+
+# A browser-free ChromoteSession stand-in for pages that never touch CDP.
+# Pages ask their session whether it is still active (see
+# `PaparazziPage$is_closed()`), so the stand-in must answer.
+fake_session <- function() {
+  structure(list(is_active = function() TRUE), class = "ChromoteSession")
+}
