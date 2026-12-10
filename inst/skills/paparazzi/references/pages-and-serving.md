@@ -1,8 +1,8 @@
 # Pages and serving
 
 This reference covers what to open, how to serve local files, device
-settings, navigation and cleanup. The examples run in order and write files
-under R's temporary directory.
+settings, navigation, cleanup and browser-state isolation. The examples run
+in order and write files under R's temporary directory.
 
 ## Choose what to open
 
@@ -229,3 +229,48 @@ Inside a function, call `withr::defer(server$stop())` right after creating a
 shared handle, and use `pz_with_page()` for each page. In tests, use
 `pz_local_page()`. Both also accept a page that's already open, and take over
 closing it.
+
+## Isolate browser state in a browser context
+
+Pages opened without a browser context share Chrome's default browser
+context, so pages on the same origin share cookies, localStorage,
+sessionStorage, IndexedDB and cache. A browser context is an explicit
+container for that browser-side state. `pz_open(pz_example("tasks"),
+browser_context = browser_context)` opens the page inside the context you
+pass: the page shares the context's state the way a second tab in one
+browser profile does, and a fresh context starts clean even on an origin
+another page has dirtied.
+
+`pz_browser_context()` returns the handle. Its three constructors create the
+same resource and differ only in how cleanup is arranged; all three are
+documented on `?pz_browser_context`:
+
+```r
+# Caller-managed: you arrange cleanup
+browser_context <- pz_browser_context()
+withr::defer(pz_close(browser_context))
+
+# Frame-managed: closes when the calling test or function exits
+browser_context <- pz_local_browser_context()
+
+# Block-managed: closes when the block exits
+pz_with_browser_context(function(browser_context) {
+  page <- pz_open(pz_example("tasks"), browser_context = browser_context)
+  page |> pz_expect_visible(target = ".task-list")
+})
+```
+
+The context owns the browser-side state, and each page borrows it. Closing a
+page leaves the context, its state and its sibling pages alive, so state
+survives closing and reopening pages. `pz_close(browser_context)` closes
+every page still open in the context, then discards the state. One
+interface therefore covers a fresh single-page test, state across page
+lifetimes, several pages or viewports as one user, and several users.
+
+A context cannot outlive the Chrome process that created it. If Chrome exits
+or disconnects, the context and its state are gone, and reusing the handle
+errors instead of starting over in another browser. Calls without
+`browser_context` keep using Chrome's default browser context.
+
+Cookies and storage need a real origin, so serve pages over HTTP when their
+browser-side state matters (see above).
