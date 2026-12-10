@@ -87,8 +87,8 @@
     
 <!-- The content lives in inst/skills/paparazzi/references/pages-and-serving.md; edit it there. -->
 <p>This reference covers what to open, how to serve local files, device
-settings, navigation and cleanup. The examples run in order and write
-files under R’s temporary directory.</p>
+settings, navigation, cleanup and browser-state isolation. The examples
+run in order and write files under R’s temporary directory.</p>
 <div class="section level2">
 <h2 id="choose-what-to-open">Choose what to open<a class="anchor" aria-label="anchor" href="#choose-what-to-open"></a>
 </h2>
@@ -346,6 +346,50 @@ right after creating a shared handle, and use
 <code><a href="../reference/pz_with_page.html">pz_with_page()</a></code> for each page. In tests, use
 <code><a href="../reference/pz_with_page.html">pz_local_page()</a></code>. Both also accept a page that’s already
 open, and take over closing it.</p>
+</div>
+<div class="section level2">
+<h2 id="isolate-browser-state-in-a-browser-context">Isolate browser state in a browser context<a class="anchor" aria-label="anchor" href="#isolate-browser-state-in-a-browser-context"></a>
+</h2>
+<p>Pages opened without a browser context share Chrome’s default browser
+context, so pages on the same origin share cookies, localStorage,
+sessionStorage, IndexedDB and cache. A browser context is an explicit
+container for that browser-side state.
+<code>pz_open(pz_example("tasks"), browser_context = browser_context)</code>
+opens the page inside the context you pass: the page shares the
+context’s state the way a second tab in one browser profile does, and a
+fresh context starts clean even on an origin another page has
+dirtied.</p>
+<p><code><a href="../reference/pz_browser_context.html">pz_browser_context()</a></code> returns the handle. Its three
+constructors create the same resource and differ only in how cleanup is
+arranged; all three are documented on
+<code><a href="../reference/pz_browser_context.html">?pz_browser_context</a></code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Caller-managed: you arrange cleanup</span></span>
+<span><span class="va">browser_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_browser_context.html">pz_browser_context</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">withr</span><span class="fu">::</span><span class="fu"><a href="https://withr.r-lib.org/reference/defer.html" class="external-link">defer</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">browser_context</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Frame-managed: closes when the calling test or function exits</span></span>
+<span><span class="va">browser_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_browser_context.html">pz_local_browser_context</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Block-managed: closes when the block exits</span></span>
+<span><span class="fu"><a href="../reference/pz_browser_context.html">pz_with_browser_context</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">browser_context</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_open.html">pz_open</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span>, browser_context <span class="op">=</span> <span class="va">browser_context</span><span class="op">)</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_visible.html">pz_expect_visible</a></span><span class="op">(</span>target <span class="op">=</span> <span class="st">".task-list"</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>The context owns the browser-side state, and each page borrows it.
+Closing a page leaves the context, its state and its sibling pages
+alive, so state survives closing and reopening pages.
+<code>pz_close(browser_context)</code> closes every page still open in
+the context, then discards the state. One interface therefore covers a
+fresh single-page test, state across page lifetimes, several pages or
+viewports as one user, and several users.</p>
+<p>A context cannot outlive the Chrome process that created it. If
+Chrome exits or disconnects, the context and its state are gone, and
+reusing the handle errors instead of starting over in another browser.
+Calls without <code>browser_context</code> keep using Chrome’s default
+browser context.</p>
+<p>Cookies and storage need a real origin, so serve pages over HTTP when
+their browser-side state matters (see above).</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

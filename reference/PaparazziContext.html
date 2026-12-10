@@ -323,7 +323,13 @@ contexts reach the same handle as <code>ctx$app</code>.</p></dd>
 <h3 id="paparazzipage-new-"><code>PaparazziPage$new()</code><a class="anchor" aria-label="anchor" href="#paparazzipage-new-"></a></h3>
 <p>Wrap a <code>ChromoteSession</code> as a paparazzi page.</p><div class="section">
 <h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/PaparazziContext.html">PaparazziPage</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">session</span>, timeout <span class="op">=</span> <span class="fl">10</span>, owned_app <span class="op">=</span> <span class="cn">NULL</span>, shared_app <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/PaparazziContext.html">PaparazziPage</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
+<span>  <span class="va">session</span>,</span>
+<span>  timeout <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  owned_app <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  shared_app <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  browser_context <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>session</code></dt>
@@ -337,6 +343,11 @@ contexts reach the same handle as <code>ctx$app</code>.</p></dd>
 
       <dt><code>shared_app</code></dt>
 <dd><p>Caller-owned app handle kept alive while the page lives.</p></dd>
+
+      <dt><code>browser_context</code></dt>
+<dd><p>The <code>PaparazziBrowserContext</code> the page was
+opened in, if any; the page registers with it so a context close
+can close its pages.</p></dd>
 
 
 </dl><p></p></div>
@@ -374,7 +385,11 @@ Internal: runs on close and before navigation resets scopes.</p><div class="sect
 
 <p></p><hr><a id="method-PaparazziPage-is_closed"></a><div class="section">
 <h3 id="paparazzipage-is-closed-"><code>PaparazziPage$is_closed()</code><a class="anchor" aria-label="anchor" href="#paparazzipage-is-closed-"></a></h3>
-<p>Has the page been closed?</p><div class="section">
+<p>Has the page been closed? A page whose browser tab is
+gone – its target was closed or its browser context disposed
+outside paparazzi, or its browser disconnected or exited – reports
+closed even though <code><a href="pz_close.html">pz_close()</a></code> never ran. <code><a href="https://rdrr.io/r/base/connections.html" class="external-link">close()</a></code> still runs the
+page's local cleanup for such a page.</p><div class="section">
 <h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PaparazziPage</span><span class="op">$</span><span class="fu">is_closed</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>

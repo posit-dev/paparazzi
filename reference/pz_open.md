@@ -10,6 +10,7 @@ as a paparazzi page: the root context that starts every `|>` chain.
 pz_open(
   x,
   ...,
+  browser_context = NULL,
   wait = c("auto", "load", "shiny", "none"),
   timeout = 10,
   shiny_options = list(),
@@ -71,6 +72,26 @@ pz_open(
   named. The dots are dynamic: splice a list of settings with `!!!` to
   reuse one device profile across calls.
 
+- browser_context:
+
+  A browser context from
+  [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  to open the page in, borrowing the caller's context: the page shares
+  browser-side state (cookies, localStorage, and friends) with its
+  sibling pages, and closing the page leaves the context, its state, and
+  its other pages alive. `NULL` (the default) opens the page in Chrome's
+  default browser context. Supplying `browser_context` with an existing
+  [chromote::ChromoteSession](https://rstudio.github.io/chromote/reference/ChromoteSession.html)
+  is an error: that session already belongs to a browser target and
+  can't be moved into another browser context. A browser context that
+  has already been closed is also an error, and so is a stale one: its
+  browser disconnected or exited, or the context was disposed outside
+  paparazzi. A stale handle never moves to another browser; create a new
+  context with
+  [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  (the error also has class `paparazzi_error_lost`). See
+  [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md).
+
 - wait:
 
   What to wait for before returning. `"auto"` (the default) waits for
@@ -102,10 +123,10 @@ A `PaparazziPage` (the root context).
 
 `pz_open()` opens pages in chromote's default browser
 ([`chromote::default_chromote_object()`](https://rstudio.github.io/chromote/reference/default_chromote_object.html))
-and starts it if none is running. A browser paparazzi starts keeps its
-profile in [`tempdir()`](https://rdrr.io/r/base/tempfile.html), so the
-profile is removed when R exits, unless a `--user-data-dir` is already
-set with
+and starts it if none is running, or in the browser that owns a supplied
+`browser_context`. A browser paparazzi starts keeps its profile in
+[`tempdir()`](https://rdrr.io/r/base/tempfile.html), so the profile is
+removed when R exits, unless a `--user-data-dir` is already set with
 [`chromote::set_chrome_args()`](https://rstudio.github.io/chromote/reference/default_chrome_args.html).
 A default set with
 [`chromote::set_default_chromote_object()`](https://rstudio.github.io/chromote/reference/default_chromote_object.html)
@@ -118,7 +139,7 @@ is used as-is.
 # HTTP-only behavior
 page <- pz_open(pz_example("tasks"))
 pz_get_url(page)
-#> [1] "http://127.0.0.1:6853/tasks.html"
+#> [1] "http://127.0.0.1:6088/tasks.html"
 pz_close(page)
 
 # Named arguments in `...` set up the device before the page loads

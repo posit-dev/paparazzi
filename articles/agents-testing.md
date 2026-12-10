@@ -309,7 +309,57 @@ pz_with_page(pz_example("tasks"), function(page) {
 })
 ```
 
-Browser tests need Chrome or Chromium where chromote can find it. Open a
-new page in each test so tests don’t share state. A shared Shiny server
-can save startup time while each page still gets its own app session
-(see Shiny).
+Browser tests need Chrome or Chromium where chromote can find it.
+
+## Isolate browser state between tests
+
+Two tests that visit the same origin share browser-side state — cookies,
+Web Storage, IndexedDB, cache — even across fresh pages, so a value one
+test leaves behind is still there when the next one opens the page. A
+browser context isolates that state instead.
+[`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+creates one that closes when the test ends, pass or fail, and
+[`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+opens the test’s page in it:
+
+``` r
+
+testthat::test_that("the page starts clean for a new visitor", {
+  browser_context <- pz_local_browser_context()
+  page <- pz_local_page(pz_example("tasks"), browser_context = browser_context)
+  testthat::expect_null(pz_evaluate(page, "localStorage.getItem('visitor')"))
+})
+```
+
+The same interface covers the other isolation needs. To keep state
+across page closure — a returning visitor, a session that survives
+navigation — close the page and open the next one in the same context.
+To group several pages or viewports as one user, or to run several users
+side by side, open each user’s pages in its own context. Pages in one
+context share its state; separate contexts share nothing.
+
+``` r
+
+testthat::test_that("state survives closing the page", {
+  # One server for both pages: storage is per origin, and each
+  # pz_open() of an HTML file starts a server on a fresh port.
+  server <- pz_serve_static(pz_example("tasks"))
+  withr::defer(server$stop())
+  browser_context <- pz_local_browser_context()
+  first <- pz_local_page(server, browser_context = browser_context)
+  pz_evaluate(first, "localStorage.setItem('visitor', 'returning')")
+  pz_close(first)
+
+  second <- pz_local_page(server, browser_context = browser_context)
+  testthat::expect_identical(
+    pz_evaluate(second, "localStorage.getItem('visitor')"),
+    "returning"
+  )
+})
+```
+
+A browser context isolates browser-side state only. Shiny server state,
+the app’s R process, the filesystem and ports are not isolated: pages
+from different contexts that open the same app still meet in one server.
+A shared Shiny server can save startup time while each page still gets
+its own app session (see Shiny).

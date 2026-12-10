@@ -349,6 +349,18 @@ test_that("adding a task updates the summary", {
 })
 ```
 
+A fresh page doesn’t clear browser-side state: cookies, Web Storage,
+IndexedDB and cache outlive pages and tests. For isolation, open a
+browser context with
+[`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md),
+which closes it when the test ends, and open the test’s page in it by
+passing `browser_context =` to
+[`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md).
+Each test then starts from a clean browser-side state, and the same
+context also keeps state across page closures or groups several pages as
+one user. Browser contexts isolate browser-side state only, not Shiny
+server state.
+
 If you’re testing a Shiny app, you might also consider
 [shinytest2](https://rstudio.github.io/shinytest2/). Pick the tool by
 what you want to check:
@@ -398,7 +410,7 @@ chain. Set the page’s size and display settings, and move between pages.
 - [`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
   : Open a page
 - [`pz_close()`](https://posit-dev.github.io/paparazzi/reference/pz_close.md)
-  : Close a page
+  : Close a page or browser context
 - [`pz_example()`](https://posit-dev.github.io/paparazzi/reference/pz_example.md)
   : Paths to example pages and apps
 - [`pz_with_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
@@ -419,6 +431,19 @@ chain. Set the page’s size and display settings, and move between pages.
   [`pz_nav_back()`](https://posit-dev.github.io/paparazzi/reference/pz_nav_goto.md)
   [`pz_nav_forward()`](https://posit-dev.github.io/paparazzi/reference/pz_nav_goto.md)
   : Navigate the page
+
+## Browser contexts
+
+Create an isolated container for browser-side state – cookies,
+localStorage and friends – and open pages in it. Pages in one context
+share its state; separate contexts start independently. Existing
+[`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
+calls keep using Chrome’s default browser context.
+
+- [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  [`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  [`pz_with_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  : Open a browser context
 
 ## Screenshots and recording
 

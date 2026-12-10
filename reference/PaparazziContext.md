@@ -256,7 +256,13 @@ Wrap a `ChromoteSession` as a paparazzi page.
 
 #### Usage
 
-    PaparazziPage$new(session, timeout = 10, owned_app = NULL, shared_app = NULL)
+    PaparazziPage$new(
+      session,
+      timeout = 10,
+      owned_app = NULL,
+      shared_app = NULL,
+      browser_context = NULL
+    )
 
 #### Arguments
 
@@ -276,6 +282,11 @@ Wrap a `ChromoteSession` as a paparazzi page.
 - `shared_app`:
 
   Caller-owned app handle kept alive while the page lives.
+
+- `browser_context`:
+
+  The `PaparazziBrowserContext` the page was opened in, if any; the page
+  registers with it so a context close can close its pages.
 
 ------------------------------------------------------------------------
 
@@ -312,7 +323,12 @@ Open the live browser view (DevTools).
 
 ### `PaparazziPage$is_closed()`
 
-Has the page been closed?
+Has the page been closed? A page whose browser tab is gone – its target
+was closed or its browser context disposed outside paparazzi, or its
+browser disconnected or exited – reports closed even though
+[`pz_close()`](https://posit-dev.github.io/paparazzi/reference/pz_close.md)
+never ran. [`close()`](https://rdrr.io/r/base/connections.html) still
+runs the page's local cleanup for such a page.
 
 #### Usage
 

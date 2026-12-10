@@ -62,6 +62,7 @@ starts every <code>|&gt;</code> chain.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pz_open</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">...</span>,</span>
+<span>  browser_context <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wait <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"load"</span>, <span class="st">"shiny"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  timeout <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  shiny_options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -107,6 +108,23 @@ dynamic: splice a list of settings with <code>!!!</code> to reuse one device
 profile across calls.</p></dd>
 
 
+<dt id="arg-browser-context">browser_context<a class="anchor" aria-label="anchor" href="#arg-browser-context"></a></dt>
+<dd><p>A browser context from <code><a href="pz_browser_context.html">pz_browser_context()</a></code> to
+open the page in, borrowing the caller's context: the page shares
+browser-side state (cookies, localStorage, and friends) with its
+sibling pages, and closing the page leaves the context, its state,
+and its other pages alive. <code>NULL</code> (the default) opens the page in
+Chrome's default browser context. Supplying <code>browser_context</code> with an
+existing <a href="https://rstudio.github.io/chromote/reference/ChromoteSession.html" class="external-link">chromote::ChromoteSession</a> is an error: that session
+already belongs to a browser target and can't be moved into another
+browser context. A browser context that has already been closed is
+also an error, and so is a stale one: its browser disconnected or
+exited, or the context was disposed outside paparazzi. A stale handle
+never moves to another browser; create a new context with
+<code><a href="pz_browser_context.html">pz_browser_context()</a></code> (the error also has class
+<code>paparazzi_error_lost</code>). See <code><a href="pz_browser_context.html">pz_browser_context()</a></code>.</p></dd>
+
+
 <dt id="arg-wait">wait<a class="anchor" aria-label="anchor" href="#arg-wait"></a></dt>
 <dd><p>What to wait for before returning. <code>"auto"</code> (the default)
 waits for Shiny idle on app paths and handles, and for load on other
@@ -137,8 +155,9 @@ process environment overrides.</p></dd>
 
 
 <p><code>pz_open()</code> opens pages in chromote's default browser
-(<code><a href="https://rstudio.github.io/chromote/reference/default_chromote_object.html" class="external-link">chromote::default_chromote_object()</a></code>) and starts it if none is running.
-A browser paparazzi starts keeps its profile in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>, so the
+(<code><a href="https://rstudio.github.io/chromote/reference/default_chromote_object.html" class="external-link">chromote::default_chromote_object()</a></code>) and starts it if none is running,
+or in the browser that owns a supplied <code>browser_context</code>. A browser
+paparazzi starts keeps its profile in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>, so the
 profile is removed when R exits, unless a <code>--user-data-dir</code> is already set
 with <code><a href="https://rstudio.github.io/chromote/reference/default_chrome_args.html" class="external-link">chromote::set_chrome_args()</a></code>. A default set with
 <code><a href="https://rstudio.github.io/chromote/reference/default_chromote_object.html" class="external-link">chromote::set_default_chromote_object()</a></code> is used as-is.</p>
@@ -150,7 +169,7 @@ with <code><a href="https://rstudio.github.io/chromote/reference/default_chrome_
 <span class="r-in"><span><span class="co"># HTTP-only behavior</span></span></span>
 <span class="r-in"><span><span class="va">page</span> <span class="op">&lt;-</span> <span class="fu">pz_open</span><span class="op">(</span><span class="fu"><a href="pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pz_get_url.html">pz_get_url</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "http://127.0.0.1:6853/tasks.html"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "http://127.0.0.1:6088/tasks.html"</span>
 <span class="r-in"><span><span class="fu"><a href="pz_close.html">pz_close</a></span><span class="op">(</span><span class="va">page</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Named arguments in `...` set up the device before the page loads</span></span></span>

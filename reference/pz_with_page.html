@@ -93,7 +93,10 @@ returns a function.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="pz_open.html">pz_open()</a></code> when <code>x</code> is not already a page or context.</p></dd>
+<dd><p>Passed to <code><a href="pz_open.html">pz_open()</a></code> when <code>x</code> is not already a page or
+context, including <code>browser_context</code> from <code><a href="pz_browser_context.html">pz_browser_context()</a></code>.
+The helpers manage the page only: a browser context passed through
+<code>...</code> keeps its own lifecycle.</p></dd>
 
 
 <dt id="arg--env">.env<a class="anchor" aria-label="anchor" href="#arg--env"></a></dt>

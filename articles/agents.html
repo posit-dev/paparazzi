@@ -207,6 +207,12 @@ shows.</li>
 videos move slowly: give most pauses about 1 second, in 0.5-second
 steps, and never less than 0.5.</li>
 <li>
+<strong>Know who owns browser state.</strong> Pages opened without
+<code>browser_context</code> share Chrome’s default browser context,
+cookies and storage included. <code><a href="../reference/pz_browser_context.html">pz_local_browser_context()</a></code>
+gives a test or script its own isolated browser-side state; see the
+Pages and serving reference.</li>
+<li>
 <strong>Know who owns each server.</strong> A page opened from a
 path owns the server it started, and closing the page stops it. A server
 handle you created is yours to stop after its pages close.</li>
@@ -220,7 +226,7 @@ handle you created is yours to stop after its pages close.</li>
 <li>
 <a href="agents-pages-and-serving.html">Pages and serving</a>: what
 <code><a href="../reference/pz_open.html">pz_open()</a></code> accepts, device settings, HTTP servers,
-navigation and cleanup.</li>
+navigation, cleanup and browser contexts.</li>
 <li>
 <a href="agents-locators-and-scopes.html">Locators and scopes</a>:
 <code><a href="../reference/pz_loc.html">pz_loc()</a></code> specs, text, regex and JavaScript matchers,

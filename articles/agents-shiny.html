@@ -384,14 +384,50 @@ after the run. <code>shiny_options</code> is passed to
 <code><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">shiny::runApp()</a></code> (paparazzi sets the path, host and port),
 and <code>envvars</code> is a named character vector for the app
 process.</p>
+<p>Pages opened from the same handle share the server but not a browser:
+a browser context groups them as one user instead. Open the pages with
+<code>pz_open(app, browser_context = browser_context)</code> from one
+context and they share cookies, Web Storage and the rest of the
+browser-side state, the way tabs of one person do; open a second user’s
+pages in their own context and the two groups share nothing.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pz_browser_context.html">pz_with_browser_context</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">other_user</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/pz_with_page.html">pz_with_page</a></span><span class="op">(</span><span class="va">app</span>, browser_context <span class="op">=</span> <span class="va">other_user</span>, <span class="kw">function</span><span class="op">(</span><span class="va">page</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_text.html">pz_expect_text</a></span><span class="op">(</span><span class="st">"2 tasks"</span>, target <span class="op">=</span> <span class="st">"#summary"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span>, width <span class="op">=</span> <span class="fl">1024</span>, height <span class="op">=</span> <span class="fl">768</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>Both blocks close what they opened, on error too: the page closes
+when <code><a href="../reference/pz_with_page.html">pz_with_page()</a></code> exits and the context when
+<code><a href="../reference/pz_browser_context.html">pz_with_browser_context()</a></code> does. A browser context isolates
+browser-side state only — the app’s R process, its server state and its
+port are shared, and each page still gets its own Shiny session.</p>
 </div>
 <div class="section level2">
 <h2 id="test-what-the-user-sees">Test what the user sees<a class="anchor" aria-label="anchor" href="#test-what-the-user-sees"></a>
 </h2>
 <p><code><a href="../reference/pz_with_page.html">pz_local_page()</a></code> starts the app and closes it when the
-test ends. Open a fresh page in each test so tests don’t share task
-state.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+test ends, and <code><a href="../reference/pz_browser_context.html">pz_local_browser_context()</a></code> closes the test’s
+browser context the same way. Open the test’s page in a fresh context so
+each test starts from a clean origin. The app’s client-side JavaScript
+runs on load, before your first expectation: Web Storage a previous test
+left behind, a cookie set on the same origin, or a service worker can
+all act before your test gets control. Tests that open the same app at
+the same origin, through a shared handle or the same URL, share that
+state, so one test’s browser-side state can fail the next. A fresh
+context opens the app on a clean origin. It isolates browser-side state
+only: the app’s server state and R process are not isolated, and each
+page still gets its own Shiny session.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html" class="external-link">test_that</a></span><span class="op">(</span><span class="st">"the app starts fresh for a new visitor"</span>, <span class="op">{</span></span>
+<span>  <span class="va">browser_context</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_browser_context.html">pz_local_browser_context</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span>,</span>
+<span>    browser_context <span class="op">=</span> <span class="va">browser_context</span>,</span>
+<span>    timeout <span class="op">=</span> <span class="fl">20</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_text.html">pz_expect_text</a></span><span class="op">(</span><span class="st">"2 tasks"</span>, target <span class="op">=</span> <span class="st">"#summary"</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html" class="external-link">test_that</a></span><span class="op">(</span><span class="st">"a high-priority task is shown in the list"</span>, <span class="op">{</span></span>
 <span>  <span class="va">page</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pz_with_page.html">pz_local_page</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_example.html">pz_example</a></span><span class="op">(</span><span class="st">"tasks-app"</span><span class="op">)</span>, timeout <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span>  <span class="va">page</span> <span class="op">|&gt;</span></span>
@@ -427,7 +463,7 @@ uses the package.</p>
 put this bootstrap at the top of <code>app.R</code>; for an app with
 <code>global.R</code> or <code>R/</code> helpers that use the package,
 put it at the start of <code>global.R</code> instead:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># In the app, before library(mypackage) or other package-dependent code.</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"MYPACKAGE_DEV_ROOT"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">pkgload</span><span class="fu">::</span><span class="fu"><a href="https://pkgload.r-lib.org/reference/load_all.html" class="external-link">load_all</a></span><span class="op">(</span></span>
@@ -448,7 +484,7 @@ dependency.</p>
 <code>tests/testthat/</code>. During R CMD check, leave the variable
 empty so the app intentionally uses the installed package built by the
 check:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dev_root</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/is_testing.html" class="external-link">is_checking</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="st">""</span></span>
 <span><span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
@@ -486,7 +522,7 @@ JavaScript API through <code><a href="../reference/pz_evaluate.html">pz_evaluate
 JavaScript’s value instead of the context, so wrap it in
 <code><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible()</a></code> and start a new chain. Check what the server
 received with <code><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value()</a></code>:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/pz_evaluate.html">pz_evaluate</a></span><span class="op">(</span><span class="va">page</span>, <span class="st">"Shiny.setInputValue('probe', 'hi')"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/pz_expect_shiny_value.html">pz_expect_shiny_value</a></span><span class="op">(</span><span class="st">"hi"</span>, input <span class="op">=</span> <span class="st">"probe"</span><span class="op">)</span></span></code></pre></div>
 <p>Startup needs a script that runs before the page’s own scripts,
@@ -502,7 +538,7 @@ the test releases them. The app is generic:
 <code>actionButton("send", "Send", disabled = TRUE)</code> in the UI and
 <code>updateActionButton(session, "send", disabled = FALSE)</code> in
 the server.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hold_server_messages</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">(() =&gt; {</span></span>
 <span><span class="st">  const queue = [];</span></span>
@@ -562,7 +598,7 @@ it retries until the timeout, and <code>not = TRUE</code> inverts it.
 <code>expr</code> is an expression with no <code>el</code> and no
 <code>target</code>; paparazzi polls it until it’s truthy, awaits a
 returned promise, and throws if the timeout elapses first.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Element predicate: a function of el, true for every .task</span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/pz_expect_js.html">pz_expect_js</a></span><span class="op">(</span></span>
@@ -594,7 +630,7 @@ direct setters for setup the viewer doesn’t need to see, and user
 actions for the steps they should watch.</p>
 <p>The wait after a click is part of that choice: hold on the result, or
 keep interacting while the app is busy.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Wait for the result before moving on</span></span>
 <span><span class="va">page</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>

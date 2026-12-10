@@ -126,6 +126,12 @@ pz_with_page(pz_example("tasks"), function(page) {
 - **Pace videos for a first-time viewer.** High-quality videos move
   slowly: give most pauses about 1 second, in 0.5-second steps, and
   never less than 0.5.
+- **Know who owns browser state.** Pages opened without
+  `browser_context` share Chrome’s default browser context, cookies and
+  storage included.
+  [`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  gives a test or script its own isolated browser-side state; see the
+  Pages and serving reference.
 - **Know who owns each server.** A page opened from a path owns the
   server it started, and closing the page stops it. A server handle you
   created is yours to stop after its pages close.
@@ -138,7 +144,8 @@ Read the reference that matches the task.
   serving](https://posit-dev.github.io/paparazzi/articles/agents-pages-and-serving.md):
   what
   [`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
-  accepts, device settings, HTTP servers, navigation and cleanup.
+  accepts, device settings, HTTP servers, navigation, cleanup and
+  browser contexts.
 - [Locators and
   scopes](https://posit-dev.github.io/paparazzi/articles/agents-locators-and-scopes.md):
   [`pz_loc()`](https://posit-dev.github.io/paparazzi/reference/pz_loc.md)

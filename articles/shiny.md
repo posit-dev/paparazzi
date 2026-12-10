@@ -424,7 +424,7 @@ call. Printing the handle shows the app’s URL and whether it’s running:
 
 app <- pz_serve_shiny(pz_example("tasks-app"))
 app
-#> <paparazzi app> http://127.0.0.1:5048/ -- running (pid 13128)
+#> <paparazzi app> http://127.0.0.1:5048/ -- running (pid 13441)
 
 desktop <- pz_open(app, width = 1024, height = 640)
 phone <- pz_open(app, width = 390, height = 640, mobile = TRUE)
@@ -464,6 +464,39 @@ app$stop()
 In a script, `withr::defer(app$stop())` stops the app even if a later
 step fails.
 
+Pages opened from the same handle share the server, but each one opens
+in Chrome’s default browser context, so they also share its cookies and
+Web Storage with every other page that has visited the origin. To treat
+several pages as one user, open them in one browser context: they share
+the browser-side state the way one person’s tabs do. A second context is
+a second user, and the two groups share nothing.
+
+``` r
+
+# app$stop() ran above, so this chunk shows the pattern rather than running it.
+other_user <- pz_browser_context()
+withr::defer(pz_close(other_user))
+
+page <- pz_open(app, browser_context = other_user, width = 1024, height = 640)
+page |> pz_expect_text("2 tasks", target = "#summary")
+```
+
+Closing a browser context closes the pages in it. In a function or a
+test,
+[`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+does the deferred close for you, and
+[`pz_with_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+closes the context when its code finishes.
+[`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+and
+[`pz_with_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+do the same for a page.
+
+A browser context isolates browser-side state only: cookies, Web
+Storage, IndexedDB and cache. The app’s R process and its server-side
+state are not isolated, so pages from different contexts that open the
+same app still meet in one server.
+
 ## Test an app
 
 You can write tests for a Shiny app with the same functions we’ve used
@@ -478,7 +511,8 @@ milk” step from earlier as a test:
 ``` r
 
 test_that("adding a task updates the summary", {
-  page <- pz_local_page(pz_example("tasks-app"))
+  browser_context <- pz_local_browser_context()
+  page <- pz_local_page(pz_example("tasks-app"), browser_context = browser_context)
 
   page |>
     pz_set_value("Buy milk", target = "#title") |>
@@ -486,6 +520,21 @@ test_that("adding a task updates the summary", {
     pz_expect_text("3 tasks", target = "#summary")
 })
 ```
+
+The browser context gives each test a clean start. Browser-side state
+such as cookies, Web Storage, IndexedDB and cache outlives pages, and
+the app’s client-side JavaScript runs on load, before your first
+expectation. State a previous test left behind on the app’s origin can
+act before your test gets control, so a test can fail before any of its
+own steps run.
+[`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+creates a fresh context that closes when the test ends, after
+[`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+has closed the page and stopped the app.
+
+A context isolates browser-side state only. Shiny server state, the
+app’s R process and its port are shared: pages from different contexts
+that open the same app still reach the same server.
 
 A page opened from an app path owns the app paparazzi started for it,
 and
@@ -840,7 +889,7 @@ page |>
 
 ![A cursor glides to the title input, types Water the plants, and clicks
 Add. The task count changes from 4 to 5 and the new task appears at the
-end of the list.](shiny_files/figure-html/unnamed-chunk-18-1.gif)
+end of the list.](shiny_files/figure-html/unnamed-chunk-19-1.gif)
 
 The video shows the new task at the end of the list because
 [`pz_expect_text()`](https://posit-dev.github.io/paparazzi/reference/pz_expect_text.md)

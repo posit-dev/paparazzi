@@ -40,7 +40,11 @@ pz_local_page(x, ..., .env = caller_env())
 
   Passed to
   [`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
-  when `x` is not already a page or context.
+  when `x` is not already a page or context, including `browser_context`
+  from
+  [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md).
+  The helpers manage the page only: a browser context passed through
+  `...` keeps its own lifecycle.
 
 - .env:
 

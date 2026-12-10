@@ -362,11 +362,58 @@ returns the app’s stdout and stderr, during or after the run.
 (paparazzi sets the path, host and port), and `envvars` is a named
 character vector for the app process.
 
+Pages opened from the same handle share the server but not a browser: a
+browser context groups them as one user instead. Open the pages with
+`pz_open(app, browser_context = browser_context)` from one context and
+they share cookies, Web Storage and the rest of the browser-side state,
+the way tabs of one person do; open a second user’s pages in their own
+context and the two groups share nothing.
+
+``` r
+
+pz_with_browser_context(function(other_user) {
+  pz_with_page(app, browser_context = other_user, function(page) {
+    page |> pz_expect_text("2 tasks", target = "#summary")
+  }, width = 1024, height = 768)
+})
+```
+
+Both blocks close what they opened, on error too: the page closes when
+[`pz_with_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
+exits and the context when
+[`pz_with_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+does. A browser context isolates browser-side state only — the app’s R
+process, its server state and its port are shared, and each page still
+gets its own Shiny session.
+
 ## Test what the user sees
 
 [`pz_local_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
-starts the app and closes it when the test ends. Open a fresh page in
-each test so tests don’t share task state.
+starts the app and closes it when the test ends, and
+[`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+closes the test’s browser context the same way. Open the test’s page in
+a fresh context so each test starts from a clean origin. The app’s
+client-side JavaScript runs on load, before your first expectation: Web
+Storage a previous test left behind, a cookie set on the same origin, or
+a service worker can all act before your test gets control. Tests that
+open the same app at the same origin, through a shared handle or the
+same URL, share that state, so one test’s browser-side state can fail
+the next. A fresh context opens the app on a clean origin. It isolates
+browser-side state only: the app’s server state and R process are not
+isolated, and each page still gets its own Shiny session.
+
+``` r
+
+testthat::test_that("the app starts fresh for a new visitor", {
+  browser_context <- pz_local_browser_context()
+  page <- pz_local_page(
+    pz_example("tasks-app"),
+    browser_context = browser_context,
+    timeout = 20
+  )
+  page |> pz_expect_text("2 tasks", target = "#summary")
+})
+```
 
 ``` r
 

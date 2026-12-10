@@ -8,7 +8,7 @@ chain. Set the page’s size and display settings, and move between pages.
 - [`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
   : Open a page
 - [`pz_close()`](https://posit-dev.github.io/paparazzi/reference/pz_close.md)
-  : Close a page
+  : Close a page or browser context
 - [`pz_example()`](https://posit-dev.github.io/paparazzi/reference/pz_example.md)
   : Paths to example pages and apps
 - [`pz_with_page()`](https://posit-dev.github.io/paparazzi/reference/pz_with_page.md)
@@ -29,6 +29,19 @@ chain. Set the page’s size and display settings, and move between pages.
   [`pz_nav_back()`](https://posit-dev.github.io/paparazzi/reference/pz_nav_goto.md)
   [`pz_nav_forward()`](https://posit-dev.github.io/paparazzi/reference/pz_nav_goto.md)
   : Navigate the page
+
+## Browser contexts
+
+Create an isolated container for browser-side state – cookies,
+localStorage and friends – and open pages in it. Pages in one context
+share its state; separate contexts start independently. Existing
+[`pz_open()`](https://posit-dev.github.io/paparazzi/reference/pz_open.md)
+calls keep using Chrome’s default browser context.
+
+- [`pz_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  [`pz_local_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  [`pz_with_browser_context()`](https://posit-dev.github.io/paparazzi/reference/pz_browser_context.md)
+  : Open a browser context
 
 ## Screenshots and recording
 

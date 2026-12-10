@@ -267,6 +267,7 @@
 <span>    <span class="fu"><a href="reference/pz_act_click.html">pz_act_click</a></span><span class="op">(</span><span class="st">"#add"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="reference/pz_expect_text.html">pz_expect_text</a></span><span class="op">(</span><span class="st">"3 tasks"</span>, target <span class="op">=</span> <span class="st">"#summary"</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p>A fresh page doesn’t clear browser-side state: cookies, Web Storage, IndexedDB and cache outlive pages and tests. For isolation, open a browser context with <code><a href="reference/pz_browser_context.html">pz_local_browser_context()</a></code>, which closes it when the test ends, and open the test’s page in it by passing <code>browser_context =</code> to <code><a href="reference/pz_with_page.html">pz_local_page()</a></code>. Each test then starts from a clean browser-side state, and the same context also keeps state across page closures or groups several pages as one user. Browser contexts isolate browser-side state only, not Shiny server state.</p>
 <p>If you’re testing a Shiny app, you might also consider <a href="https://rstudio.github.io/shinytest2/" class="external-link">shinytest2</a>. Pick the tool by what you want to check:</p>
 <ul>
 <li>
