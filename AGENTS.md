@@ -25,12 +25,13 @@ the files directly. Run `seams quickstart` for a short introduction.
 **Use `btw`** for R package development (`btw pkg`, `btw pkg src`) and
 package documentation (`btw docs`). See `btw --help`.
 
-**Kata is the system of record.** One issue per work item; record
-decisions and dispositions there. See `kata quickstart --agent`.
+**The tracker is kata**; its mechanics (one item per work unit,
+claiming, closing with evidence, hand-offs) are covered by
+`seams-track`.
 
 **Request roborev manually**, once per completed unit, not per commit;
 no post-commit hook. Use `roborev review <sha>`, then
-`roborev show <job_id> --job`; close reviews after fixes are committed.
+`roborev job show <job_id>`; close reviews after fixes are committed.
 
 ## R Package Development
 
@@ -129,26 +130,23 @@ for pkgdown/index.md. Never edit the rendered files directly.
 
 ## Work Mechanics
 
-1.  **One kata issue per work item**, parented appropriately; claim with
-    `kata claim <ref>`, keep status truthful, close with evidence
-    (`kata close <ref>`). Never end a session with a claimed issue left
-    hanging — comment with what remains.
-2.  **Small conventional commits**, one logical change each,
-    kata/roborev refs in the body, never the subject. Do not attribute
-    commits or pull requests to a coding assistant or model, including
-    through attribution trailers.
-3.  **Public-facing text carries no local refs.** In pull requests,
+1.  **One logical change per commit**, kata/roborev refs in the body,
+    never the subject; small commits and the tracker’s commit trailer
+    are covered by `seams-work`. Do not attribute commits or pull
+    requests to a coding assistant or model, including through
+    attribution trailers.
+2.  **Public-facing text carries no local refs.** In pull requests,
     issues, and other public-facing text, use no local-only references
     (kata, roborev, worktree paths); inline the context instead.
-4.  **Ask for visual review.** For visual or UI work, ask the operator
+3.  **Ask for visual review.** For visual or UI work, ask the operator
     to review the rendered result. Screenshots can support debugging and
     review, but they do not replace the operator’s judgment of the UI.
-5.  **Escalate early on these tripwires** — each is a known money pit:
+4.  **Escalate early on these tripwires** — each is a known money pit:
     anything touching the init/restore window; anything that wants a
     timer, a queue, or a second flag to manage ordering; anything that
     stores display-shaped content; anything where the fix is “add a
     guard for the guard.” Stop and consult before building.
-6.  **Only write load-bearing comments** — only use comments to capture
+5.  **Only write load-bearing comments** — only use comments to capture
     context that will be relevant in the future. Never include local
     refs (like kata or roborev), always inline important context from
     those refs. Regardless, comments should be minimal and included only

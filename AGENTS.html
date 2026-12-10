@@ -57,8 +57,8 @@
 <code>.agents/seams.json</code> is the machine-readable record of the documentation homes.</li>
 </ul><p>Use the seams CLI to work with design and memory documents: <code>seams list</code> to browse, <code>seams find &lt;query&gt;</code> to search, and <code>seams read &lt;path&gt;</code> to read. If <code>seams</code> is not on your PATH, use <code>npx @grrrck/seams</code> or read the files directly. Run <code>seams quickstart</code> for a short introduction.</p>
 <p><strong>Use <code>btw</code></strong> for R package development (<code>btw pkg</code>, <code>btw pkg src</code>) and package documentation (<code>btw docs</code>). See <code>btw --help</code>.</p>
-<p><strong>Kata is the system of record.</strong> One issue per work item; record decisions and dispositions there. See <code>kata quickstart --agent</code>.</p>
-<p><strong>Request roborev manually</strong>, once per completed unit, not per commit; no post-commit hook. Use <code>roborev review &lt;sha&gt;</code>, then <code>roborev show &lt;job_id&gt; --job</code>; close reviews after fixes are committed.</p>
+<p><strong>The tracker is kata</strong>; its mechanics (one item per work unit, claiming, closing with evidence, hand-offs) are covered by <code>seams-track</code>.</p>
+<p><strong>Request roborev manually</strong>, once per completed unit, not per commit; no post-commit hook. Use <code>roborev review &lt;sha&gt;</code>, then <code>roborev job show &lt;job_id&gt;</code>; close reviews after fixes are committed.</p>
 </div>
 <div class="section level2">
 <h2 id="r-package-development">R Package Development<a class="anchor" aria-label="anchor" href="#r-package-development"></a></h2>
@@ -108,9 +108,7 @@
 <div class="section level2">
 <h2 id="work-mechanics">Work Mechanics<a class="anchor" aria-label="anchor" href="#work-mechanics"></a></h2>
 <ol style="list-style-type: decimal"><li>
-<strong>One kata issue per work item</strong>, parented appropriately; claim with <code>kata claim &lt;ref&gt;</code>, keep status truthful, close with evidence (<code>kata close &lt;ref&gt;</code>). Never end a session with a claimed issue left hanging — comment with what remains.</li>
-<li>
-<strong>Small conventional commits</strong>, one logical change each, kata/roborev refs in the body, never the subject. Do not attribute commits or pull requests to a coding assistant or model, including through attribution trailers.</li>
+<strong>One logical change per commit</strong>, kata/roborev refs in the body, never the subject; small commits and the tracker’s commit trailer are covered by <code>seams-work</code>. Do not attribute commits or pull requests to a coding assistant or model, including through attribution trailers.</li>
 <li>
 <strong>Public-facing text carries no local refs.</strong> In pull requests, issues, and other public-facing text, use no local-only references (kata, roborev, worktree paths); inline the context instead.</li>
 <li>
