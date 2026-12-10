@@ -183,7 +183,11 @@ pz_get_attr <- function(ctx, name, target = NULL, ...) {
 #' @export
 pz_get_rect <- function(ctx, target = NULL, ...) {
   check_dots_empty()
-  get_tibble_impl(ctx = ctx, target = target, read = el_rects)
+  get_tibble_impl(
+    ctx = ctx,
+    target = target,
+    read = function(els, call) el_rects(els, call = call)
+  )
 }
 
 #' Describe matching elements
