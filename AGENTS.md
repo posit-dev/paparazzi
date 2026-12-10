@@ -13,7 +13,7 @@ Use the seams CLI to work with design and memory documents: `seams list` to brow
 
 **The tracker is kata**; its mechanics (one item per work unit, claiming, closing with evidence, hand-offs) are covered by `seams-track`.
 
-**Request roborev manually**, once per completed unit, not per commit; no post-commit hook. Use `roborev review <sha>`, then `roborev show <job_id> --job`; close reviews after fixes are committed.
+**Request roborev manually**, once per completed unit, not per commit; no post-commit hook. Use `roborev review <sha>`, then `roborev job show <job_id>`; close reviews after fixes are committed.
 
 ## R Package Development
 
