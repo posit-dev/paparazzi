@@ -335,6 +335,15 @@ test_that("adding a task updates the summary", {
 })
 ```
 
+A fresh page doesn’t clear browser-side state: cookies, Web Storage,
+IndexedDB and cache outlive pages and tests. For isolation, open a
+browser context with `pz_local_browser_context()`, which closes it when
+the test ends, and open the test’s page in it by passing
+`browser_context =` to `pz_local_page()`. Each test then starts from a
+clean browser-side state, and the same context also keeps state across
+page closures or groups several pages as one user. Browser contexts
+isolate browser-side state only, not Shiny server state.
+
 If you’re testing a Shiny app, you might also consider
 [shinytest2](https://rstudio.github.io/shinytest2/). Pick the tool by
 what you want to check:
