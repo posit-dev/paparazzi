@@ -253,13 +253,14 @@ Pages opened from the same handle share the server, but each one opens in Chrome
 
 ```{r, eval = FALSE}
 # app$stop() ran above, so this chunk shows the pattern rather than running it.
-# A browser context closes when the block exits, even on error.
-pz_with_browser_context(function(other_user) {
-  pz_with_page(app, browser_context = other_user, function(page) {
-    page |> pz_expect_text("2 tasks", target = "#summary")
-  }, width = 1024, height = 640)
-})
+other_user <- pz_browser_context()
+withr::defer(pz_close(other_user))
+
+page <- pz_open(app, browser_context = other_user, width = 1024, height = 640)
+page |> pz_expect_text("2 tasks", target = "#summary")
 ```
+
+Closing a browser context closes the pages in it. In a function or a test, `pz_local_browser_context()` does the deferred close for you, and `pz_with_browser_context()` closes the context when its code finishes. `pz_local_page()` and `pz_with_page()` do the same for a page.
 
 A browser context isolates browser-side state only: cookies, Web Storage, IndexedDB and cache. The app's R process and its server-side state are not isolated, so pages from different contexts that open the same app still meet in one server.
 
