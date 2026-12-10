@@ -331,7 +331,7 @@ pz_with_browser_context(function(other_user) {
 
 Both blocks close what they opened, on error too: the page closes when
 `pz_with_page()` exits and the context when `pz_with_browser_context()`
-does. A browser context isolates browser-side state only -- the app's R
+does. A browser context isolates browser-side state only — the app's R
 process, its server state and its port are shared, and each page still gets
 its own Shiny session.
 
