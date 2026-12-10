@@ -11,7 +11,7 @@ Use the seams CLI to work with design and memory documents: `seams list` to brow
 
 **Use `btw`** for R package development (`btw pkg`, `btw pkg src`) and package documentation (`btw docs`). See `btw --help`.
 
-**Kata is the system of record.** One issue per work item; record decisions and dispositions there. See `kata quickstart --agent`.
+**The tracker is kata**; its mechanics (one item per work unit, claiming, closing with evidence, hand-offs) are covered by `seams-track`.
 
 **Request roborev manually**, once per completed unit, not per commit; no post-commit hook. Use `roborev review <sha>`, then `roborev show <job_id> --job`; close reviews after fixes are committed.
 
@@ -101,13 +101,10 @@ pkgdown/index.md. Never edit the rendered files directly.
 
 ## Work Mechanics
 
-1. **One kata issue per work item**, parented appropriately; claim with
-   `kata claim <ref>`, keep status truthful, close with evidence
-   (`kata close <ref>`). Never end a session with a claimed issue left
-   hanging — comment with what remains.
-1. **Small conventional commits**, one logical change each, kata/roborev refs
-   in the body, never the subject. Do not attribute commits or pull requests
-   to a coding assistant or model, including through attribution trailers.
+1. **One logical change per commit**, kata/roborev refs in the body, never
+   the subject; small commits and the tracker's commit trailer are covered by
+   `seams-work`. Do not attribute commits or pull requests to a coding
+   assistant or model, including through attribution trailers.
 1. **Public-facing text carries no local refs.** In pull requests, issues, and
    other public-facing text, use no local-only references (kata, roborev,
    worktree paths); inline the context instead.
