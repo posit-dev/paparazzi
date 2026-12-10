@@ -12,7 +12,7 @@
 # PNG pixel dimensions are round(css_size * dpr); dpr is read live.
 
 test_that("a staged frame is carried by the context", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   page$session_state$caption <- list(text = "Ready")
 
   # The page starts with no staged frame, and session state is untouched

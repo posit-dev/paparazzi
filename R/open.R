@@ -43,8 +43,11 @@
 #'   existing [chromote::ChromoteSession] is an error: that session
 #'   already belongs to a browser target and can't be moved into another
 #'   browser context. A browser context that has already been closed is
-#'   also an error; create a new one with [pz_browser_context()]. See
-#'   [pz_browser_context()].
+#'   also an error, and so is a stale one: its browser disconnected or
+#'   exited, or the context was disposed outside paparazzi. A stale handle
+#'   never moves to another browser; create a new context with
+#'   [pz_browser_context()] (the error also has class
+#'   `paparazzi_error_lost`). See [pz_browser_context()].
 #' @param wait What to wait for before returning. `"auto"` (the default)
 #'   waits for Shiny idle on app paths and handles, and for load on other
 #'   pages. `"load"` waits for the page to load. `"shiny"` explicitly waits
@@ -214,6 +217,16 @@ pz_open <- function(
 #' page still open in it, then discards the browser-side state; closing
 #' a closed context is a no-op.
 #'
+#' Closing also works after the browser side is gone. A page whose tab was
+#' closed outside paparazzi, whose browser context was disposed, or whose
+#' browser disconnected or exited already reports closed; `pz_close()`
+#' still stops its recording and the app it started, and skips the browser
+#' commands that can no longer succeed. Closing a browser context whose
+#' browser is gone, or that was disposed outside paparazzi, closes its pages
+#' and marks the handle closed without error. A browser-side failure on a
+#' live browser still raises, and leaves the context open so a later
+#' `pz_close()` can retry.
+#'
 #' @param page A `PaparazziPage` from [pz_open()], or any context on it
 #'   (such as the end of a chain), or a browser context from
 #'   [pz_browser_context()]. A chain from [pz_record_start()] whose
@@ -238,7 +251,9 @@ pz_close <- function(page) {
     recording <- ctx_recording(page)
     ctx <- page
     page <- page$page
-    if (recording) {
+    # A lost page can't encode anything; page$close() below still stops
+    # and discards its recorder.
+    if (recording && !page$is_closed()) {
       on.exit(page$close(), add = TRUE)
       pz_record_stop(ctx)
     }

@@ -1,5 +1,5 @@
 test_that("recorder accessors share the page recorder binding", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new.env(parent = emptyenv())
   rec$active <- TRUE
 
@@ -842,7 +842,7 @@ test_that("block error wins over stop failure and the page can record again", {
 test_that("explicit holds advance the clock without advancing real time", {
   now <- 100
   local_mocked_bindings(rec_now = function() now)
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   rec <- new_recorder("unused.mp4", "mp4", 10, NULL, c(0, 0), FALSE, NULL)
   page_set_recorder(page, rec)
 
@@ -916,7 +916,7 @@ test_that("a hold drain timeout preserves the clock and permits a later hold", {
     }
   )
   for (held in c(FALSE, TRUE)) {
-    page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+    page <- PaparazziPage$new(fake_session())
     rec <- new_recorder("unused.mp4", "mp4", 10, NULL, c(0, 0), FALSE, NULL)
     page_set_recorder(page, rec)
     rec$held <- held

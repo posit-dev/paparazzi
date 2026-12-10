@@ -294,7 +294,11 @@ Internal: runs on close and before navigation resets scopes.
 \if{html}{\out{<a id="method-PaparazziPage-is_closed"></a>}}
 \if{latex}{\out{\hypertarget{method-PaparazziPage-is_closed}{}}}
 \subsection{\code{PaparazziPage$is_closed()}}{
-  Has the page been closed?
+  Has the page been closed? A page whose browser tab is
+gone -- its target was closed or its browser context disposed
+outside paparazzi, or its browser disconnected or exited -- reports
+closed even though \code{\link[=pz_close]{pz_close()}} never ran. \code{close()} still runs the
+page's local cleanup for such a page.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PaparazziPage$is_closed()}

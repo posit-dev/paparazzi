@@ -164,7 +164,7 @@ test_that("pz_open rejects a closed browser context before creating a target", {
 # target work, so wrong types fail without starting Chrome.
 test_that("pz_browser_context() rejects invalid browsers without starting one", {
   session <- structure(list(), class = c("ChromoteSession", "Chromote"))
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   ctx <- structure(list(page = page), class = "PaparazziContext")
 
   for (bad in list(session, page, ctx, "ctx-id", 1, list())) {
@@ -202,7 +202,7 @@ test_that("pz_local_browser_context() and pz_with_browser_context() reject inval
 })
 
 test_that("pz_open validates the browser_context argument before opening anything", {
-  page <- PaparazziPage$new(structure(list(), class = "ChromoteSession"))
+  page <- PaparazziPage$new(fake_session())
   ctx <- structure(list(page = page), class = "PaparazziContext")
 
   for (bad in list("ctx-id", 1, page, ctx, list())) {
@@ -232,7 +232,11 @@ test_that("pz_open rejects browser_context with a ChromoteSession before opening
   # the session-combination rule is proven without Chrome; the live test
   # below covers the real handle.
   context <- structure(
-    list(is_closed = function() FALSE),
+    list(
+      reconcile = function() invisible(),
+      is_lost = function() FALSE,
+      is_closed = function() FALSE
+    ),
     class = "PaparazziBrowserContext"
   )
   session <- structure(list(), class = c("ChromoteSession", "Chromote"))
@@ -762,4 +766,292 @@ test_that("closing a context stops recordings and owned apps, not shared apps", 
   expect_true(app_port_reachable(shared$port))
   expect_context_disposed(context)
   expect_no_pages_in_context(context)
+})
+
+# --- Browser loss and external disposal ------------------------------------
+#
+# Chrome owns the browser-side context; paparazzi owns truthful local
+# cleanup. These tests destroy things behind paparazzi's back on dedicated
+# explicit browsers, never the shared default browser.
+
+# A dedicated explicit browser that is shut down even if a test already
+# killed or disconnected it.
+local_explicit_browser <- function(.env = parent.frame()) {
+  skip_if_no_chrome()
+  browser <- chromote::Chromote$new()
+  withr::defer(
+    {
+      # A disconnected-but-running browser would make chromote reconnect on
+      # its next command, so only shut down an active one gracefully.
+      if (browser$is_active()) {
+        try(browser$close(wait = 2), silent = TRUE)
+      }
+      process <- browser$get_browser()$get_process()
+      if (process$is_alive()) {
+        process$kill()
+      }
+    },
+    envir = .env
+  )
+  browser
+}
+
+# Poll until `fn()` holds, with a browser round trip each time so chromote
+# processes pending events (a disposed context's sessions detach through
+# one). A round trip is only sent while the browser is active: on a dropped
+# connection to a running browser, chromote would answer a command by
+# reconnecting, which hides the very state under test.
+wait_for_browser_state <- function(browser, fn, timeout = 10) {
+  wait_until(
+    function() {
+      if (browser$is_active()) {
+        try(browser$Browser$getVersion(wait_ = TRUE), silent = TRUE)
+      }
+      isTRUE(fn())
+    },
+    timeout = timeout
+  )
+}
+
+# Park a page in `context` that owns a Shiny app, so cleanup after loss has
+# something observable to stop. Returns the page and the app's port.
+open_owned_app_page <- function(context) {
+  page <- pz_open(
+    shiny_app_fixture_dir(),
+    browser_context = context,
+    shiny_options = list(quiet = TRUE)
+  )
+  withr::defer(try(pz_close(page), silent = TRUE), envir = parent.frame())
+  list(page = page, port = as.integer(pz_evaluate(page, "location.port")))
+}
+
+expect_stale_open_error <- function(context) {
+  error <- expect_error(
+    pz_open(context_fixture_file(), browser_context = context),
+    "no longer exists",
+    class = "paparazzi_error_lost"
+  )
+  expect_s3_class(error, "paparazzi_error_closed")
+  expect_identical(error$call[[1]], quote(pz_open))
+  expect_match(conditionMessage(error), "pz_browser_context", fixed = TRUE)
+}
+
+test_that("a context disposed outside paparazzi closes its pages and goes stale", {
+  skip_if_no_shiny()
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+  owned <- open_owned_app_page(context)
+  plain <- pz_open(context_fixture_file(), browser_context = context)
+
+  browser$Target$disposeBrowserContext(
+    browserContextId = context$id,
+    wait_ = TRUE
+  )
+  expect_true(wait_for_browser_state(browser, function() {
+    owned$page$is_closed() && plain$is_closed()
+  }))
+  expect_error(pz_evaluate(plain, "1 + 1"), class = "paparazzi_error_closed")
+
+  # Closing still runs local cleanup, and is idempotent.
+  expect_no_error(pz_close(context))
+  expect_no_error(pz_close(context))
+  expect_true(context$is_closed())
+  expect_true(wait_until(function() !app_port_reachable(owned$port)))
+  expect_stale_open_error(context)
+  # The stale handle never recreates the context in this or any browser.
+  ids <- browser$Target$getBrowserContexts()$browserContextIds
+  expect_false(context$id %in% ids)
+})
+
+test_that("reusing an externally disposed context closes it and reports it stale", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  page <- pz_open(context_fixture_file(), browser_context = context)
+
+  browser$Target$disposeBrowserContext(
+    browserContextId = context$id,
+    wait_ = TRUE
+  )
+  # No pz_close() first: the reuse check itself notices the loss.
+  expect_stale_open_error(context)
+  expect_true(context$is_closed())
+  expect_true(page$is_closed())
+})
+
+test_that("a lost target closes its page without disturbing siblings or the context", {
+  skip_if_no_shiny()
+  skip_if_no_av()
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+  owned <- open_owned_app_page(context)
+  sibling <- pz_open(context_fixture_file(), browser_context = context)
+  out <- tempfile(fileext = ".webm")
+  pz_record_start(owned$page, out)
+  rec <- page_recorder(owned$page)
+  expect_true(rec$active)
+
+  browser$Target$closeTarget(
+    targetId = owned$page$session$get_target_id(),
+    wait_ = TRUE
+  )
+  expect_true(wait_for_browser_state(browser, function() {
+    owned$page$is_closed()
+  }))
+  expect_false(sibling$is_closed())
+  expect_false(context$is_closed())
+
+  pz_close(owned$page)
+  expect_false(rec$active)
+  expect_null(page_recorder(owned$page))
+  expect_true(wait_until(function() !app_port_reachable(owned$port)))
+  # The context and its sibling are untouched.
+  expect_identical(pz_evaluate(sibling, "1 + 1"), 2L)
+  pz_close(context)
+  expect_true(sibling$is_closed())
+})
+
+test_that("a page on the default context with a lost target reports closed", {
+  browser <- local_explicit_browser()
+  session <- chromote::ChromoteSession$new(parent = browser)
+  page <- PaparazziPage$new(session)
+
+  browser$Target$closeTarget(targetId = session$get_target_id(), wait_ = TRUE)
+  expect_true(wait_for_browser_state(browser, function() page$is_closed()))
+  expect_no_error(pz_close(page))
+  expect_no_error(pz_close(page))
+})
+
+# Each browser-loss mode must leave the same observable result: pages and
+# the context closed and lost, owned apps stopped, CDP disposal skipped, and
+# the shared default browser untouched.
+expect_browser_loss_cleanup <- function(lose) {
+  skip_if_no_shiny()
+  bystander <- local_page(context_fixture_file())
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+  owned <- open_owned_app_page(context)
+  disposals <- local_dispose_stub(context)
+
+  lose(browser)
+  expect_true(wait_for_browser_state(browser, function() !browser$is_active()))
+  expect_true(owned$page$is_closed())
+  expect_true(context$is_closed())
+
+  expect_no_error(pz_close(context))
+  expect_no_error(pz_close(context))
+  expect_no_error(pz_close(owned$page))
+  expect_true(context$is_lost())
+  # Disposal is impossible after loss and is skipped, not attempted.
+  expect_length(disposals$calls, 0)
+  expect_true(wait_until(function() !app_port_reachable(owned$port)))
+  expect_stale_open_error(context)
+
+  # Unrelated browsers are untouched.
+  expect_false(bystander$is_closed())
+  expect_identical(pz_evaluate(bystander, "1 + 1"), 2L)
+}
+
+test_that("an orderly browser shutdown leaves clean local state", {
+  expect_browser_loss_cleanup(function(browser) browser$close(wait = 2))
+})
+
+test_that("a dropped CDP connection leaves clean local state", {
+  expect_browser_loss_cleanup(function(browser) {
+    browser$.__enclos_env__$private$ws$close()
+  })
+})
+
+test_that("a killed browser process leaves clean local state", {
+  expect_browser_loss_cleanup(function(browser) {
+    browser$get_browser()$get_process()$kill()
+  })
+})
+
+test_that("the finalizer makes no disposal call once the browser is gone", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  disposals <- local_dispose_stub(context)
+
+  browser$get_browser()$get_process()$kill()
+  expect_true(wait_for_browser_state(browser, function() !browser$is_active()))
+
+  expect_no_error(finalize_context(context))
+  expect_length(disposals$calls, 0)
+})
+
+test_that("a disposal failure on a live browser surfaces and leaves the context open", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  page <- pz_open(context_fixture_file(), browser_context = context)
+
+  real <- browser$Target$disposeBrowserContext
+  withr::defer(browser$Target$disposeBrowserContext <- real)
+  browser$Target$disposeBrowserContext <- function(...) {
+    stop("code: -32000\n  message: disposal refused")
+  }
+  expect_error(pz_close(context), "disposal refused")
+  # Pages still closed, but the browser-side context was not disposed, so
+  # the handle must not claim it was; a later close retries.
+  expect_true(page$is_closed())
+  expect_false(context$is_closed())
+  expect_false(context$is_lost())
+
+  browser$Target$disposeBrowserContext <- real
+  expect_no_error(pz_close(context))
+  expect_true(context$is_closed())
+  expect_false(context$is_lost())
+  expect_context_disposed(context)
+})
+
+test_that("a context lost to a dropped connection stays stale after chromote reconnects", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  page <- pz_open(context_fixture_file(), browser_context = context)
+
+  browser$.__enclos_env__$private$ws$close()
+  expect_true(wait_for_browser_state(browser, function() !browser$is_active()))
+  # The next command reconnects chromote to the still-running browser, and
+  # chromote retires the old sessions. Chrome disposed the context when the
+  # connection dropped, so the reconnected browser no longer has it.
+  suppressMessages(browser$Browser$getVersion(wait_ = TRUE))
+  expect_true(browser$is_active())
+  expect_true(page$is_closed())
+
+  expect_stale_open_error(context)
+  expect_true(context$is_lost())
+  expect_context_disposed(context)
+})
+
+test_that("closing a recording chain after its target is lost does not error", {
+  skip_if_no_av()
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  withr::defer(try(pz_close(context), silent = TRUE))
+  page <- pz_open(context_fixture_file(), browser_context = context)
+  chain <- pz_record_start(page, tempfile(fileext = ".webm"))
+  rec <- page_recorder(page)
+  expect_true(rec$active)
+
+  browser$Target$closeTarget(
+    targetId = page$session$get_target_id(),
+    wait_ = TRUE
+  )
+  expect_true(wait_for_browser_state(browser, function() page$is_closed()))
+
+  expect_no_error(pz_close(chain))
+  expect_false(rec$active)
+  expect_null(page_recorder(page))
+})
+
+test_that("a context prints as closed once its browser is gone", {
+  browser <- local_explicit_browser()
+  context <- pz_browser_context(browser)
+  expect_output(print(context), "<paparazzi browser context>$")
+
+  browser$get_browser()$get_process()$kill()
+  expect_true(wait_for_browser_state(browser, function() !browser$is_active()))
+  expect_output(print(context), "(closed)", fixed = TRUE)
 })
