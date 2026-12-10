@@ -114,19 +114,23 @@
 #' @return A `PaparazziBrowserContext` handle. [pz_with_browser_context()]
 #'   returns it invisibly.
 #'
-#' @examplesIf paparazzi:::examples_run(site = TRUE)
-#' # Pages in one context share browser-side state across page lifetimes
+#' @examplesIf paparazzi:::examples_run("httpuv", site = TRUE)
+#' # Pages in one context share browser-side state across page lifetimes.
+#' # Serve the app once so both pages share an origin: localStorage is
+#' # per origin, and pz_open() on a file starts a new server each time.
+#' server <- pz_serve_static(pz_example("tasks"))
 #' browser_context <- pz_browser_context()
 #' withr::defer(pz_close(browser_context))
 #'
-#' first <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#' first <- pz_open(server, browser_context = browser_context)
 #' pz_evaluate(first, "localStorage.setItem('paparazzi-example', 'one')")
 #' pz_close(first)
 #'
-#' second <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#' second <- pz_open(server, browser_context = browser_context)
 #' pz_evaluate(second, "localStorage.getItem('paparazzi-example')")
 #' pz_close(second)
 #' pz_close(browser_context)
+#' server$stop()
 #'
 #' # Frame-managed: the context closes when the calling function exits,
 #' # even if it errors
