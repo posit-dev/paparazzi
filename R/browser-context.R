@@ -114,19 +114,24 @@
 #' @return A `PaparazziBrowserContext` handle. [pz_with_browser_context()]
 #'   returns it invisibly.
 #'
-#' @examplesIf paparazzi:::examples_run(site = TRUE)
-#' # Pages in one context share browser-side state across page lifetimes
+#' @examplesIf paparazzi:::examples_run("httpuv", site = TRUE)
+#' # Pages in one context share browser-side state across page lifetimes.
+#' # Serve the app once so both pages share an origin: localStorage is
+#' # per origin, and pz_open() on a file starts a new server each time.
+#' server <- pz_serve_static(pz_example("tasks"))
+#' # (A context abandoned midway is disposed by a finalizer when it is
+#' # garbage collected.)
 #' browser_context <- pz_browser_context()
-#' withr::defer(pz_close(browser_context))
 #'
-#' first <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#' first <- pz_open(server, browser_context = browser_context)
 #' pz_evaluate(first, "localStorage.setItem('paparazzi-example', 'one')")
 #' pz_close(first)
 #'
-#' second <- pz_open(pz_example("tasks"), browser_context = browser_context)
+#' second <- pz_open(server, browser_context = browser_context)
 #' pz_evaluate(second, "localStorage.getItem('paparazzi-example')")
 #' pz_close(second)
 #' pz_close(browser_context)
+#' server$stop()
 #'
 #' # Frame-managed: the context closes when the calling function exits,
 #' # even if it errors
@@ -266,17 +271,33 @@ PaparazziBrowserContext <- R6::R6Class(
     # paparazzi -- counts as disposed: local cleanup above still ran, and
     # the handle is marked closed (and lost). A disposal that fails on a
     # live browser for any other reason raises and leaves the context open,
-    # so a later close can retry.
+    # so a later close can retry. A page that fails to close for a reason
+    # other than being gone does not stop the rest: the first such error is
+    # raised after every page closed and the context was disposed. If
+    # disposal fails too, that error is raised instead.
     close = function() {
       if (private$closed_) {
         return(invisible(self))
       }
       private$closed_ <- TRUE
       pages <- private$pages_
+      page_error <- NULL
       for (page in pages) {
-        try(page$close(), silent = TRUE)
+        # A page that is already gone closes quietly (PaparazziPage$close()
+        # absorbs a lost browser or target), so an error here is a real
+        # failure. Keep closing the rest and dispose, then raise the first
+        # one so the leak is visible.
+        tryCatch(
+          page$close(),
+          error = function(cnd) {
+            page_error <<- page_error %||% cnd
+          }
+        )
       }
       private$dispose()
+      if (!is.null(page_error)) {
+        stop(page_error)
+      }
       invisible(self)
     },
 
