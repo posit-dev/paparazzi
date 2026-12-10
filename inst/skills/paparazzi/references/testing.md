@@ -289,12 +289,16 @@ separate contexts share nothing.
 
 ```r
 testthat::test_that("state survives closing the page", {
+  # One server for both pages: storage is per origin, and each
+  # pz_open() of an HTML file starts a server on a fresh port.
+  server <- pz_serve_static(pz_example("tasks"))
+  withr::defer(server$stop())
   browser_context <- pz_local_browser_context()
-  first <- pz_local_page(pz_example("tasks"), browser_context = browser_context)
+  first <- pz_local_page(server, browser_context = browser_context)
   pz_evaluate(first, "localStorage.setItem('visitor', 'returning')")
   pz_close(first)
 
-  second <- pz_local_page(pz_example("tasks"), browser_context = browser_context)
+  second <- pz_local_page(server, browser_context = browser_context)
   testthat::expect_identical(
     pz_evaluate(second, "localStorage.getItem('visitor')"),
     "returning"
